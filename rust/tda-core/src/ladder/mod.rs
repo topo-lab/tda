@@ -18,7 +18,7 @@
 //!   extended by zero into CL(4) and reported on CL(n).
 //! - [`cl4_catalogue`] and [`cln_catalogue`]: the indecomposables and the
 //!   courses those results are indexed by.
-//! - [`rips_thinning_ladder`]: the ladder filtration of a point cloud and a
+//! - [`rips_thinning_model`]: the ladder filtration of a point cloud and a
 //!   subset of it, Vietoris–Rips complexes in both rows (the thinning model
 //!   of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.2).
 //!
@@ -40,7 +40,7 @@
 //! let d = decompose_cl4(&f, 1, field)?;
 //! assert_eq!(d.multiplicities.iter().sum::<u64>(), 1);
 //! let a = interval_approximation(&f, 1, field)?;
-//! assert_eq!(a.diagram().couplings.len(), 1);
+//! assert_eq!(a.diagram().line_segments.len(), 1);
 //! # Ok::<(), topolab_tda::ladder::LadderError>(())
 //! ```
 
@@ -53,7 +53,7 @@ mod cl4;
 #[cfg_attr(not(test), allow(dead_code))]
 mod cl4_data;
 #[rustfmt::skip]
-mod cl4_universal;
+mod cl4_bricks;
 mod complex;
 mod courses;
 mod error;
@@ -69,7 +69,7 @@ mod repr;
 mod rng;
 mod zigzag;
 
-pub use approx::{Approximation, ConnectedDiagram, Coupling, RowPoint};
+pub use approx::{Approximation, ConnectedDiagram, LineSegment, RowPoint};
 pub use cl4::{ClnIndecomposable, Decomposition};
 pub use complex::LadderFiltration;
 pub use error::LadderError;
@@ -189,13 +189,13 @@ pub fn cln_catalogue(n: u32) -> Result<Vec<ClnIndecomposable>, LadderError> {
     Ok(cl4::cln_catalogue(n))
 }
 
-/// The Rips thinning ladder of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.2, with Vietoris–Rips
+/// The Rips thinning model of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.2, with Vietoris–Rips
 /// complexes: `points` is `count × dim` row-major, `in_lower[i]` says whether
 /// point `i` is in the lower row's subset, `thresholds` are the strictly
 /// increasing edge lengths of columns 1 to n (a simplex enters at the first
 /// one not below its diameter), and simplices up to `max_simplex_dim` (at
 /// most 8) are built.
-pub fn rips_thinning_ladder(
+pub fn rips_thinning_model(
     points: &[f64],
     dim: usize,
     in_lower: &[bool],

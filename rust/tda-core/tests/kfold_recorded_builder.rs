@@ -1,4 +1,4 @@
-//! K-fold cover checks against `fixtures/kfold/recorded_builder.tsv`. The fixture
+//! order-k Delaunay mosaic checks against `fixtures/kfold/recorded_builder.tsv`. The fixture
 //! holds inputs as IEEE bits and, per build, either the refusal's class and
 //! text or the number of simplices and an FNV-1a 64 digest of the whole
 //! result: mosaic labels, offsets, vertex ids, every value's bits (-0 included)
@@ -20,7 +20,8 @@
 use std::collections::HashMap;
 
 use topolab_tda::kfold::{
-    kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap, KFoldCover,
+    order_k_delaunay_mosaic_3d_brute_force, order_k_delaunay_mosaic_3d_with_cap,
+    OrderKDelaunayMosaic,
 };
 use topolab_tda::Error;
 
@@ -39,7 +40,7 @@ impl Fnv {
 }
 
 /// `tda_kfold_probe`'s layout (and `pack` of the recorder).
-fn packed(c: &KFoldCover) -> Vec<f64> {
+fn packed(c: &OrderKDelaunayMosaic) -> Vec<f64> {
     let d = &c.diagnostics;
     let mut out = vec![d.num_mosaic_vertices as f64, d.k as f64];
     out.extend(c.mosaic_vertices.iter().map(|&x| f64::from(x)));
@@ -53,21 +54,21 @@ fn packed(c: &KFoldCover) -> Vec<f64> {
     for x in [
         d.num_octahedra,
         d.num_top_rhomboids,
-        d.clamped_cells,
+        d.cells_with_nonfinite_squared_radius,
         d.exact_sign_fallbacks,
-        d.interval_anomalies,
+        d.incomplete_rhomboid_intervals,
         d.hidden_level_vertices,
     ] {
         out.push(x as f64);
     }
     out.push(if d.used_exact_fallback { 1.0 } else { 0.0 });
     out.push(d.duplicate_simplices as f64);
-    out.push(d.squared_radius_bound);
+    out.push(d.squared_radius_reference);
     out.push(d.num_points as f64);
     out
 }
 
-fn outcome(r: Result<KFoldCover, Error>) -> String {
+fn outcome(r: Result<OrderKDelaunayMosaic, Error>) -> String {
     match r {
         Ok(c) => {
             let mut f = Fnv::new();
@@ -106,7 +107,7 @@ const DELIBERATE: &[(usize, i32, &str)] = &[
     (
         49,
         2,
-        "refuse\tinvalid\tkfold_cover_complex_3d: degenerate input: 3 of 227 order-2 sites are \
+        "refuse\tinvalid\torder_k_delaunay_mosaic_3d: degenerate input: 3 of 227 order-2 sites are \
          redundant in the lifted weighted Delaunay (first: {2,41}). The input contains exactly \
          cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; \
          perturb the points",
@@ -178,9 +179,9 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned() {
                     None => recorded.clone(),
                 };
                 let got = outcome(if brute {
-                    kfold_cover_complex_3d_brute_force(coords, k, cutoff, cap)
+                    order_k_delaunay_mosaic_3d_brute_force(coords, k, cutoff, cap)
                 } else {
-                    kfold_cover_complex_3d_with_cap(coords, k, cutoff, cap, fallback_cap)
+                    order_k_delaunay_mosaic_3d_with_cap(coords, k, cutoff, cap, fallback_cap)
                 });
                 builds += 1;
                 refusals += recorded.starts_with("refuse") as usize;
@@ -257,9 +258,9 @@ fn print_build_lines() {
                 let cap: i32 = f[4].parse().unwrap();
                 let fallback_cap: usize = f[6].parse().unwrap();
                 let got = outcome(if f[5] == "1" {
-                    kfold_cover_complex_3d_brute_force(coords, k, cutoff, cap)
+                    order_k_delaunay_mosaic_3d_brute_force(coords, k, cutoff, cap)
                 } else {
-                    kfold_cover_complex_3d_with_cap(coords, k, cutoff, cap, fallback_cap)
+                    order_k_delaunay_mosaic_3d_with_cap(coords, k, cutoff, cap, fallback_cap)
                 });
                 let cloud: usize = f[1].parse().unwrap();
                 let tag = if DELIBERATE.iter().any(|d| d.0 == cloud && d.1 == k) {

@@ -28,7 +28,8 @@ def test_rips_separates_tiny_points():
 
 def test_image_peak_for_tiny_sigma():
     bounds = dict(birth_min=-1, birth_max=1, pers_min=0, pers_max=2)
-    for x, value in ((0, 1), (0.5, 0)):
+    # A narrow Gaussian contributes its full mass inside, half on an edge.
+    for x, value in ((0, 1), (0.5, 1), (1, 0.5), (1.5, 0)):
         result = t.persistence_image([[x, x + 1]], bounds=bounds, resolution=1, sigma=1e-200)
         assert result.values.tolist() == [[value]]
 
@@ -42,12 +43,12 @@ def test_ellipse_edge_and_face_tie():
     # SciPy intersections of all pairs and triples, reduced by GUDHI over F2.
     points = [[1.03, 0.01], [0.78, 0.61], [0.01, 1.05], [-0.6, 0.8], [-1, 0], [0.01, -0.98], [0.6, -0.8]]
     opts = dict(neighbors=4, axes=2, max_simplex_dim=2)
-    h1 = t.ellipsoid_cech_persistence(points, **opts).pairs[1]
+    h1 = t.ellipsoidal_cech_persistence(points, **opts).pairs[1]
     assert len(h1) == 1
     assert abs(h1[0, 0] - 0.8412099102346904) < 1e-6
     assert abs(h1[0, 1] - 1.9054046634371795) < 1e-9
-    cut = t.ellipsoid_cech_persistence(points, max_radius=1.8239542, **opts)
+    cut = t.ellipsoidal_cech_persistence(points, max_radius=1.8239542, **opts)
     assert len(cut.pairs[1]) == 1
-    full = t.ellipsoid_cech_complex(points, **opts)
+    full = t.ellipsoidal_cech_complex(points, **opts)
     values = {tuple(s.vertices): s.filtration for s in t.materialize(full)}
     assert values[0, 4, 5] == values[0, 4] == values[0, 4, 6]

@@ -25,11 +25,11 @@
 use crate::complex::Complex;
 use core::fmt;
 
-/// Largest ambient dimension, so at most 6 growth variables (axis x side).
+/// Largest ambient dimension, so at most 6 expansion variables (axis x side).
 const MAX_DIM: usize = 3;
 const MAX_VARS: usize = 2 * MAX_DIM;
 
-type Growth = [f64; MAX_VARS];
+type Expansion = [f64; MAX_VARS];
 
 /// Most doubles the boxes of every step may take, `2^28 - 1` (2 GiB): the
 /// most a `std::vector<double>` holds in the 32-bit module, and the header's
@@ -45,7 +45,7 @@ pub const EXTRA_CAPACITY: usize = 10;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
-    /// An argument the builder refuses; a `RangeError` in JavaScript.
+    /// Invalid input. An argument fails the documented preconditions. JavaScript throws a `RangeError`.
     Invalid(String),
     /// More than the builder can hold; an `Error` in JavaScript. The flag
     /// builder's own limit arrives with the core's `input too large: ` prefix.
@@ -111,25 +111,25 @@ fn cmin(a: f64, b: f64) -> f64 {
 }
 
 /// One box-expansion instance (Eq. 2a-2b reduced to the `2 * dimension`
-/// growth variables, `w_x` eliminated in closed form).
+/// expansion variables, `w_x` eliminated in closed form).
 struct Problem {
     num_vars: usize,
     /// How far each axis-side may still grow.
-    cap: Growth,
+    cap: Expansion,
     /// How far each neighbourhood point sticks out past the current box on
     /// each axis-side (0 inside).
-    excess: Vec<Growth>,
+    excess: Vec<Expansion>,
 }
 
 #[derive(Default)]
 struct Solution {
-    growth: Growth,
+    expansion: Expansion,
     descent_steps: usize,
     hit_iteration_cap: bool,
 }
 
-/// Eq. (2a) with `w_x` eliminated, as a function of the growth vector.
-fn expansion_cost(problem: &Problem, alpha: f64, z: &Growth) -> f64 {
+/// Eq. (2a) with `w_x` eliminated, as a function of the expansion vector.
+fn expansion_cost(problem: &Problem, alpha: f64, z: &Expansion) -> f64 {
     let mut coverage = 0.0;
     for r in &problem.excess {
         let mut worst = 0.0; // the {0} branch of Eq. (1)
@@ -168,7 +168,7 @@ struct LineSearch {
 fn line_search(
     problem: &Problem,
     alpha: f64,
-    z: &Growth,
+    z: &Expansion,
     mask: u32,
     direction: i32,
     scratch: &mut Scratch,
@@ -300,22 +300,22 @@ fn descent_tolerance(reference: f64) -> f64 {
     1.0e-12 * (1.0 + reference.abs())
 }
 
-/// Moves the growth vector along a direction, landing exactly on the
+/// Moves the expansion vector along a direction, landing exactly on the
 /// feasible box's faces.
-fn apply_step(problem: &Problem, mask: u32, direction: i32, step: f64, growth: &mut Growth) {
+fn apply_step(problem: &Problem, mask: u32, direction: i32, step: f64, expansion: &mut Expansion) {
     for k in 0..problem.num_vars {
         if (mask >> k) & 1 == 0 {
             continue;
         }
         let cap = problem.cap[k];
-        let mut moved = growth[k] + f64::from(direction) * step;
+        let mut moved = expansion[k] + f64::from(direction) * step;
         if moved >= cap || cap - moved <= 1.0e-12 * (1.0 + cap) {
             moved = cap;
         }
         if moved <= 0.0 || moved <= 1.0e-12 * (1.0 + cap) {
             moved = 0.0;
         }
-        growth[k] = moved;
+        expansion[k] = moved;
     }
 }
 
@@ -324,8 +324,8 @@ fn apply_step(problem: &Problem, mask: u32, direction: i32, step: f64, growth: &
 fn solve_expansion(problem: &Problem, alpha: f64, scratch: &mut Scratch) -> Solution {
     let mut solution = Solution::default();
     // The header also keeps the cost after every move; nothing reads it but
-    // this tolerance, which is taken from the cost at zero growth.
-    let tolerance = descent_tolerance(expansion_cost(problem, alpha, &solution.growth));
+    // this tolerance, which is taken from the cost at zero expansion.
+    let tolerance = descent_tolerance(expansion_cost(problem, alpha, &solution.expansion));
     if problem.num_vars == 0 {
         return solution;
     }
@@ -348,7 +348,14 @@ fn solve_expansion(problem: &Problem, alpha: f64, scratch: &mut Scratch) -> Solu
         let mut best_direction = 0;
         for mask in 1..num_masks {
             for direction in [1, -1] {
-                let c = line_search(problem, alpha, &solution.growth, mask, direction, scratch);
+                let c = line_search(
+                    problem,
+                    alpha,
+                    &solution.expansion,
+                    mask,
+                    direction,
+                    scratch,
+                );
                 if c.step > 0.0 && c.delta < best_delta {
                     best_delta = c.delta;
                     best_step = c.step;
@@ -363,7 +370,7 @@ fn solve_expansion(problem: &Problem, alpha: f64, scratch: &mut Scratch) -> Solu
                 best_mask,
                 best_direction,
                 best_step,
-                &mut solution.growth,
+                &mut solution.expansion,
             );
             solution.descent_steps += 1;
             improving = true;
@@ -383,7 +390,7 @@ fn solve_expansion(problem: &Problem, alpha: f64, scratch: &mut Scratch) -> Solu
         let mut best_step = 0.0;
         let mut best_mask = 0;
         for mask in 1..num_masks {
-            let c = line_search(problem, alpha, &solution.growth, mask, 1, scratch);
+            let c = line_search(problem, alpha, &solution.expansion, mask, 1, scratch);
             if !(c.step > 0.0) {
                 continue;
             }
@@ -398,7 +405,7 @@ fn solve_expansion(problem: &Problem, alpha: f64, scratch: &mut Scratch) -> Solu
             }
         }
         if best_mask != 0 {
-            apply_step(problem, best_mask, 1, best_step, &mut solution.growth);
+            apply_step(problem, best_mask, 1, best_step, &mut solution.expansion);
             solution.descent_steps += 1;
             widened = true;
         }
@@ -416,6 +423,7 @@ pub struct BoxFiltration {
     /// after box, the `dimension` lower then the `dimension` upper
     /// coordinates (`(num_steps + 1) * num_boxes * 2 * dimension` values);
     /// empty otherwise.
+    /// Optional box extents at each step, including step zero. For each box store the lower coordinates followed by the upper coordinates. Flat order is step, box, lower then upper coordinates.
     pub box_extents: Vec<f64>,
     /// 2 or 3.
     pub dimension: i32,
@@ -425,13 +433,13 @@ pub struct BoxFiltration {
     pub num_steps: i32,
     /// pi.
     pub step_size: f64,
-    /// The growth aggressiveness.
+    /// The weight α.
     pub alpha: f64,
     /// Edges of the 1-skeleton, before the dimension cap.
     pub num_edges: usize,
     /// The last step at which an edge was created.
     pub max_birth_step: i32,
-    /// Growth subproblems solved (`num_boxes * num_steps`).
+    /// Expansion subproblems solved (`num_boxes * num_steps`).
     pub num_expansions: usize,
     /// Descent and widening moves over all subproblems.
     pub num_descent_steps: usize,
@@ -514,7 +522,7 @@ fn step_count(points: &[f64], dim: usize, step_size: f64, max_steps: i32) -> Res
 /// Builds the box filtration.
 ///
 /// * `dimension`: 2 or 3; `points`: `dimension` coordinates per point;
-/// * `step_size`: pi > 0, the growth increment and the value grid;
+/// * `step_size`: pi > 0, the step length and the value grid;
 /// * `alpha`: in [0, 1]; 0 never grows, 1 grows to the whole neighbourhood;
 /// * `max_steps`: cap on m, non-positive for the paper's m;
 /// * `max_simplex_dim`: the largest simplex dimension;
@@ -672,15 +680,15 @@ pub fn box_filtration(
             for i in 0..dim {
                 // Snapping to the neighbourhood face when the cap binds keeps
                 // alpha = 1 exactly the l-infinity ball of radius j * pi.
-                next_lower[base + i] = if solution.growth[2 * i] >= problem.cap[2 * i] {
+                next_lower[base + i] = if solution.expansion[2 * i] >= problem.cap[2 * i] {
                     pivot[base + i] - reach
                 } else {
-                    lower[base + i] - solution.growth[2 * i]
+                    lower[base + i] - solution.expansion[2 * i]
                 };
-                next_upper[base + i] = if solution.growth[2 * i + 1] >= problem.cap[2 * i + 1] {
+                next_upper[base + i] = if solution.expansion[2 * i + 1] >= problem.cap[2 * i + 1] {
                     pivot[base + i] + reach
                 } else {
-                    upper[base + i] + solution.growth[2 * i + 1]
+                    upper[base + i] + solution.expansion[2 * i + 1]
                 };
             }
         }
@@ -741,7 +749,7 @@ pub fn box_filtration(
 /// (required); `maxSteps` is `max_steps` (npm's default, the paper's m, is a
 /// non-positive value here); `maxSimplexDim` is `max_simplex_dim` (default
 /// 3); `coeff` is `coeff_field` (default 2); `minPersistence` (default 0) is
-/// [`crate::min_persistence::is_long`] applied to the pairs; `complex: true`
+/// [`crate::min_persistence::keeps_pair`] applied to the pairs; `complex: true`
 /// and `boxExtents` are [`box_filtration`] and [`Complex::persistence`]
 /// called apart.
 ///
@@ -805,8 +813,11 @@ mod tests {
         let c = line_search(&problem, alpha, &start, 1, 1, &mut scratch);
         assert_eq!(c.step, 100.);
         assert_eq!(c.delta, 100. * (1. - alpha));
-        assert_eq!(solve_expansion(&problem, alpha, &mut scratch).growth, start);
-        // Unit growth is smaller than an ulp on either side of this site.
+        assert_eq!(
+            solve_expansion(&problem, alpha, &mut scratch).expansion,
+            start
+        );
+        // Unit expansion is smaller than an ulp on either side of this site.
         let b = box_filtration(&[1e100, -1e100, 2e100, -1e100], 2, 1., 1., 1, 0, true).unwrap();
         assert_eq!(b.num_expansions, 2);
         assert_eq!(b.box_extents.len(), 16);
@@ -821,7 +832,7 @@ mod tests {
             excess: vec![],
         };
         let s = solve_expansion(&problem, 0.5, &mut Scratch::default());
-        assert_eq!(s.growth, [0.; MAX_VARS]);
+        assert_eq!(s.expansion, [0.; MAX_VARS]);
         assert_eq!(s.descent_steps, 0);
         assert!(!s.hit_iteration_cap);
         assert_eq!(box_count(i32::MAX as usize).unwrap(), i32::MAX);
@@ -872,7 +883,7 @@ mod tests {
     }
 
     #[test]
-    fn growth_one_fills_the_open_neighbourhood_up_to_its_face() {
+    fn weight_one_fills_the_open_neighbourhood_up_to_its_face() {
         // alpha = 1: every box grows to the l-infinity ball of radius j * pi,
         // snapped exactly to the faces.
         let b = box_filtration(&PAIR, 2, 0.25, 1.0, 0, 1, true).unwrap();
@@ -894,7 +905,7 @@ mod tests {
     }
 
     #[test]
-    fn growth_zero_never_grows() {
+    fn weight_zero_keeps_the_initial_box() {
         let b = box_filtration(&PAIR, 2, 0.25, 0.0, 0, 1, true).unwrap();
         assert!(b
             .box_extents

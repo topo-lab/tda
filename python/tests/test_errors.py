@@ -70,7 +70,7 @@ def test_unknown_and_missing_options_are_type_errors() -> None:
         lambda: t.materialize(3),
         lambda: ladder.flatten_ladder_filtration(3),
         lambda: ladder.interval_name((1, 2)),
-        lambda: ladder.rips_thinning_ladder(SQUARE, keep=[1, 0, 2, 1], edge_lengths=[1]),
+        lambda: ladder.rips_thinning_model(SQUARE, keep=[1, 0, 2, 1], edge_lengths=[1]),
         lambda: t.function_rips_presentation(SQUARE, "values"),
         lambda: t.function_rips_presentation("points", [0, 0, 0, 0]),
         lambda: t.function_rips_presentation(SQUARE, [0, 0, 0, 0], degree=True),
@@ -83,13 +83,13 @@ def test_unknown_and_missing_options_are_type_errors() -> None:
         lambda: t.bigraded_betti(None),
         lambda: t.bigraded_betti({**dataclasses.asdict(PRESENTATION), "xs": "0 1"}),
         lambda: t.bigraded_betti({**dataclasses.asdict(PRESENTATION), "rows": 3}),
-        lambda: t.fibered_barcode(PRESENTATION, 3),
-        lambda: t.fibered_barcode(PRESENTATION, [LINE, "line"]),
-        lambda: t.fibered_barcode(PRESENTATION, {"point": (0,), "direction": (1, 1)}),
-        lambda: t.fibered_barcode(PRESENTATION, {"point": "xy", "direction": (1, 1)}),
-        lambda: t.fibered_barcode(PRESENTATION, {"point": (0, 0), "direction": "up"}),
-        lambda: t.fibered_barcode(PRESENTATION, {"point": (0, 0)}),
-        lambda: t.fibered_barcode(PRESENTATION, t.SliceLine(point=(0, 0), angle="45")),  # type: ignore[arg-type]
+        lambda: t.barcode(PRESENTATION, 3),
+        lambda: t.barcode(PRESENTATION, [LINE, "line"]),
+        lambda: t.barcode(PRESENTATION, {"point": (0,), "direction": (1, 1)}),
+        lambda: t.barcode(PRESENTATION, {"point": "xy", "direction": (1, 1)}),
+        lambda: t.barcode(PRESENTATION, {"point": (0, 0), "direction": "up"}),
+        lambda: t.barcode(PRESENTATION, {"point": (0, 0)}),
+        lambda: t.barcode(PRESENTATION, t.SliceLine(point=(0, 0), angle="45")),  # type: ignore[arg-type]
         lambda: t.coarsen_presentation(PRESENTATION, x_range=(0,)),
         lambda: t.coarsen_presentation(PRESENTATION, xbins="2"),
         lambda: t.firep_presentation(dataclasses.replace(FIREP, low=None)),
@@ -175,12 +175,12 @@ def test_a_disposed_prepared_complex_refuses() -> None:
 
 def test_a_disposed_augmented_arrangement_refuses() -> None:
     with experimental.augmented_arrangement(PRESENTATION) as a:
-        first = a.fibered_barcode(LINE)
+        first = a.barcode(LINE)
         assert np.array_equal(first.pairs, [[1.0, math.sqrt(2)]])
         assert a.anchors.shape == (1, 2) and a.cells >= 1 and a.templates >= 1
     assert a.disposed
     with pytest.raises(RuntimeError, match="augmented arrangement has been disposed"):
-        a.fibered_barcode(LINE)
+        a.barcode(LINE)
     a.dispose()  # idempotent
     assert first.pairs.shape == (1, 2)  # the barcode outlives the handle
 
@@ -189,7 +189,7 @@ def test_two_parameter_inputs_in_every_form_give_one_result() -> None:
     """A presentation as the dataclass, as a dict with flat or (n, 2) index
     arrays, or with lists; a line as a SliceLine or a dict, its point and
     direction as tuples, lists or arrays."""
-    expected = t.fibered_barcode(PRESENTATION, LINE).pairs
+    expected = t.barcode(PRESENTATION, LINE).pairs
     fields = dataclasses.asdict(PRESENTATION)
     forms = [
         PRESENTATION,
@@ -200,9 +200,9 @@ def test_two_parameter_inputs_in_every_form_give_one_result() -> None:
     lines = [LINE, t.SliceLine(point=(0, 0), direction=(0, 1)), {"point": [0, 0], "direction": np.array([0.0, 2.0])}, {"point": (0, 0), "angle": 90}]
     for p in forms:
         for line in lines:
-            assert np.array_equal(t.fibered_barcode(p, line).pairs, expected)
-    assert t.fibered_barcode(PRESENTATION, []) == []
-    many = t.fibered_barcode(PRESENTATION, (LINE, LINE))
+            assert np.array_equal(t.barcode(p, line).pairs, expected)
+    assert t.barcode(PRESENTATION, []) == []
+    many = t.barcode(PRESENTATION, (LINE, LINE))
     assert isinstance(many, list) and len(many) == 2
     b = t.bigraded_betti(PRESENTATION)
     assert b.b0.tolist() == [[0.0, 1.0]] and b.b1.shape == (2, 2) and b.b2.tolist() == [[1.0, math.sqrt(2)]]
@@ -227,9 +227,9 @@ def test_two_parameter_value_refusals_name_the_parameter() -> None:
     with pytest.raises(ValueError, match=r"^presentation.generators\[1\] must be an integer from 0 to 4294967295, got -1$"):
         t.bigraded_betti({**dataclasses.asdict(PRESENTATION), "generators": [0, -1]})
     with pytest.raises(ValueError, match=r"^lines\[1\].direction must be finite and not zero, got \[0, 0\]$"):
-        t.fibered_barcode(PRESENTATION, [LINE, {"point": (0, 0), "direction": (0, 0)}])
+        t.barcode(PRESENTATION, [LINE, {"point": (0, 0), "direction": (0, 0)}])
     with pytest.raises(ValueError, match=r"^line.angle must be between 0 and 90 degrees, got 90.5$"):
-        t.fibered_barcode(PRESENTATION, t.SliceLine(point=(0, 0), angle=90.5))
+        t.barcode(PRESENTATION, t.SliceLine(point=(0, 0), angle=90.5))
     with pytest.raises(ValueError, match=r"^x_range must have lo <= hi, got \[1, 0\]$"):
         t.coarsen_presentation(PRESENTATION, x_range=(1, 0))
     with pytest.raises(ValueError, match=r"^firep.low_rank must be an integer from 0 to 2147483647, got -1$"):
@@ -353,7 +353,7 @@ def test_no_engine_panic_reaches_python() -> None:
     flags = {"with_reps", "filter_dims", "with_values", "single", "auto_bounds", "with_simplices", "include_box_extents"}
     floats = {
         "max_edge_length", "threshold", "min_persistence", "order", "internal_p", "birth", "death", "max_radius",
-        "max_squared_radius", "flat_tolerance", "axes_ratio", "q", "theta", "max_eps", "step_size", "alpha",
+        "max_squared_radius", "relative_projection_tolerance", "axes_ratio", "q", "theta", "max_eps", "step_size", "alpha",
         "max_filtration", "max_alpha_square", "t", "sigma", "weight_power", "birth_min", "birth_max", "pers_min", "pers_max",
         "parameter",
     }

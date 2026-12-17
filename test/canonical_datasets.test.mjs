@@ -1,6 +1,6 @@
 /**
  * Canonical-dataset topology checks for ellipsoid-Rips, ellipsoid-Čech,
- * wing and k-fold cover, with Rips and alpha baselines.
+ * wing and order-k Delaunay mosaic, with Rips and alpha baselines.
  *
  * The fixtures in test/fixtures/datasets/ are produced by
  * test/fixtures/datasets/gen_review_datasets.mjs (mulberry32, fixed seeds), so
@@ -11,13 +11,13 @@
  *
  * Filtration conventions in play here:
  *   - Rips, ellipsoid-Rips, wing: edge-length / Rips-comparable scale
- *     (ellipsoid-Rips values are twice the birth radius, scale 'edgeLength').
+ *     (ellipsoid-Rips values are twice the birth radius, scale 'twiceRadius').
  *   - ellipsoid-Čech returns the radius itself (scale 'radius', half the
  *     ellipsoid-Rips value of a shared simplex; its cutoff is maxRadius). The
  *     tests here double its values (exact) so that they compare with the
  *     ellipsoid-Rips ones and with the measured numbers quoted below, which
  *     were taken on that doubled scale.
- *   - alpha and k-fold cover: SQUARED radii. Lifetimes on those two are
+ *   - alpha and order-k Delaunay mosaic: SQUARED radii. Lifetimes on those two are
  *     therefore not comparable with the Rips-scale ones.
  *
  * Whole file runs in a few seconds; no subsampling was needed (the most
@@ -44,8 +44,8 @@ async function dataset(name) {
 const cloud = (points, d) => ({ coords: Float64Array.from(points), d });
 
 /** The ellipsoid-Čech complex on the ellipsoid-Rips (edge-length) scale: every radius doubled, exactly. */
-function ellipsoidCechDoubled(points, d, { neighbors, axes, maxSimplexDim, maxEdgeLength }) {
-  const c = tda.ellipsoidCechComplex(cloud(points, d), { neighbors, axes, maxSimplexDim, maxRadius: maxEdgeLength / 2 });
+function ellipsoidalCechDoubled(points, d, { neighbors, axes, maxSimplexDim, maxFiltration }) {
+  const c = tda.ellipsoidalCechComplex(cloud(points, d), { neighbors, axes, maxSimplexDim, maxRadius: maxFiltration / 2 });
   assert.strictEqual(c.scale, 'radius');
   return { ...c, filtrations: c.filtrations.map((r) => 2 * r), scale: 'edgeLength' };
 }
@@ -125,7 +125,7 @@ test('noisy_circle_2d - Rips finds exactly one H1 loop', async () => {
 
 test('noisy_circle_2d - ellipsoid-Rips finds exactly one H1 loop and holds it longer than Rips', async () => {
   const { points } = await dataset('noisy_circle_2d');
-  const complex = tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 3.5 });
+  const complex = tda.ripsTypeEllipsoidComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxFiltration: 3.5 });
   const h1 = bars(tda.persistence(complex, { coeff: 2 }), 1);
   // Measured (k=8, q=2): 2.1810 [0.278, 2.459], then 0.0469 and 0.0118 -> 46.5x gap.
   const [loop] = assertProminent('noisy_circle_2d/ellipsoid H1', h1, { threshold: 0.5, count: 1 });
@@ -140,13 +140,13 @@ test('noisy_circle_2d - ellipsoid-Cech (the nerve) finds one H1 loop and holds i
   // of 1.79), which is well past the flag complex's (2.459) — with a 3.5
   // cutoff (a radius of 1.75) the loop never dies and the bar comes out
   // essential.
-  const nerve = ellipsoidCechDoubled(points, 2, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 4.5 });
+  const nerve = ellipsoidalCechDoubled(points, 2, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxFiltration: 4.5 });
   const h1 = bars(tda.persistence(nerve, { coeff: 2 }), 1);
   // Measured (k=8, q=2): 3.3067 [0.278, 3.585], then 0.0474 and 0.0256 -> 69.8x gap.
   const [loop] = assertProminent('noisy_circle_2d/ellipsoid-Cech H1', h1, { threshold: 0.5, count: 1 });
   assert.strictEqual(essential(tda.persistence(nerve, { coeff: 2 }), 1).length, 0);
 
-  const flag = tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 4.5 });
+  const flag = tda.ripsTypeEllipsoidComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxFiltration: 4.5 });
   const flagH1 = bars(tda.persistence(flag, { coeff: 2 }), 1);
   // Same birth, because the 1-skeletons are identical by construction: the
   // loop is born when an EDGE finally fails to appear across the widest gap,
@@ -168,8 +168,8 @@ test('noisy_circle_2d - Cech vs flag triangle births: equal for most triples, up
   // touches, and every family eventually shares a point), so the entire
   // difference is in the values.
   const { points } = await dataset('noisy_circle_2d');
-  const nerve = ellipsoidCechDoubled(points, 2, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 4.5 });
-  const flag = { simplices: tda.materialize(tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 4.5 })) };
+  const nerve = ellipsoidalCechDoubled(points, 2, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxFiltration: 4.5 });
+  const flag = { simplices: tda.materialize(tda.ripsTypeEllipsoidComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxFiltration: 4.5 })) };
   assert.strictEqual(tda.materialize(nerve).length, flag.simplices.length,
     'with a non-binding cutoff the two complexes must have the same simplices');
 
@@ -226,7 +226,7 @@ test('ellipse_2d - Rips and ellipsoid-Rips both find exactly one H1 loop', async
   // Measured: 0.9853 [0.290, 1.276], then 0.0061 -> 161x gap.
   const [ripsLoop] = assertProminent('ellipse_2d/rips H1', ripsH1, { threshold: 0.3, count: 1 });
 
-  const ell = tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 5.0 });
+  const ell = tda.ripsTypeEllipsoidComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxFiltration: 5.0 });
   const ellH1 = bars(tda.persistence(ell, { coeff: 2 }), 1);
   // Measured (k=8, q=2): 2.1171 [0.322, 2.439], then 0.0213 -> 99x gap.
   const [ellLoop] = assertProminent('ellipse_2d/ellipsoid H1', ellH1, { threshold: 0.5, count: 1 });
@@ -249,8 +249,8 @@ test('ellipse_2d - ellipsoid-Cech barely moves the loop, unlike on the circle', 
   // the same comparison gains a factor 1.52. Anyone reaching for the nerve to
   // "get longer bars" should see both numbers.
   const { points } = await dataset('ellipse_2d');
-  const nerve = ellipsoidCechDoubled(points, 2, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 5.0 });
-  const flag = tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 5.0 });
+  const nerve = ellipsoidalCechDoubled(points, 2, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxFiltration: 5.0 });
+  const flag = tda.ripsTypeEllipsoidComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxFiltration: 5.0 });
   const nerveH1 = bars(tda.persistence(nerve, { coeff: 2 }), 1);
   const flagH1 = bars(tda.persistence(flag, { coeff: 2 }), 1);
   // Measured (k=8, q=2): nerve 2.1431 [0.322, 2.465], flag 2.1171 [0.322, 2.439].
@@ -318,7 +318,7 @@ test('dogbone_2d - Rips: two lobe loops plus the real neck-corridor loop', async
 
 test('dogbone_2d - ellipsoid-Rips: same three features, lobes stretched', async () => {
   const { points } = await dataset('dogbone_2d');
-  const complex = tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 3.0 });
+  const complex = tda.ripsTypeEllipsoidComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxFiltration: 3.0 });
   const h1 = bars(tda.persistence(complex, { coeff: 2 }), 1);
   // Measured (k=8, q=2): 1.3071 [0.190, 1.497]  1.2672 [0.215, 1.483]  0.5159 [0.168, 0.684]
   // and nothing else at all (3 finite bars total).
@@ -366,7 +366,7 @@ test('sphere_3d - alpha complex finds exactly one H2 void', async () => {
 
 test('sphere_3d - ellipsoid-Rips carries one H2 class and no spurious loop', async () => {
   const { points } = await dataset('sphere_3d');
-  const complex = tda.ellipsoidRipsComplex(cloud(points, 3), { neighbors: 8, axes: 2, maxSimplexDim: 3, maxEdgeLength: 1.0 });
+  const complex = tda.ripsTypeEllipsoidComplex(cloud(points, 3), { neighbors: 8, axes: 2, maxSimplexDim: 3, maxFiltration: 1.0 });
   const persistence = tda.persistence(complex, { coeff: 2 });
   const h2 = bars(persistence, 2);
   const h1 = bars(persistence, 1);
@@ -390,17 +390,17 @@ test('sphere_3d - ellipsoid-Rips carries one H2 class and no spurious loop', asy
   assert.strictEqual(essential(persistence, 1).length, 0);
 });
 
-test('sphere_3d - k-fold cover at k=1 reproduces the alpha complex void exactly', async () => {
+test('sphere_3d - order-k Delaunay mosaic at k=1 reproduces the alpha complex void exactly', async () => {
   const { points } = await dataset('sphere_3d');
   const alpha = tda.alphaComplex(cloud(points, 3));
-  const kfold = tda.kFoldCoverComplex(cloud(points, 3), { k: 1, maxSimplexDim: 3 });
+  const kfold = tda.orderKDelaunayMosaic(cloud(points, 3), { k: 1, maxSimplexDim: 3 });
 
   // Order-1 mosaic vertices are singletons of the input, in input order.
   assert.strictEqual(kfold.mosaicVertices.length, points.length / 3);
   assert.ok(kfold.mosaicVertices.every((set, i) => set.length === 1 && set[0] === i));
   assert.deepStrictEqual(dimensionCounts(kfold), dimensionCounts(alpha));
   assert.strictEqual(kfold.diagnostics.octahedra, 0);
-  assert.strictEqual(kfold.diagnostics.intervalAnomalies, 0);
+  assert.strictEqual(kfold.diagnostics.incompleteRhomboidIntervals, 0);
 
   const alphaH2 = bars(tda.persistence(alpha, { coeff: 2 }), 2);
   const kfoldH2 = bars(tda.persistence(kfold, { coeff: 2 }), 2);
@@ -442,7 +442,7 @@ async function ringPoints() {
 }
 
 const kfoldH1 = (points, k) => bars(
-  tda.persistence(tda.kFoldCoverComplex(cloud(points, 3), { k, maxSimplexDim: 3 }), { coeff: 2 }), 1
+  tda.persistence(tda.orderKDelaunayMosaic(cloud(points, 3), { k, maxSimplexDim: 3 }), { coeff: 2 }), 1
 );
 
 test('dense_ring_sparse_ring_3d - k=1 sees each ring as one clean loop in isolation', async () => {

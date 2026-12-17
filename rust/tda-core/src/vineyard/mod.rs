@@ -100,9 +100,9 @@
 //! essential) and its birth and death are linear in time; at a switch
 //! ([`Transposition::Switched`]) the two transposed cells, whose values are
 //! equal there, exchange their roles, and each of the two vines continues
-//! with the other cell. [`Vineyard`] lists every vine as its knots: time
+//! with the other cell. [`Vineyard`] lists every vine as its breakpoints: time
 //! 0, each switch, each frame, with the birth, the death and the cells
-//! that carry the vine from that knot on. The dimension of a vine is
+//! that carry the vine from that breakpoint on. The dimension of a vine is
 //! constant.
 //!
 //! # Representative cycles
@@ -143,7 +143,7 @@ use decomposition::{check_rep_cells, Core, Decomp, NONE};
 
 #[cfg(test)]
 thread_local! {
-    // Stand in for a prefix of packed cells and knots already emitted,
+    // Stand in for a prefix of packed cells and breakpoints already emitted,
     // so overflow tests need only allocate the final small chunk.
     static PACKED_PREFIX: std::cell::Cell<(usize,usize)> = const { std::cell::Cell::new((0,0)) };
 }
@@ -239,10 +239,10 @@ impl VineyardRepresentatives {
     }
 }
 
-/// The vines of a homotopy ([`vineyard`]). Vine `v` has the knots
-/// `offsets[v]..offsets[v + 1]` of the knot arrays, in time order: its
+/// The vines of a homotopy ([`vineyard`]). Vine `v` has the breakpoints
+/// `offsets[v]..offsets[v + 1]` of the breakpoint arrays, in time order: its
 /// state at time 0, at every switch of its pairing, and at every frame.
-/// Between two knots its birth and death are linear in time.
+/// Between two breakpoints its birth and death are linear in time.
 ///
 /// The vines come by dimension, and within a dimension in the order of the
 /// diagram at time 0 ([`crate::persistence::Diagram`]): the classes with a
@@ -252,15 +252,15 @@ impl VineyardRepresentatives {
 pub struct Vineyard {
     /// Homology dimension of each vine.
     pub dims: Vec<u32>,
-    /// Vine `v` owns the knots `offsets[v]..offsets[v + 1]`.
+    /// Vine `v` owns the breakpoints `offsets[v]..offsets[v + 1]`.
     pub offsets: Vec<u32>,
-    /// Time of each knot: frame `m` is at time `m`.
+    /// Time of each breakpoint: frame `m` is at time `m`.
     pub times: Vec<f64>,
-    /// Birth at each knot.
+    /// Birth at each breakpoint.
     pub births: Vec<f64>,
-    /// Death at each knot, `f64::INFINITY` for an essential class.
+    /// Death at each breakpoint, `f64::INFINITY` for an essential class.
     pub deaths: Vec<f64>,
-    /// The cell that creates the class from each knot to the next.
+    /// The cell that creates the class from each breakpoint to the next.
     pub birth_cells: Vec<u32>,
     /// The cell that destroys it, `u32::MAX` for an essential class.
     pub death_cells: Vec<u32>,
@@ -390,7 +390,7 @@ fn lerp(a: f64, b: f64, s: f64) -> f64 {
 }
 
 #[derive(Clone, Copy)]
-struct Knot {
+struct Breakpoint {
     vine: u32,
     birth_cell: u32,
     death_cell: u32,
@@ -399,20 +399,20 @@ struct Knot {
     death: f64,
 }
 
-fn group_knots(count: usize, knots: &[Knot]) -> (Vec<usize>, Vec<Knot>) {
-    // Raw knots can outnumber those kept after the persistence filter.
+fn group_breakpoints(count: usize, breakpoints: &[Breakpoint]) -> (Vec<usize>, Vec<Breakpoint>) {
+    // Raw breakpoints can outnumber those kept after the persistence filter.
     // Use full-width ends until filtering. Fill backwards for stability,
     // leaving the starts in the same buffer and the final sentinel intact.
     let mut start = memory_phase::capacity_repeat!(0usize, count + 1, (count) as u64 + 1u64);
-    for k in knots {
+    for k in breakpoints {
         start[k.vine as usize] += 1;
     }
     for v in 1..count {
         start[v] += start[v - 1];
     }
-    start[count] = knots.len();
-    let mut sorted: Vec<Knot> = knots.to_vec();
-    for k in knots.iter().rev() {
+    start[count] = breakpoints.len();
+    let mut sorted: Vec<Breakpoint> = breakpoints.to_vec();
+    for k in breakpoints.iter().rev() {
         let at = &mut start[k.vine as usize];
         *at -= 1;
         sorted[*at] = *k;
@@ -676,7 +676,7 @@ where
     creators.sort_unstable_by_key(|&c| key(c));
     let count = creators.len();
     let mut vine = memory_phase::capacity_repeat!(NONE, n, (n) as u64);
-    let mut knots: Vec<Knot> = memory_phase::capacity_vec!(
+    let mut breakpoints: Vec<Breakpoint> = memory_phase::capacity_vec!(
         count * (frames.len() + 1),
         (count) as u64 * ((frames.len()) as u64 + 1u64)
     );
@@ -689,24 +689,25 @@ where
         }
     }
     drop(creators);
-    let frame_knots = |dec: &D, vine: &[u32], values: &[f64], time: f64, knots: &mut Vec<Knot>| {
-        for c in 0..n as u32 {
-            if let Role::Creator { death } = dec.role(c) {
-                grow::push(
-                    knots,
-                    Knot {
-                        vine: vine[c as usize],
-                        birth_cell: c,
-                        death_cell: death.unwrap_or(NONE),
-                        time,
-                        birth: values[c as usize],
-                        death: death.map_or(f64::INFINITY, |d| values[d as usize]),
-                    },
-                );
+    let frame_breakpoints =
+        |dec: &D, vine: &[u32], values: &[f64], time: f64, breakpoints: &mut Vec<Breakpoint>| {
+            for c in 0..n as u32 {
+                if let Role::Creator { death } = dec.role(c) {
+                    grow::push(
+                        breakpoints,
+                        Breakpoint {
+                            vine: vine[c as usize],
+                            birth_cell: c,
+                            death_cell: death.unwrap_or(NONE),
+                            time,
+                            birth: values[c as usize],
+                            death: death.map_or(f64::INFINITY, |d| values[d as usize]),
+                        },
+                    );
+                }
             }
-        }
-    };
-    frame_knots(&dec, &vine, &cur, 0.0, &mut knots);
+        };
+    frame_breakpoints(&dec, &vine, &cur, 0.0, &mut breakpoints);
 
     let (mut transpositions, mut switches) = (0u64, 0u64);
     // Every cell's value at the start and at the end of the frame.
@@ -770,8 +771,8 @@ where
                     let (birth_cell, death_cell) = class_of(&dec, x);
                     let at = |c: u32| lerp(lines[c as usize][0], lines[c as usize][1], now);
                     grow::push(
-                        &mut knots,
-                        Knot {
+                        &mut breakpoints,
+                        Breakpoint {
                             vine: vine[x as usize],
                             birth_cell,
                             death_cell,
@@ -811,7 +812,7 @@ where
         #[cfg(debug_assertions)]
         debug_assert_eq!(dec.order(), target);
         cur.copy_from_slice(next);
-        frame_knots(&dec, &vine, &cur, (m + 1) as f64, &mut knots);
+        frame_breakpoints(&dec, &vine, &cur, (m + 1) as f64, &mut breakpoints);
     }
     if next_q < unique_times.len() {
         // Any remaining query time equals the final frame time (including t = 0
@@ -823,9 +824,9 @@ where
         }
     }
 
-    // Knots by vine (they were recorded in time order), then the filter.
-    let (start, sorted) = group_knots(count, &knots);
-    drop(knots);
+    // Breakpoints by vine (they were recorded in time order), then the filter.
+    let (start, sorted) = group_breakpoints(count, &breakpoints);
+    drop(breakpoints);
     let mut out = Vineyard {
         offsets: vec![0],
         transpositions,
@@ -858,7 +859,7 @@ where
         let written = written.saturating_add(PACKED_PREFIX.with(|p| p.get().1));
         if written >= NONE as usize {
             return Err(Error::TooLarge(
-                "vineyard: the vines have 2^32 - 1 knots or more".into(),
+                "vineyard: the vines have 2^32 - 1 breakpoints or more".into(),
             ));
         }
         out.offsets.push(out.times.len() as u32);
@@ -883,7 +884,7 @@ fn no_observe<D>(_: &D, _: u32, _: f64, _: Transposition) {}
 /// documentation defines the homotopy and the vines.
 ///
 /// `min_persistence` leaves out the vines whose `death - birth` is at most
-/// that at every knot (with 0, the vines that never leave the diagonal);
+/// that at every breakpoint (with 0, the vines that never leave the diagonal);
 /// essential vines are always kept. When `representatives` is `Some`, one
 /// representative cycle is returned per requested time and kept vine persisting
 /// (`death > birth`, or essential) in the requested dimensions at that time;
@@ -1179,10 +1180,10 @@ mod packing_contracts {
 
     fn prefix<T>(
         cells: usize,
-        knots: usize,
+        breakpoints: usize,
         run: impl FnOnce() -> Result<T, Error>,
     ) -> Result<T, Error> {
-        PACKED_PREFIX.with(|p| p.set((cells, knots)));
+        PACKED_PREFIX.with(|p| p.set((cells, breakpoints)));
         let result = run();
         PACKED_PREFIX.with(|p| p.set((0, 0)));
         result
@@ -1192,11 +1193,11 @@ mod packing_contracts {
     }
 
     #[test]
-    fn knot_grouping_preserves_even_the_order_of_equal_times() {
-        let knots: Vec<_> = [3, 0, 3, 2, 0, 3, 2, 3]
+    fn breakpoint_grouping_preserves_even_the_order_of_equal_times() {
+        let breakpoints: Vec<_> = [3, 0, 3, 2, 0, 3, 2, 3]
             .into_iter()
             .enumerate()
-            .map(|(i, vine)| Knot {
+            .map(|(i, vine)| Breakpoint {
                 vine,
                 birth_cell: i as u32,
                 death_cell: NONE,
@@ -1205,18 +1206,18 @@ mod packing_contracts {
                 death: f64::INFINITY,
             })
             .collect();
-        let (starts, sorted) = group_knots(5, &knots);
+        let (starts, sorted) = group_breakpoints(5, &breakpoints);
         assert_eq!(starts, [0, 2, 2, 4, 8, 8]);
-        let mut reference = knots.clone();
+        let mut reference = breakpoints.clone();
         reference.sort_by_key(|k| k.vine);
-        let keys = |items: &[Knot]| {
+        let keys = |items: &[Breakpoint]| {
             items
                 .iter()
                 .map(|k| (k.vine, k.time, k.birth_cell))
                 .collect::<Vec<_>>()
         };
         assert_eq!(keys(&sorted), keys(&reference));
-        assert_eq!(group_knots(0, &[]).0, [0]);
+        assert_eq!(group_breakpoints(0, &[]).0, [0]);
     }
     #[test]
     fn finite_and_essential_cycles_stop_before_the_sentinel() {
@@ -1294,7 +1295,8 @@ mod packing_contracts {
                     .cells,
                 [0, 1, 0, 1]
             );
-            let err = Error::TooLarge("vineyard: the vines have 2^32 - 1 knots or more".into());
+            let err =
+                Error::TooLarge("vineyard: the vines have 2^32 - 1 breakpoints or more".into());
             let points = || rips_vineyard(&[&[0., 2.]], 1, 0., 0, 0., p, None);
             assert_eq!(prefix(0, end - 2, points).unwrap_err(), err);
             assert!(prefix(0, end - 3, points).is_ok());

@@ -1,4 +1,4 @@
-//! Exact signs the k-fold cover needs besides the triangulation (its exact
+//! Exact signs the order-k mosaic needs besides the triangulation (its exact
 //! fallback and its side tests), following Geogram's conventions
 //! (BSD-3-Clause; see THIRD_PARTY_LICENSES.md):
 //!
@@ -216,7 +216,7 @@ pub fn dot_diff_sign(a: &[f64; 3], b: &[f64; 3], c: &[f64; 3]) -> i32 {
     dot(&u, &v).sign()
 }
 
-/// The exact sign of 2 det^2 - G, the k-fold cover's circumcentre side test:
+/// The exact sign of 2 det^2 - G, the order-k Delaunay mosaic's circumcentre side test:
 /// with u_i = q_{i+1} - q0, w0 = u1 x u2, w1 = u2 x u0, w2 = u0 x u1, n =
 /// w0 + w1 + w2, det = u0 . w0 and G = sum_i |u_i|^2 (w_i . n). (A positive
 /// power-of-two scale of the u_i multiplies the polynomial by a positive
@@ -245,7 +245,7 @@ pub fn circumcentre_side_sign(q0: &[f64; 3], q1: &[f64; 3], q2: &[f64; 3], q3: &
 }
 
 /// Checks that every sign of this module is exact on differences of
-/// `points` (`[x, y, z]` per point; the k-fold cover passes its centred
+/// `points` (`[x, y, z]` per point; the order-k Delaunay mosaic passes its centred
 /// points once per call): an `InvalidInput` error names the range otherwise.
 ///
 /// Why this suffices. Each function scales the differences of its points by

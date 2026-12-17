@@ -14,17 +14,17 @@ import {
   intervalName,
   isLoaded as isLadderLoaded,
   load as loadLadder,
-  ripsThinningLadder,
+  ripsThinningModel,
   unload as unloadLadder,
   version as ladderVersion,
   type CL4Course,
   type CL4Decomposition,
   type CL4Indecomposable,
   type CLnIndecomposable,
-  type CpdCouplingV1,
-  type CpdPointV1,
+  type CpdLineSegmentV2,
+  type CpdPointV2,
   type CpdRecordMeta,
-  type CpdRecordV1,
+  type CpdRecordV2,
   type FlatLadderFiltration,
   type IntervalApproximation,
   type LadderFiltration,
@@ -32,7 +32,7 @@ import {
   type LadderOptions,
   type LoadSource,
   type PointCloud,
-  type RipsThinningOptions
+  type RipsThinningModelOptions
 } from '@topolab/tda/ladder';
 import { expect, same } from './expect.js';
 
@@ -45,9 +45,9 @@ export async function useLadder(expectedVersion: string, source?: LoadSource): P
   const s = Math.SQRT1_2;
   const rows: number[][] = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
   const cloud: PointCloud = pointCloud(rows);
-  const thinning: RipsThinningOptions = { keep: rows.map((_, i) => i % 2 === 0), edgeLengths: [0.8, 1.5, 1.9, 2.1] };
-  const ladder: FlatLadderFiltration = ripsThinningLadder(cloud, thinning);
-  expect(ladder.n === 4 && ladder.lower.length === 92, `ripsThinningLadder: n ${ladder.n}, ${ladder.lower.length} simplices`);
+  const thinning: RipsThinningModelOptions = { keep: rows.map((_, i) => i % 2 === 0), edgeLengths: [0.8, 1.5, 1.9, 2.1] };
+  const ladder: FlatLadderFiltration = ripsThinningModel(cloud, thinning);
+  expect(ladder.n === 4 && ladder.lower.length === 92, `ripsThinningModel: n ${ladder.n}, ${ladder.lower.length} simplices`);
 
   const h1: LadderOptions = { dim: 1 };
   const d: CL4Decomposition = decomposeCL4(ladder, h1);
@@ -61,14 +61,14 @@ export async function useLadder(expectedVersion: string, source?: LoadSource): P
   expect(intervalName(coupled) === '[1,2]_2 ⊔ [2,3]_1', 'intervalName of a typed interval');
 
   const meta: CpdRecordMeta = { title: 'Octagon and its square', provenance: 'consumer test' };
-  const record: CpdRecordV1 = connectedPersistenceDiagram(approx, meta);
-  const coupling: CpdCouplingV1 | undefined = record.couplings[0];
-  const points: readonly CpdPointV1[] = record.upper;
-  expect(record.schema === 'topolab.cpd.v1' && record.couplings.length === 1 && coupling !== undefined, 'cPD record');
-  // Exclusive deaths: [1,2]_2 ⊔ [2,3]_1 is the coupling (1, 3) → (2, 4).
-  const ends = [coupling.upper.birth, coupling.upper.death, coupling.lower.birth, coupling.lower.death];
-  same(ends, [1, 3, 2, 4], 'the coupling of the octagon and its square');
-  expect(coupling.multiplicity === 1 && points.every((p) => p.multiplicity !== 0), 'cPD multiplicities');
+  const record: CpdRecordV2 = connectedPersistenceDiagram(approx, meta);
+  const lineSegment: CpdLineSegmentV2 | undefined = record.lineSegments[0];
+  const points: readonly CpdPointV2[] = record.upper;
+  expect(record.schema === 'topolab.cpd.v2' && record.lineSegments.length === 1 && lineSegment !== undefined, 'cPD record');
+  // Exclusive deaths: [1,2]_2 ⊔ [2,3]_1 is the line segment (1, 3) → (2, 4).
+  const ends = [lineSegment.upper.birth, lineSegment.upper.death, lineSegment.lower.birth, lineSegment.lower.death];
+  same(ends, [1, 3, 2, 4], 'the line segment of the octagon and its square');
+  expect(lineSegment.multiplicity === 1 && points.every((p) => p.multiplicity !== 0), 'cPD multiplicities');
 
   const { indecomposables, courses } = cl4Catalogue();
   const firstIndecomposable: CL4Indecomposable | undefined = indecomposables[0];
@@ -94,8 +94,8 @@ export async function useLadder(expectedVersion: string, source?: LoadSource): P
   const flat: FlatLadderFiltration = flattenLadderFiltration(hollow);
   expect(flat.offsets instanceof Uint32Array && flat.offsets.length === 8, 'flattenLadderFiltration offsets');
   same(flat.upper, [1, 1, 1, 1, 1, 1, 2], 'flattenLadderFiltration upper');
-  const c = connectedPersistenceDiagram(intervalApproximation(flat, { dim: 1, coeff: 3 }), { title: 'hollow', provenance: 'consumer test' }).couplings[0];
-  expect(c !== undefined && c.upper.death === 2 && c.lower.death === 3, 'the hollow triangle coupling');
+  const c = connectedPersistenceDiagram(intervalApproximation(flat, { dim: 1, coeff: 3 }), { title: 'hollow', provenance: 'consumer test' }).lineSegments[0];
+  expect(c !== undefined && c.upper.death === 2 && c.lower.death === 3, 'the hollow triangle line segment');
 
   unloadLadder();
   expect(!isLadderLoaded(), 'ladder unload()');

@@ -62,6 +62,7 @@ pub enum Collapse {
 pub struct RipsOptions {
     /// Diameter cutoff: simplices with diameter `<= threshold` are kept.
     /// `f64::INFINITY` means the enclosing radius (no pair is lost).
+    /// Maximum edge length in input distance units, inclusive. The Rips filtration value of a simplex is its diameter.
     pub threshold: f64,
     /// Largest homology dimension computed.
     pub max_dim: usize,

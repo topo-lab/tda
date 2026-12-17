@@ -8,7 +8,7 @@ const bytes = readFileSync(new URL('../dist/ladder/tda_ladder_bg.wasm',import.me
 const compiled = new WebAssembly.Module(bytes);
 const u=(...x)=>Uint32Array.of(...x);
 const single = [4,u(0,1),u(0),u(1),u(1),0,2];
-const thin = () => ladder.ripsThinningLadder(Float64Array.of(0,2),1,Uint8Array.of(1,0),Float64Array.of(1,2),1);
+const thin = () => ladder.ripsThinningModel(Float64Array.of(0,2),1,Uint8Array.of(1,0),Float64Array.of(1,2),1);
 
 test('legacy calls warn, a default URL loads and a bad response cannot be retried as bytes', async t=>{
   const warn=t.mock.method(console,'warn',()=>{});
@@ -45,7 +45,7 @@ test('a handle without advisory metadata still owns its output and releases it',
     assert.deepEqual(keys.map(k=>handle[k]),values);
     handle.free();
   }
-  assert.throws(()=>ladder.ripsThinningLadder(Float64Array.of(1),0,Uint8Array.of(0),Float64Array.of(1),1),/dim/i);
+  assert.throws(()=>ladder.ripsThinningModel(Float64Array.of(1),0,Uint8Array.of(0),Float64Array.of(1),1),/dim/i);
   const catalogue=ladder.clnCatalogue(1);
   assert.deepEqual(catalogue.names.split('\n'),['[1,1]_1','[1,1]_2','[1,1]_2 ⊔ [1,1]_1']);
   catalogue.free();
@@ -76,6 +76,7 @@ test('size estimates respect structural bounds, units and fixed parameters',()=>
   ladder.initSync({module:compiled});
   const h=thin(), n=1000000, limit=ladder.__oom_status().limitBytes;
   const budget=(limit-ladder.__oom_status().memory.buffer.byteLength)/2;
+  const skeleton={maxSimplexDim:1,maxEdgeLength:Infinity};
   const rips={maxDim:1,maxEdgeLength:Infinity,coeff:2};
   for(const [fn,i,p,unit,work] of [
     ['ripsPersistence',{points:n,dimension:3},rips,'points',x=>48*x*x+24*x],
@@ -84,9 +85,9 @@ test('size estimates respect structural bounds, units and fixed parameters',()=>
     ['cubicalComplex',{cells:n,shape:[1000,1000]}, {},'grid cells',x=>32*9*x],
     ['cubicalPersistence',{cells:n,shape:[1000,1000]}, {coeff:2},'grid cells',x=>32*9*x],
     ['cubicalPersistence',{cells:n,shape:[100,100,100]}, {coeff:2},'grid cells',x=>32*27*x],
-    ['ripsComplex',{points:n,dimension:2},rips,'points',x=>64*x*(x+1)/2+16*x],
-    ['ripsComplex',{points:n},rips,'points',x=>64*x*(x+1)/2+8*x],
-    ['ripsComplex',{rows:n},rips,'points',x=>64*x*(x+1)/2+8*x*x],
+    ['ripsComplex',{points:n,dimension:2},skeleton,'points',x=>64*x*(x+1)/2+16*x],
+    ['ripsComplex',{points:n},skeleton,'points',x=>64*x*(x+1)/2+8*x],
+    ['ripsComplex',{rows:n},skeleton,'points',x=>64*x*(x+1)/2+8*x*x],
     ['diagramWasserstein',{n,m:n},{order:2,internal_p:Infinity},'pairs per source diagram',x=>64*(x+1)**2+1024*x],
     ['persistenceLandscape',{gridPoints:n,pairElements:20},{first:1,last:3},'grid points',x=>8*x*17+1280],
     ['persistenceImage',{cells:n,shape:[500,2000],pairElements:10},{},'pixels',x=>32*x+640],
@@ -116,9 +117,9 @@ test('input refusals release copies already made and leave the module usable',()
   for(const run of calls) {
     assert.throws(()=>run(4,u(0,1),bad,u(1),u(1),u(1,1),0,2),e=>e===failed);
   }
-  assert.throws(()=>ladder.ripsThinningLadder(Float64Array.of(1),1,bad,Float64Array.of(1),1),e=>e===failed);
+  assert.throws(()=>ladder.ripsThinningModel(Float64Array.of(1),1,bad,Float64Array.of(1),1),e=>e===failed);
   const huge={length:2**31};
-  assert.throws(()=>ladder.ripsThinningLadder(huge,Infinity,u(0),Float64Array.of(1),1),
+  assert.throws(()=>ladder.ripsThinningModel(huge,Infinity,u(0),Float64Array.of(1),1),
     e=>e.code==='TOO_LARGE' && e.details.phase==='input-copy' && e.details.requestedBytes===8*huge.length);
   const bytes=exports.memory.buffer.byteLength;
   const record=new Uint32Array(exports.memory.buffer,exports.__oom_record(),5);

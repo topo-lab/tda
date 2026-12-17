@@ -29,7 +29,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       { cwd: packageRoot, encoding: 'utf8' }
     );
     const [{ filename, files }] = JSON.parse(output);
-    assert.strictEqual(filename, 'topolab-tda-0.5.0.tgz');
+    assert.strictEqual(filename, 'topolab-tda-0.6.0.tgz');
     const packagedPaths = new Set(files.map(file => file.path));
 
     for (const required of [
@@ -68,7 +68,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       import { readFileSync } from 'node:fs';
       import { fileURLToPath } from 'node:url';
       await tda.load();
-      if (tda.version() !== '0.5.0') throw new Error('version ' + tda.version());
+      if (tda.version() !== '0.6.0') throw new Error('version ' + tda.version());
       const image = {
         values: Float64Array.from([
           100, 100, 100, 100, 100,
@@ -101,7 +101,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
 
       const ladder = await import('@topolab/tda/ladder');
       await ladder.load();
-      if (ladder.version() !== '0.5.0') throw new Error('ladder version ' + ladder.version());
+      if (ladder.version() !== '0.6.0') throw new Error('ladder version ' + ladder.version());
       // A hollow triangle in both rows, filled at column 2 in the upper row
       // only: one H_1 class, coupled across the rows.
       const hollow = {
@@ -112,8 +112,8 @@ test('packed package imports by name and runs its bundled WASM', () => {
       };
       const approx = ladder.intervalApproximation(hollow, { dim: 1 });
       const record = ladder.connectedPersistenceDiagram(approx, { title: 'smoke', provenance: 'package smoke test' });
-      const c = record.couplings[0];
-      if (record.couplings.length !== 1 || c.upper.death !== 2 || c.lower.death !== 3 || record.upper[0].death !== 2 || record.lower[0].death !== 3) {
+      const c = record.lineSegments[0];
+      if (record.lineSegments.length !== 1 || c.upper.death !== 2 || c.lower.death !== 3 || record.upper[0].death !== 2 || record.lower[0].death !== 3) {
         throw new Error('packaged ladder engine did not compute the expected diagram: ' + JSON.stringify(record));
       }
       const ladderBytes = readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda/ladder.wasm')));
@@ -147,7 +147,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
         type PointCloud,
         type Simplex,
       } from '@topolab/tda';
-      import { intervalApproximation, type CpdRecordV1, type LadderFiltration } from '@topolab/tda/ladder';
+      import { intervalApproximation, type CpdRecordV2, type LadderFiltration } from '@topolab/tda/ladder';
       import { prepareComplex, type PreparedComplex } from '@topolab/tda/experimental';
 
       void load();
@@ -160,7 +160,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       console.log(h0, objects, cloud);
       const f: LadderFiltration = { n: 1, simplices: [[0]], lower: [1], upper: [1] };
       const delta: Int32Array = intervalApproximation(f, { dim: 0 }).delta;
-      const schema: CpdRecordV1['schema'] = 'topolab.cpd.v1';
+      const schema: CpdRecordV2['schema'] = 'topolab.cpd.v2';
       console.log(delta, schema);
       const prepared: PreparedComplex = prepareComplex(complex);
       const again: Diagram = prepared.persistence({ coeff: 3, minPersistence: 0 });

@@ -33,7 +33,7 @@ def examples():
     colors = [i % 2 for i in range(len(p))]
     k = tda.chromatic_alpha_complex(p, colors=colors)
     mono = tda.chromatic_alpha_complex(p, colors=[0] * len(p))
-    red, blue = (tda.color_subcomplex(k, colors, [c]) for c in (0, 1))
+    red, blue = (tda.chromatic_subcomplex_indices(k, colors, [c]) for c in (0, 1))
     circles = dict(
         monochromatic=len(mono.filtrations),
         chromatic=len(k.filtrations),
@@ -49,20 +49,20 @@ def examples():
     circle = p[::2]
     colors = [i % 2 for i in range(len(circle))]
     coupled = {}
-    for mode in ["survivors-and-complement", "survivors-and-all-points"]:
+    for mode in ["subset-x-and-complement", "subset-x-and-all-points"]:
         upper = tda.coupled_alpha_complex(circle, colors=colors, encoding=mode)
         labels = (
-            colors if mode == "survivors-and-complement" else [0] * colors.count(0) + [1] * len(circle)
+            colors if mode == "subset-x-and-complement" else [0] * colors.count(0) + [1] * len(circle)
         )
-        row = tda.color_subcomplex(upper, labels, [0])
+        row = tda.chromatic_subcomplex_indices(upper, labels, [0])
         coupled[mode] = dict(
             simplices=len(upper.filtrations),
             source=len(row),
             ranks=image_ranks(upper, row, 0.6, 0.7),
         )
 
-    nested = tda.nested_alpha_complex(
-        data["sphere"], colors=[0, 0, 1, 1, 2, 2], layer_count=3
+    nested = tda.chromatic_alpha_complex(
+        data["sphere"], colors=[0, 0, 1, 1, 2, 2], layers=3
     )
     rows = [row[nested.complex.filtrations[row] <= 0.5].tolist() for row in nested.rows]
 
@@ -71,7 +71,7 @@ def examples():
     cells = tda.materialize(tetra)
     h2 = []
     for subset in ([0, 1], [0, 2], [1, 2], [0, 1, 2]):
-        row = tda.color_subcomplex(tetra, colors, subset)
+        row = tda.chromatic_subcomplex_indices(tetra, colors, subset)
         bars = tda.persistence(tda.flatten([cells[i] for i in row]))
         h2.append(
             [

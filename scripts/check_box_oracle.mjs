@@ -6,10 +6,10 @@ await load();
 const cases = [];
 let seed = 20261004;
 const random = () => { seed = (Math.imul(seed,1664525)+1013904223) >>> 0; return seed / 2**32; };
-for (const dimension of [2,3]) for (const growth of [0,0.3,0.5,0.7,1]) for (let trial=0; trial<4; trial++) {
+for (const dimension of [2,3]) for (const weight of [0,0.3,0.5,0.7,1]) for (let trial=0; trial<4; trial++) {
   const points = Array.from({length:6*dimension}, () => Math.round(random()*16)/8);
   if (trial===0) points.splice(5*dimension, dimension, ...points.slice(0,dimension));
-  const box = boxFiltration({ coords: Float64Array.from(points), d: dimension }, { stepSize: 0.25, growth, maxSteps: 8, maxSimplexDim: 3, boxes: true });
+  const box = boxFiltration({ coords: Float64Array.from(points), d: dimension }, { stepSize: 0.25, weight, maxSteps: 8, maxSimplexDim: 3, boxes: true });
   // The verifier reads the object form: the simplex list, the number of
   // distinct vertex ids in the complex, and the extras (boxes, numSteps,
   // stepSize).

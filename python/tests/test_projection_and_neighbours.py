@@ -19,7 +19,7 @@ class Geometry(unittest.TestCase):
         h = 2.0**-30
         xyz = np.array([0.0, 0, h, 0, 1, 0, -h, 0, 0, 1, -h, 0, 1, 1, h, 0])
         out = engine.weighted_alpha_pipeline(xyz, np.inf, 2, True, 1.0e-5)
-        rank, dist = out["flattened"]
+        rank, dist = out["projection_info"]
         self.assertEqual(rank, 2)
         self.assertGreater(dist, 0)
         self.assertEqual(dist, h)
@@ -33,9 +33,9 @@ class Geometry(unittest.TestCase):
         # length is q^2/2 and the triangle squared radius is q^2.
         xyz[2::4] = [0, 0, 0, h]
         rotated = engine.weighted_alpha_pipeline(xyz, np.inf, 2, True, 1.0e-5)
-        self.assertEqual(rotated["flattened"][0], 2)
-        self.assertGreater(rotated["flattened"][1], 0)
-        self.assertLess(rotated["flattened"][1], h)
+        self.assertEqual(rotated["projection_info"][0], 2)
+        self.assertGreater(rotated["projection_info"][1], 0)
+        self.assertLess(rotated["projection_info"][1], h)
         q = 1.0 / np.sqrt(2.0)
         r = q * q / 2
         np.testing.assert_array_equal(
@@ -43,19 +43,19 @@ class Geometry(unittest.TestCase):
         )
         xyz[-2] = 0
         exact = engine.weighted_alpha_pipeline(xyz, np.inf, 2, False, 1.0e-5)
-        self.assertIsNone(exact["flattened"])
+        self.assertIsNone(exact["projection_info"])
         np.testing.assert_array_equal(exact["pairs"], out["pairs"])
 
     def test_empty_order_two_cover(self):
         # Minimum pair separation is 2. Balls at squared radius 0.1
         # are disjoint, with five order-one components and no double cover.
         xyz = np.array([0.0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 3, 3, 3])
-        out = engine.kfold_cover_pipeline(xyz, 2, 0.1, 2, 2, True)
+        out = engine.order_k_delaunay_mosaic_pipeline(xyz, 2, 0.1, 2, 2, True)
         self.assertIsNone(out["pairs"])
         for arr, expected in zip(out["simplices"], [[], [0], []], strict=True):
             np.testing.assert_array_equal(arr, expected)
         np.testing.assert_array_equal(
-            engine.kfold_cover_pipeline(xyz, 1, 0.1, 2, 2, True)["pairs"],
+            engine.order_k_delaunay_mosaic_pipeline(xyz, 1, 0.1, 2, 2, True)["pairs"],
             [0, 0, np.inf] * 5,
         )
 

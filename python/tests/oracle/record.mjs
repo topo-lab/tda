@@ -238,17 +238,17 @@ add('cubicalPersistence', image(44, [3, 3, 3]), { coeff: 5, minPersistence: 0.1 
 add('cubicalPersistence', { values: Float64Array.from([1]), shape: new Array(17).fill(1) });
 add('cubicalPersistence', { values: Float64Array.from([1, 2]), shape: [2, 0] });
 add('cubicalPersistence', image(45, [3, 3]), { construction: 'W' });
-add('boxFiltration', uniform(46, 5, 2), { stepSize: 0.1, growth: 0.5, maxSteps: 0 });
-add('boxFiltration', uniform(46, 5, 2), { stepSize: Infinity, growth: 0.5 });
+add('boxFiltration', uniform(46, 5, 2), { stepSize: 0.1, weight: 0.5, maxSteps: 0 });
+add('boxFiltration', uniform(46, 5, 2), { stepSize: Infinity, weight: 0.5 });
 add('volumeOptimalCycles', tda.ripsComplex(square, { maxEdgeLength: 2 }), { dim: -1 });
 add('volumeOptimalCycles', tda.ripsComplex(square, { maxEdgeLength: 2 }), { dim: 1, pair: [0, NaN] });
 add('ripsPersistence', square, { coeff: 1 });
-add('witnessComplex', square, { landmarks: 1.5, maxSquaredRelaxation: 1 });
-add('witnessComplex', square, { landmarks: 2, maxSquaredRelaxation: -1 });
+add('witnessComplex', square, { numLandmarks: 1.5, maxAlphaSquare: 1 });
+add('witnessComplex', square, { numLandmarks: 2, maxAlphaSquare: -1 });
 add('cechPersistence', square, { maxRadius: 1, minPersistence: NaN });
 add('cubicalVineyard', [image(47, [2, 2]), { values: Float64Array.from([0, NaN, 1, 2]), shape: [2, 2] }]);
-add('kFoldCoverComplex', uniform(48, 6, 3), { k: 0 });
-add('kFoldCoverComplex', uniform(48, 6, 3), { k: 1, maxSquaredRadius: 0 });
+add('orderKDelaunayMosaic', uniform(48, 6, 3), { k: 0 });
+add('orderKDelaunayMosaic', uniform(48, 6, 3), { k: 1, maxSquaredRadius: 0 });
 // cubicalComplex
 add('cubicalComplex', image(50, [3, 4]));
 add('cubicalComplex', image(51, [2, 2, 2], true));
@@ -292,7 +292,7 @@ for (const p of [square, uniform(76, 10, 2), uniform(77, 10, 3), cloud([0, 1, 3,
   add('delaunayCechComplex', p, { maxRadius: Infinity });
   add('delaunayCechComplex', p, { maxRadius: 0.6, maxSimplexDim: 1 });
 }
-add('delaunayCechComplex', cloud([0, 0, 1, 1e-9, 2, 0, 3, 1e-9, 1, 1], 2), { maxRadius: Infinity, flatTolerance: 1e-6 });
+add('delaunayCechComplex', cloud([0, 0, 1, 1e-9, 2, 0, 3, 1e-9, 1, 1], 2), { maxRadius: Infinity, relativeProjectionTolerance: 1e-6 });
 add('delaunayCechComplex', uniform(78, 6, 4), { maxRadius: 1 });
 for (const p of clouds3) {
   add('alphaComplex', p);
@@ -300,12 +300,12 @@ for (const p of clouds3) {
 }
 add('alphaComplex', uniform(80, 10, 3), { weights: Array.from({ length: 10 }, (_, i) => 0.01 * i), maxSquaredRadius: 0.2 });
 add('alphaPersistence', uniform(80, 10, 3), { weights: Float64Array.from({ length: 10 }, (_, i) => 0.01 * i), coeff: 3, minPersistence: 0.001 });
-add('alphaComplex', cloud([0, 0, 0, 1, 0, 1e-9, 0, 1, 0, 1, 1, 1e-9, 0.5, 0.5, 0.3], 3), { flatTolerance: 1e-6 });
-add('alphaPersistence', cloud([0, 0, 0, 1, 0, 1e-9, 0, 1, 0, 1, 1, 1e-9, 0.5, 0.5, 0.3], 3), { flatTolerance: 1e-6, complex: true });
+add('alphaComplex', cloud([0, 0, 0, 1, 0, 1e-9, 0, 1, 0, 1, 1, 1e-9, 0.5, 0.5, 0.3], 3), { relativeProjectionTolerance: 1e-6 });
+add('alphaPersistence', cloud([0, 0, 0, 1, 0, 1e-9, 0, 1, 0, 1, 1, 1e-9, 0.5, 0.5, 0.3], 3), { relativeProjectionTolerance: 1e-6, complex: true });
 add('alphaComplex', uniform(81, 5, 2));
 add('alphaComplex', uniform(81, 5, 3), { weights: [1, 2] });
 add('alphaComplex', uniform(81, 5, 3), { weights: [1, 2, -1, 0, 0] });
-add('alphaComplex', uniform(81, 5, 3), { flatTolerance: -1 });
+add('alphaComplex', uniform(81, 5, 3), { relativeProjectionTolerance: -1 });
 const colors = (n, seed) => {
   const r = rng(seed);
   return Array.from({ length: n }, () => (r() < 0.4 ? 1 : 0));
@@ -313,37 +313,37 @@ const colors = (n, seed) => {
 const chromaticCloud = uniform(237, 9, 3);
 const chromaticLabels = [0, 1, 2, 0, 1, 2, 0, 1, 2];
 add('chromaticAlphaComplex', chromaticCloud, { colors: chromaticLabels });
-add('nestedAlphaComplex', chromaticCloud, { colors: chromaticLabels, layerCount: 3 });
-add('colorSubcomplex', tda.chromaticAlphaComplex(chromaticCloud, { colors: chromaticLabels }), chromaticLabels, [0, 2]);
+add('chromaticAlphaComplex', chromaticCloud, { colors: chromaticLabels, layers: 3 });
+add('chromaticSubcomplexIndices', tda.chromaticAlphaComplex(chromaticCloud, { colors: chromaticLabels }), chromaticLabels, [0, 2]);
 add('coupledAlphaComplex', uniform(82, 7, 2), { colors: colors(7, 1) });
 add('coupledAlphaComplex', uniform(83, 6, 2), { colors: colors(6, 2), maxSquaredRadius: 0.05, maxSimplexDim: 2 });
 add('coupledAlphaComplex', uniform(84, 25, 2), { colors: colors(25, 3) });
 add('coupledAlphaComplex', uniform(84, 5, 2), { colors: [0, 1, 2, 0, 0] });
 add('coupledAlphaComplex', uniform(84, 5, 2), { colors: [0, 1] });
 for (const p of [uniform(85, 20, 2), circle(86, 24), uniform(87, 15, 3)]) {
-  add('witnessComplex', p, { landmarks: 6, maxSquaredRelaxation: 0.1 });
-  add('witnessComplex', p, { landmarks: 4, maxSquaredRelaxation: Infinity, maxSimplexDim: 2 });
+  add('witnessComplex', p, { numLandmarks: 6, maxAlphaSquare: 0.1 });
+  add('witnessComplex', p, { numLandmarks: 4, maxAlphaSquare: Infinity, maxSimplexDim: 2 });
 }
-add('witnessComplex', square, { landmarks: 0, maxSquaredRelaxation: 1 });
+add('witnessComplex', square, { numLandmarks: 0, maxAlphaSquare: 1 });
 for (const [i, p] of [uniform(88, 9, 3), uniform(89, 11, 3)].entries()) {
-  add('kFoldCoverComplex', p, { k: i + 1 });
-  add('kFoldCoverPersistence', p, { k: 2, complex: true, maxSquaredRadius: 0.3 });
+  add('orderKDelaunayMosaic', p, { k: i + 1 });
+  add('orderKDelaunayMosaicPersistence', p, { k: 2, complex: true, maxSquaredRadius: 0.3 });
 }
-add('kFoldCoverPersistence', uniform(90, 10, 3), { k: 1, coeff: 3 });
-add('kFoldCoverComplex', uniform(90, 4, 3), { k: 2 });
-add('kFoldCoverComplex', lattice(3, 3), { k: 2 });
+add('orderKDelaunayMosaicPersistence', uniform(90, 10, 3), { k: 1, coeff: 3 });
+add('orderKDelaunayMosaic', uniform(90, 4, 3), { k: 2 });
+add('orderKDelaunayMosaic', lattice(3, 3), { k: 2 });
 
 // ellipsoids
 for (const [i, p] of [circle(91, 14), uniform(92, 10, 2), circle(93, 10, 0.1, 3)].entries()) {
   const axes = [2, 'pca', 1][i];
   add('ellipsoids', p, { neighbors: 4, axes });
-  add('ellipsoidRipsComplex', p, { neighbors: 4, axes, maxEdgeLength: 1 });
-  add('ellipsoidRipsPersistence', p, { neighbors: 5, axes, complex: true });
-  add('ellipsoidCechComplex', p, { neighbors: 4, axes, maxRadius: 0.5 });
-  add('ellipsoidCechPersistence', p, { neighbors: 4, axes, maxRadius: 0.6, coeff: 3 });
+  add('ripsTypeEllipsoidComplex', p, { neighbors: 4, axes, maxFiltration: 1 });
+  add('ripsTypeEllipsoidPersistence', p, { neighbors: 5, axes, complex: true });
+  add('ellipsoidalCechComplex', p, { neighbors: 4, axes, maxRadius: 0.5 });
+  add('ellipsoidalCechPersistence', p, { neighbors: 4, axes, maxRadius: 0.6, coeff: 3 });
 }
-add('ellipsoidRipsComplex', circle(94, 8), { neighbors: 3, axes: 3 });
-add('ellipsoidRipsComplex', circle(94, 8), { neighbors: 3, axes: 3, maxEdgeLength: Infinity });
+add('ripsTypeEllipsoidComplex', circle(94, 8), { neighbors: 3, axes: 3 });
+add('ripsTypeEllipsoidComplex', circle(94, 8), { neighbors: 3, axes: 3, maxFiltration: Infinity });
 add('ellipsoids', circle(94, 8), { neighbors: 1, axes: 2 });
 add('ellipsoids', circle(94, 8), { neighbors: 3, axes: 0.5 });
 add('ellipsoids', uniform(94, 8, 4), { neighbors: 3, axes: 2 });
@@ -361,11 +361,11 @@ add('wingComplex', circle(97, 8), { q: 0.5, theta: 1, normals: [1, 0] });
 
 // box filtration
 for (const [i, p] of [uniform(98, 8, 2), uniform(99, 7, 3), duplicates].entries()) {
-  add('boxFiltration', p, { stepSize: 0.1, growth: 0.5, boxes: i === 0 });
-  add('boxFiltrationPersistence', p, { stepSize: 0.15, growth: [0, 0.5, 1][i], complex: true, maxSteps: 6 });
+  add('boxFiltration', p, { stepSize: 0.1, weight: 0.5, boxes: i === 0 });
+  add('boxFiltrationPersistence', p, { stepSize: 0.15, weight: [0, 0.5, 1][i], complex: true, maxSteps: 6 });
 }
-add('boxFiltration', uniform(100, 5, 2), { stepSize: 0, growth: 0.5 });
-add('boxFiltration', uniform(100, 5, 2), { stepSize: 0.1, growth: 2 });
+add('boxFiltration', uniform(100, 5, 2), { stepSize: 0, weight: 0.5 });
+add('boxFiltration', uniform(100, 5, 2), { stepSize: 0.1, weight: 2 });
 
 // zigzag
 const ins = (cell, boundary, dim, value) => tda.insertOp(cell, boundary, dim, value);
@@ -529,19 +529,19 @@ add('diagramWasserstein', diagramPairs(129, 4100), diagramPairs(130, 4100), { or
 }
 
 // ladder
-const twoRows = (p, keep, lengths, maxSimplexDim) => ladder.ripsThinningLadder(p, { keep, edgeLengths: lengths, maxSimplexDim });
+const twoRows = (p, keep, lengths, maxSimplexDim) => ladder.ripsThinningModel(p, { keep, edgeLengths: lengths, maxSimplexDim });
 const ladders = [
   { n: 2, simplices: [[0], [1], [0, 1]], lower: [1, 1, 2], upper: [1, 1, 1] },
   { n: 1, simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2]], lower: [1, 1, 1, 1, 1, 1], upper: [1, 1, 1, 1, 1, 1] },
   twoRows(uniform(190, 10, 2), [1, 0, 1, 1, 0, 1, 0, 1, 1, 0], [0.2, 0.35, 0.5, 0.7], 2),
   twoRows(circle(191, 10), [true, false, true, true, false, true, true, false, true, true], [0.3, 0.6, 0.9], 2),
 ];
-add('ripsThinningLadder', uniform(190, 10, 2), { keep: [1, 0, 1, 1, 0, 1, 0, 1, 1, 0], edgeLengths: [0.2, 0.35, 0.5, 0.7] });
-add('ripsThinningLadder', uniform(192, 6, 3), { keep: [1, 1, 0, 1, 0, 1], edgeLengths: [0, 0.5], maxSimplexDim: 3 });
-add('ripsThinningLadder', uniform(192, 6, 3), { keep: [1, 1], edgeLengths: [0.5] });
-add('ripsThinningLadder', uniform(192, 3, 2), { keep: [1, 1, 0], edgeLengths: [0.5, 0.5] });
-add('ripsThinningLadder', uniform(192, 3, 2), { keep: [1, 1, 0], edgeLengths: [] });
-add('ripsThinningLadder', uniform(192, 3, 2), { keep: [1, 1, 0], edgeLengths: [0.5], maxSimplexDim: 9 });
+add('ripsThinningModel', uniform(190, 10, 2), { keep: [1, 0, 1, 1, 0, 1, 0, 1, 1, 0], edgeLengths: [0.2, 0.35, 0.5, 0.7] });
+add('ripsThinningModel', uniform(192, 6, 3), { keep: [1, 1, 0, 1, 0, 1], edgeLengths: [0, 0.5], maxSimplexDim: 3 });
+add('ripsThinningModel', uniform(192, 6, 3), { keep: [1, 1], edgeLengths: [0.5] });
+add('ripsThinningModel', uniform(192, 3, 2), { keep: [1, 1, 0], edgeLengths: [0.5, 0.5] });
+add('ripsThinningModel', uniform(192, 3, 2), { keep: [1, 1, 0], edgeLengths: [] });
+add('ripsThinningModel', uniform(192, 3, 2), { keep: [1, 1, 0], edgeLengths: [0.5], maxSimplexDim: 9 });
 add('flattenLadderFiltration', ladders[0]);
 add('flattenLadderFiltration', { n: 2, offsets: [0, 1, 2, 4], vertices: [0, 1, 1, 0], lower: [1, 1, 2], upper: [1, 1, 1] });
 add('flattenLadderFiltration', { ...ladders[0], simplices: [[0], [1], [0, -1]] });
@@ -660,23 +660,23 @@ const lines = [
   { point: [0, 0], direction: [1e-300, 1] },
 ];
 for (const p of presentations) {
-  add('fiberedBarcode', p, lines);
-  add('fiberedBarcode', p, lines[2]);
+  add('barcode', p, lines);
+  add('barcode', p, lines[2]);
 }
-add('fiberedBarcode', presentations[1], []);
-add('fiberedBarcode', presentations[0], { point: [0, 0], direction: [0, 0] });
-add('fiberedBarcode', presentations[0], { point: [0, 0], direction: [-1, 1] });
-add('fiberedBarcode', presentations[0], { point: [0, 0], direction: [Infinity, 1] });
-add('fiberedBarcode', presentations[0], { point: [NaN, 0], direction: [1, 1] });
-add('fiberedBarcode', presentations[0], [lines[0], { point: [0, 0], angle: -5 }]);
-add('fiberedBarcode', presentations[0], { point: [0, 0], angle: 90.5 });
-add('fiberedBarcode', presentations[0], { point: [0], direction: [1, 1] });
-add('fiberedBarcode', presentations[0], { point: [0, 0] });
-add('fiberedBarcode', { ...presentations[0], ys: Float64Array.from([2, 1]) }, lines[0]);
+add('barcode', presentations[1], []);
+add('barcode', presentations[0], { point: [0, 0], direction: [0, 0] });
+add('barcode', presentations[0], { point: [0, 0], direction: [-1, 1] });
+add('barcode', presentations[0], { point: [0, 0], direction: [Infinity, 1] });
+add('barcode', presentations[0], { point: [NaN, 0], direction: [1, 1] });
+add('barcode', presentations[0], [lines[0], { point: [0, 0], angle: -5 }]);
+add('barcode', presentations[0], { point: [0, 0], angle: 90.5 });
+add('barcode', presentations[0], { point: [0], direction: [1, 1] });
+add('barcode', presentations[0], { point: [0, 0] });
+add('barcode', { ...presentations[0], ys: Float64Array.from([2, 1]) }, lines[0]);
 // Angles other than 0, 45 and 90: the Rust crate takes the cosine and sine
 // for both packages, so they agree bit for bit as every other case does.
 addComposite('fiberedBarcodeAngles', [presentations[1], [10, 30, 33.3, 60, 89]], () =>
-  [10, 30, 33.3, 60, 89].map((angle) => tda.fiberedBarcode(presentations[1], { point: [-0.25, 0.1], angle })));
+  [10, 30, 33.3, 60, 89].map((angle) => tda.barcode(presentations[1], { point: [-0.25, 0.1], angle })));
 for (const p of presentations.slice(1, 4)) {
   add('coarsenPresentation', p, { xbins: 3 });
   add('coarsenPresentation', p, { ybins: 2 });
@@ -820,7 +820,7 @@ for (const text of [
 }
 add('parseRivetInput', 7);
 
-// augmentedArrangement (experimental), its barcodes beside fiberedBarcode's:
+// augmentedArrangement (experimental), its barcodes beside barcode's:
 // [presentation, lines, full] (full: lines[3] alone, a refused line, dispose).
 for (const [i, p] of presentations.entries()) {
   const arrangementCase = (q) => {
@@ -829,15 +829,15 @@ for (const [i, p] of presentations.entries()) {
       anchors: a.anchors,
       cells: a.cells,
       templates: a.templates,
-      barcodes: a.fiberedBarcode(lines),
-      one: a.fiberedBarcode(lines[3]),
-      direct: tda.fiberedBarcode(q, lines),
-      refused: rawOutcome(() => a.fiberedBarcode({ point: [0, 0], direction: [0, 0] })),
+      barcodes: a.barcode(lines),
+      one: a.barcode(lines[3]),
+      direct: tda.barcode(q, lines),
+      refused: rawOutcome(() => a.barcode({ point: [0, 0], direction: [0, 0] })),
       disposedBefore: a.disposed,
     };
     a.dispose();
     a.dispose();
-    return { ...out, disposed: a.disposed, after: rawOutcome(() => a.fiberedBarcode(lines[0])) };
+    return { ...out, disposed: a.disposed, after: rawOutcome(() => a.barcode(lines[0])) };
   };
   addComposite('augmentedArrangement', [p, lines, true], () => arrangementCase(p));
   if (i === 1) {
@@ -847,7 +847,7 @@ for (const [i, p] of presentations.entries()) {
 }
 addComposite('augmentedArrangement', [tda.degreeRipsPresentation(square), lines, false], () => {
   const a = experimental.augmentedArrangement(tda.degreeRipsPresentation(square));
-  const out = { anchors: a.anchors, cells: a.cells, templates: a.templates, barcodes: a.fiberedBarcode(lines) };
+  const out = { anchors: a.anchors, cells: a.cells, templates: a.templates, barcodes: a.barcode(lines) };
   a.dispose();
   return out;
 });

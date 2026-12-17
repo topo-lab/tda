@@ -21,7 +21,9 @@ fn with_extras(
     Ok(o.into())
 }
 
-fn kfold_extras(x: kfold::KFoldExtras) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
+fn order_k_mosaic_extras(
+    x: kfold::OrderKMosaicExtras,
+) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
     let mut out = Vec::with_capacity(11);
     out.extend([
         ("mosaicVertices", copy_i32(&x.mosaic_vertices[..])?),
@@ -30,17 +32,23 @@ fn kfold_extras(x: kfold::KFoldExtras) -> Result<Vec<(&'static str, JsValue)>, J
         ("numMosaicCells", JsValue::from(x.num_mosaic_cells)),
         ("numOctahedra", JsValue::from(x.num_octahedra)),
         ("numTopRhomboids", JsValue::from(x.num_top_rhomboids)),
-        ("numClampedCells", JsValue::from(x.num_clamped_cells)),
+        (
+            "numCellsWithNonfiniteSquaredRadius",
+            JsValue::from(x.num_cells_with_nonfinite_squared_radius),
+        ),
         (
             "numExactSignFallbacks",
             JsValue::from(x.num_exact_sign_fallbacks),
         ),
         (
-            "numIntervalAnomalies",
-            JsValue::from(x.num_interval_anomalies),
+            "numIncompleteRhomboidIntervals",
+            JsValue::from(x.num_incomplete_rhomboid_intervals),
         ),
         ("usedExactFallback", JsValue::from(x.used_exact_fallback)),
-        ("squaredRadiusBound", JsValue::from(x.squared_radius_bound)),
+        (
+            "squaredRadiusReference",
+            JsValue::from(x.squared_radius_reference),
+        ),
     ]);
     Ok(out)
 }
@@ -68,17 +76,17 @@ fn box_extras(x: boxes::BoxExtras) -> Result<Vec<(&'static str, JsValue)>, JsVal
     Ok(out)
 }
 
-/// `flattenedRank` and `flattenedMaxDistance` when the builder flattened
-/// the input (`flatTolerance`), nothing otherwise.
-fn flattened_extras(
-    f: Option<tda_core::alpha::flatten::Flattened>,
+/// `projectionInfoRank` and `projectionInfoMaxDistance` when the builder projected
+/// the input (`relativeProjectionTolerance`), nothing otherwise.
+fn projection_extras(
+    f: Option<tda_core::alpha::flatten::ProjectionInfo>,
 ) -> Vec<(&'static str, JsValue)> {
     match f {
         Some(f) => {
             let mut out = Vec::with_capacity(2);
             out.extend([
-                ("flattenedRank", JsValue::from(f.rank as u32)),
-                ("flattenedMaxDistance", JsValue::from(f.max_distance)),
+                ("projectionInfoRank", JsValue::from(f.rank as u32)),
+                ("projectionInfoMaxDistance", JsValue::from(f.max_distance)),
             ]);
             out
         }
@@ -86,18 +94,18 @@ fn flattened_extras(
     }
 }
 
-/// `flat_tolerance`: NaN (or an omitted argument) is off.
+/// `relative_projection_tolerance`: NaN (or an omitted argument) is off.
 #[wasm_bindgen(js_name = weightedAlphaComplexFlat)]
 pub fn weighted_alpha_complex_flat(
     coords: &[f64],
     max_squared_radius: f64,
-    flat_tolerance: f64,
+    relative_projection_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(26, 5);
-    alpha::weighted_alpha_complex(coords, max_squared_radius, flat_tolerance)
+    alpha::weighted_alpha_complex(coords, max_squared_radius, relative_projection_tolerance)
         .map_err(throw)
-        .and_then(|(s, f)| with_extras(s, flattened_extras(f)))
+        .and_then(|(s, f)| with_extras(s, projection_extras(f)))
 }
 
 /// Transfer the requested complex to its final JS arrays in bounded batches.
@@ -156,7 +164,7 @@ fn alpha_rows(rows: &tda_core::alpha::AlphaDiagramAndComplex) -> Result<JsValue,
 fn alpha_endpoints(pairs: &[tda_core::persistence::DiagramPair], min_persistence: f64) -> Vec<f64> {
     let mut endpoints = memory_phase::capacity_vec!(2 * pairs.len(), 2 * pairs.len() as u64);
     for p in pairs {
-        if tda_core::min_persistence::is_long(p.birth, p.death, min_persistence) {
+        if tda_core::min_persistence::keeps_pair(p.birth, p.death, min_persistence) {
             endpoints.extend_from_slice(&[p.birth, p.death]);
         }
     }
@@ -180,7 +188,7 @@ pub fn weighted_alpha_pipeline(
     max_squared_radius: f64,
     coeff_field: i32,
     with_simplices: JsValue,
-    flat_tolerance: f64,
+    relative_projection_tolerance: f64,
     min_persistence: f64,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
@@ -191,19 +199,27 @@ pub fn weighted_alpha_pipeline(
         );
     }
     let (diagram, mut entries) = if with_simplices.is_truthy() {
-        let mut fused =
-            alpha::alpha_with_complex(coords, max_squared_radius, coeff_field, flat_tolerance)
-                .map_err(throw)?;
+        let mut fused = alpha::alpha_with_complex(
+            coords,
+            max_squared_radius,
+            coeff_field,
+            relative_projection_tolerance,
+        )
+        .map_err(throw)?;
         #[cfg(target_arch = "wasm32")]
         memory_phase::set(15);
-        let mut entries = flattened_extras(fused.flattened.take());
+        let mut entries = projection_extras(fused.projection_info.take());
         entries.push(("simplices", alpha_rows(&fused)?));
         (fused.diagram, entries)
     } else {
-        let (diagram, flattened) =
-            alpha::alpha_diagram(coords, max_squared_radius, coeff_field, flat_tolerance)
-                .map_err(throw)?;
-        (diagram, flattened_extras(flattened))
+        let (diagram, projection_info) = alpha::alpha_diagram(
+            coords,
+            max_squared_radius,
+            coeff_field,
+            relative_projection_tolerance,
+        )
+        .map_err(throw)?;
+        (diagram, projection_extras(projection_info))
     };
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(15);
@@ -222,7 +238,7 @@ pub fn delaunay_cech_complex_flat(
     dimension: i32,
     max_radius: f64,
     max_simplex_dimension: i32,
-    flat_tolerance: f64,
+    relative_projection_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(28, 5);
@@ -231,14 +247,14 @@ pub fn delaunay_cech_complex_flat(
         dimension,
         max_radius,
         max_simplex_dimension,
-        flat_tolerance,
+        relative_projection_tolerance,
     )
     .map_err(throw)
-    .and_then(|(s, f)| with_extras(s, flattened_extras(f)))
+    .and_then(|(s, f)| with_extras(s, projection_extras(f)))
 }
 
-#[wasm_bindgen(js_name = kFoldCoverComplexFlat)]
-pub fn kfold_cover_complex_flat(
+#[wasm_bindgen(js_name = orderKDelaunayMosaicFlat)]
+pub fn order_k_delaunay_mosaic_flat(
     points: &[f64],
     k: i32,
     max_squared_radius: f64,
@@ -248,11 +264,11 @@ pub fn kfold_cover_complex_flat(
     crate::oom::enter(29, 5);
     kfold::kfold_complex(points, k, max_squared_radius, max_simplex_dim)
         .map_err(throw)
-        .and_then(|(s, x)| with_extras(s, kfold_extras(x)?))
+        .and_then(|(s, x)| with_extras(s, order_k_mosaic_extras(x)?))
 }
 
-#[wasm_bindgen(js_name = kFoldCoverPipeline)]
-pub fn kfold_cover_pipeline(
+#[wasm_bindgen(js_name = orderKDelaunayMosaicPipeline)]
+pub fn order_k_delaunay_mosaic_pipeline(
     points: &[f64],
     k: i32,
     max_squared_radius: f64,
@@ -271,11 +287,11 @@ pub fn kfold_cover_pipeline(
         with_simplices.is_truthy(),
     )
     .map_err(throw)
-    .and_then(|(x, p)| pipeline(kfold_extras(x)?, p))
+    .and_then(|(x, p)| pipeline(order_k_mosaic_extras(x)?, p))
 }
 
-#[wasm_bindgen(js_name = ellipsoidRipsComplexFlat)]
-pub fn ellipsoid_rips_complex_flat(
+#[wasm_bindgen(js_name = ripsTypeEllipsoidComplexFlat)]
+pub fn rips_type_ellipsoid_complex_flat(
     points: &[f64],
     dimension: i32,
     neighborhood_size: i32,
@@ -297,8 +313,8 @@ pub fn ellipsoid_rips_complex_flat(
     .and_then(simplices)
 }
 
-#[wasm_bindgen(js_name = ellipsoidRipsPipeline)]
-pub fn ellipsoid_rips_pipeline(
+#[wasm_bindgen(js_name = ripsTypeEllipsoidPipeline)]
+pub fn rips_type_ellipsoid_pipeline(
     points: &[f64],
     dimension: i32,
     neighborhood_size: i32,
@@ -324,8 +340,8 @@ pub fn ellipsoid_rips_pipeline(
     .and_then(|p| pipeline(Vec::new(), p))
 }
 
-#[wasm_bindgen(js_name = ellipsoidCechComplexFlat)]
-pub fn ellipsoid_cech_complex_flat(
+#[wasm_bindgen(js_name = ellipsoidalCechComplexFlat)]
+pub fn ellipsoidal_cech_complex_flat(
     points: &[f64],
     dimension: i32,
     neighborhood_size: i32,
@@ -347,8 +363,8 @@ pub fn ellipsoid_cech_complex_flat(
     .and_then(simplices)
 }
 
-#[wasm_bindgen(js_name = ellipsoidCechPipeline)]
-pub fn ellipsoid_cech_pipeline(
+#[wasm_bindgen(js_name = ellipsoidalCechPipeline)]
+pub fn ellipsoidal_cech_pipeline(
     points: &[f64],
     dimension: i32,
     neighborhood_size: i32,

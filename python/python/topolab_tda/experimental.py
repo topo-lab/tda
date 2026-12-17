@@ -16,7 +16,7 @@ from . import _native
 from ._args import complex_args, diagram_of
 from ._check import coeff as check_coeff, engine, min_persistence as check_min_persistence
 from ._two_parameter import Lines, barcodes_of, lines_of, presentation_args
-from ._types import Diagram, FiberedBarcode, Scale, SliceLine
+from ._types import Diagram, Barcode, Scale, SliceLine
 
 __all__ = ["AugmentedArrangement", "PreparedComplex", "augmented_arrangement", "prepare_complex"]
 
@@ -24,7 +24,7 @@ __all__ = ["AugmentedArrangement", "PreparedComplex", "augmented_arrangement", "
 class PreparedComplex:
     """A complex validated, copied and prepared once by ``prepare_complex``
     (canonical simplex order and boundary indices held in native memory),
-    answering ``persistence`` without repeating that work. Use it as a
+    answering ``persistence`` without repeating that work. Each query reruns the reduction. Use it as a
     context manager, or call ``dispose`` when done; the snapshot is also
     freed when the object is collected."""
 
@@ -121,7 +121,7 @@ def prepare_complex(complex: Any) -> PreparedComplex:
 class AugmentedArrangement:
     """The augmented arrangement of a presented module, built once by
     ``augmented_arrangement`` and held in native memory, answering
-    ``fibered_barcode`` from the barcode template of each line's cell. Use it
+    ``barcode`` from the barcode template of each line's cell. Use it
     as a context manager, or call ``dispose`` when done; the arrangement is
     also freed when the object is collected."""
 
@@ -143,7 +143,7 @@ class AugmentedArrangement:
 
     @property
     def cells(self) -> int:
-        """The number of cells (faces of the arrangement)."""
+        """Number of two-dimensional cells (faces) in the line arrangement."""
         return self._cells
 
     @property
@@ -157,12 +157,12 @@ class AugmentedArrangement:
         return bool(self._native.disposed)
 
     @overload
-    def fibered_barcode(self, lines: Union[SliceLine, dict[str, Any]]) -> FiberedBarcode: ...
+    def barcode(self, lines: Union[SliceLine, dict[str, Any]]) -> Barcode: ...
     @overload
-    def fibered_barcode(self, lines: Union[list[Any], tuple[Any, ...]]) -> list[FiberedBarcode]: ...
-    def fibered_barcode(self, lines: Lines) -> Union[FiberedBarcode, list[FiberedBarcode]]:
+    def barcode(self, lines: Union[list[Any], tuple[Any, ...]]) -> list[Barcode]: ...
+    def barcode(self, lines: Lines) -> Union[Barcode, list[Barcode]]:
         """The barcode along a line, or along each line of a list or tuple:
-        the same arrays as ``fibered_barcode(presentation, lines)``, read off
+        the same arrays as ``barcode(presentation, lines)``, read off
         the template of the line's cell. The lines are read as there. Every
         barcode is an independent copy.
 
@@ -171,7 +171,7 @@ class AugmentedArrangement:
         RuntimeError
             The arrangement is disposed.
         TypeError, ValueError
-            A line as ``fibered_barcode`` refuses it.
+            A line as ``barcode`` refuses it.
         """
         if self.disposed:
             raise RuntimeError("augmented arrangement has been disposed")

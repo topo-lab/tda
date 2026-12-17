@@ -9,7 +9,7 @@
  *  K1 the module's cache of key strings stays mutably borrowed while a key
  *     is set, so the nested call's borrow panics (RuntimeError: unreachable)
  *     and call() unloads the module
- *  K2 the same through a builder's extra keys (the k-fold cover's
+ *  K2 the same through a builder's extra keys (the order-k Delaunay mosaic's
  *     `mosaicVertices`), which are set on the complex's object afterwards
  */
 import { test } from 'node:test';
@@ -76,13 +76,13 @@ test('K1: a setter on Object.prototype that calls the package again while a resu
 test('K2: the same through a builder\'s extra keys', async () => {
   await tda.load();
   const instance = module();
-  const want = tda.kFoldCoverComplex(cloud(), { k: 2 });
+  const want = tda.orderKDelaunayMosaic(cloud(), { k: 2 });
   const wantNested = tda.ripsComplex(square(), { maxEdgeLength: 1.5, maxSimplexDim: 2 });
-  assert.ok('mosaicVertices' in want, 'the k-fold cover returns mosaicVertices');
+  assert.ok('mosaicVertices' in want, 'the order-k Delaunay mosaic returns mosaicVertices');
   const box = oneShotSetter('mosaicVertices', () => tda.ripsComplex(square(), { maxEdgeLength: 1.5, maxSimplexDim: 2 }));
   let outer;
   try {
-    outer = tda.kFoldCoverComplex(cloud(), { k: 2 });
+    outer = tda.orderKDelaunayMosaic(cloud(), { k: 2 });
   } finally {
     delete Object.prototype.mosaicVertices;
   }

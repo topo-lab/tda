@@ -20,7 +20,7 @@
  * - {@link intervalApproximation} and {@link connectedPersistenceDiagram}:
  *   for CL(n), the source-sink interval approximation δ (Definition 3.25,
  *   Remark 3.26) and the connected persistence diagram (Definitions 4.5,
- *   4.7) as a `topolab.cpd.v1` record
+ *   4.7) as a `topolab.cpd.v2` record
  *   (https://topolab.ai/tda/docs/guides/commutative-ladders/).
  *
  * The engine is a WebAssembly module separate from the package root's
@@ -114,7 +114,7 @@ interface RawLadder {
   ): number;
   cl4Catalogue(): RawCatalogue;
   clnCatalogue(n: number): RawClnCatalogue;
-  ripsThinningLadder(
+  ripsThinningModel(
     points: Float64Array,
     dim: number,
     inLower: Uint8Array,
@@ -453,7 +453,7 @@ export interface IntervalApproximation {
   readonly compressed: Uint32Array;
   /** `δ(I)`: the interval approximation (Definition 3.25); may be negative. */
   readonly delta: Int32Array;
-  /** `δ̃(I)` (Definition 4.5): on a row, that row's persistence diagram (Proposition 4.6). */
+  /** δ̃ on a one-row interval gives the corresponding diagram multiplicity. See [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Definition 4.5 and Proposition 4.6. */
   readonly deltaTilde: Int32Array;
   /** A negative δ: by Proposition 6.2 the module has a non-interval summand. */
   readonly hasNegative: boolean;
@@ -481,8 +481,8 @@ export function intervalApproximation(f: LadderFiltration, opts: LadderOptions):
   });
 }
 
-/** A point of `topolab.cpd.v1`: `(birth, death)` with death EXCLUSIVE. */
-export interface CpdPointV1 {
+/** A point of `topolab.cpd.v2`: `(birth, death)` with death EXCLUSIVE. */
+export interface CpdPointV2 {
   readonly id: string;
   readonly birth: number;
   readonly death: number;
@@ -490,8 +490,8 @@ export interface CpdPointV1 {
   readonly note: string | null;
 }
 
-/** A coupling of `topolab.cpd.v1`, endpoints by coordinate. */
-export interface CpdCouplingV1 {
+/** A line segment of `topolab.cpd.v2`, endpoints by coordinate. */
+export interface CpdLineSegmentV2 {
   readonly id: string;
   readonly upper: { readonly birth: number; readonly death: number };
   readonly lower: { readonly birth: number; readonly death: number };
@@ -499,9 +499,9 @@ export interface CpdCouplingV1 {
   readonly note: string | null;
 }
 
-/** The `topolab.cpd.v1` record: the connected persistence diagram as a viewer of the record reads it (https://topolab.ai/tda/docs/guides/commutative-ladders/). */
-export interface CpdRecordV1 {
-  readonly schema: 'topolab.cpd.v1';
+/** The versioned record uses an exclusive right endpoint, one greater than the last included column. The `topolab.cpd.v2` record contains the connected persistence diagram with line segments between the rows (https://topolab.ai/tda/docs/guides/commutative-ladders/). */
+export interface CpdRecordV2 {
+  readonly schema: 'topolab.cpd.v2';
   readonly title: string;
   /** `true` when the multiplicities were invented rather than computed from data. */
   readonly synthetic: boolean;
@@ -514,9 +514,9 @@ export interface CpdRecordV1 {
   readonly death: { readonly convention: 'exclusive'; readonly note: string };
   readonly lifetime: string;
   readonly multiplicity: string;
-  readonly upper: readonly CpdPointV1[];
-  readonly lower: readonly CpdPointV1[];
-  readonly couplings: readonly CpdCouplingV1[];
+  readonly upper: readonly CpdPointV2[];
+  readonly lower: readonly CpdPointV2[];
+  readonly lineSegments: readonly CpdLineSegmentV2[];
 }
 
 /** What a record says about its data; everything else is filled in. */
@@ -568,15 +568,15 @@ const CITATION =
   'Proposition 4.6 (rows are the row diagrams), Proposition 6.2 (a negative multiplicity witnesses a non-interval summand), (4.2).';
 
 /**
- * The connected persistence diagram (Definition 4.7) as a `topolab.cpd.v1`
+ * The connected persistence diagram (Definition 4.7) as a `topolab.cpd.v2`
  * record. Points carry EXCLUSIVE deaths: the interval `[b, d]` of a row is
  * the point `(b, d + 1)`, and a two-row interval `[b2,d2]_2 ⊔ [b1,d1]_1` is
- * the coupling from `(b2, d2 + 1)` to `(b1, d1 + 1)`. Zero multiplicities are
- * omitted; couplings may be negative. `a` is what {@link intervalApproximation}
+ * the line segment from `(b2, d2 + 1)` to `(b1, d1 + 1)`. Zero multiplicities are
+ * omitted. Line segment multiplicities can be negative. `a` is what {@link intervalApproximation}
  * returns (a ladder of length at least 2: CL(1) has no diagram); `meta` is
  * checked as {@link CpdRecordMeta} describes, an unknown key included.
  */
-export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdRecordMeta): CpdRecordV1 {
+export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdRecordMeta): CpdRecordV2 {
   checkApproximation(a);
   if (meta === undefined) throw new TypeError('meta must be an object, got undefined');
   const m = options<CpdRecordMeta>(meta, 'connectedPersistenceDiagram', META_KEYS, 'meta', '', 'meta field');
@@ -598,14 +598,14 @@ export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdR
     // A row the caller does not describe keeps its default description.
     rows = { ...rows, ...m.rows };
   }
-  const upper: CpdPointV1[] = [];
-  const lower: CpdPointV1[] = [];
-  const couplings: CpdCouplingV1[] = [];
+  const upper: CpdPointV2[] = [];
+  const lower: CpdPointV2[] = [];
+  const lineSegments: CpdLineSegmentV2[] = [];
   a.intervals.forEach((iv, i) => {
     const k = a.deltaTilde[i]!;
     if (k === 0) return;
     if (iv.upper && iv.lower) {
-      couplings.push({
+      lineSegments.push({
         id: '',
         upper: { birth: iv.upper[0], death: iv.upper[1] + 1 },
         lower: { birth: iv.lower[0], death: iv.lower[1] + 1 },
@@ -620,11 +620,11 @@ export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdR
   const byPoint = (x: { birth: number; death: number }, y: { birth: number; death: number }) => x.birth - y.birth || x.death - y.death;
   upper.sort(byPoint);
   lower.sort(byPoint);
-  couplings.sort((x, y) => byPoint(x.upper, y.upper) || byPoint(x.lower, y.lower));
+  lineSegments.sort((x, y) => byPoint(x.upper, y.upper) || byPoint(x.lower, y.lower));
   const ids = <T extends { id: string }>(list: T[], prefix: string): T[] => list.map((x, k) => ({ ...x, id: `${prefix}${k + 1}` }));
   const n = a.n;
   return {
-    schema: 'topolab.cpd.v1',
+    schema: 'topolab.cpd.v2',
     title,
     synthetic: m.synthetic ?? false,
     provenance,
@@ -642,10 +642,10 @@ export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdR
       note: `A point (b, d) records the interval [b, d−1]: the class is present at every ladder index from b through d−1 and absent at d. Deaths therefore run to n+1 = ${n + 1} for a class present at the last index.`,
     },
     lifetime: 'death − birth, in ladder indices: the number of indices at which the class is present.',
-    multiplicity: `Computed over GF(${a.coeff}). A point's multiplicity is δ̃ of its one-row interval, which by Proposition 4.6 is the multiplicity in that row's persistence diagram; a coupling's is δ of its two-row interval and may be negative, which by Proposition 6.2 witnesses a summand that is not an interval.`,
+    multiplicity: `Computed over GF(${a.coeff}). A point's multiplicity is δ̃ of its one-row interval, which by Proposition 4.6 is the multiplicity in that row's persistence diagram; a line segment's is δ of its two-row interval and may be negative, which by Proposition 6.2 witnesses a summand that is not an interval.`,
     upper: ids(upper, 'u'),
     lower: ids(lower, 'l'),
-    couplings: ids(couplings, 'k'),
+    lineSegments: ids(lineSegments, 'k'),
   };
 }
 
@@ -700,7 +700,8 @@ export function cl4Catalogue(): { readonly indecomposables: readonly CL4Indecomp
 }
 
 /**
- * An indecomposable of CL(n), `n ≤ 4`, through its extension by zero into
+ * An indecomposable representation of the equioriented commutative ladder CL(n). This catalogue covers 1 ≤ n ≤ 4.
+ * The catalogue uses extension by zero into
  * CL(4) (the first `4 − n` columns padded with zero spaces).
  */
 export interface CLnIndecomposable {
@@ -843,8 +844,8 @@ export function courseRank(
 // A model: nested point clouds
 // ---------------------------------------------------------------------------
 
-/** Options of {@link ripsThinningLadder}. */
-export interface RipsThinningOptions {
+/** Options of {@link ripsThinningModel}. */
+export interface RipsThinningModelOptions {
   /** Whether each point survives the thinning (is in the lower row's cloud), one entry per point: `true` or `1` to keep it, `false` or `0`. Required. */
   readonly keep: ArrayLike<boolean | number>;
   /** The edge lengths `ℓ_1 < … < ℓ_n`, finite, non-negative and strictly increasing: a simplex enters at the first `ℓ_i` at least its diameter (its longest edge). Required. */
@@ -853,7 +854,7 @@ export interface RipsThinningOptions {
   readonly maxSimplexDim?: number;
 }
 
-const RIPS_THINNING_KEYS: Keys<RipsThinningOptions> = { keep: true, edgeLengths: true, maxSimplexDim: true };
+const RIPS_THINNING_KEYS: Keys<RipsThinningModelOptions> = { keep: true, edgeLengths: true, maxSimplexDim: true };
 
 /**
  * The thinning model ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), §5.2) with Vietoris–Rips complexes:
@@ -862,9 +863,9 @@ const RIPS_THINNING_KEYS: Keys<RipsThinningOptions> = { keep: true, edgeLengths:
  * subset is the full subcomplex of Rips of the whole cloud, so the rows
  * nest.
  */
-export function ripsThinningLadder(cloud: PointCloud, opts: RipsThinningOptions): FlatLadderFiltration {
+export function ripsThinningModel(cloud: PointCloud, opts: RipsThinningModelOptions): FlatLadderFiltration {
   engine();
-  const o = options<RipsThinningOptions>(opts, 'ripsThinningLadder', RIPS_THINNING_KEYS);
+  const o = options<RipsThinningModelOptions>(opts, 'ripsThinningModel', RIPS_THINNING_KEYS);
   const n = points(cloud, 'points', { squaredDistances: true });
   const keep = o.keep;
   if (keep === null || typeof keep !== 'object' || typeof keep.length !== 'number') {
@@ -898,7 +899,7 @@ export function ripsThinningLadder(cloud: PointCloud, opts: RipsThinningOptions)
     }
   }
   const maxSimplexDim = o.maxSimplexDim === undefined ? 2 : int(o.maxSimplexDim, 'maxSimplexDim', 0, 8);
-  return take(run((e) => e.ripsThinningLadder(cloud.coords, cloud.d, inLower, edgeLengths, maxSimplexDim)), (r) => ({
+  return take(run((e) => e.ripsThinningModel(cloud.coords, cloud.d, inLower, edgeLengths, maxSimplexDim)), (r) => ({
     n: r.n,
     offsets: r.offsets,
     vertices: r.vertices,

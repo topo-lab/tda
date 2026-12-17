@@ -3,7 +3,7 @@ use tda_ladder_wasm::*;
 
 #[test]
 fn thinning_a_pair_preserves_one_component_and_merges_the_extra_one() {
-    let f = rips_thinning_ladder(&[0., 2.], 1, &[1, 0], &[1., 2.], 1).unwrap();
+    let f = rips_thinning_model(&[0., 2.], 1, &[1, 0], &[1., 2.], 1).unwrap();
     assert_eq!(f.n(), 2);
     let (offsets, vertices, lower, upper) = (f.offsets(), f.vertices(), f.lower(), f.upper());
     assert_eq!(offsets, [0, 1, 2, 4]);

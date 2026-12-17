@@ -26,12 +26,12 @@ for that buffer alone. The older equal-pairwise `maximumEqualSamples` field keep
 its distinct 75%-headroom model; the whole-input estimate below uses 50%.
 
 Let H = `limitBytes` minus initial committed bytes and B = H/2.
-Thus a host that refuses growth below the declaration uses reached pages,
+Thus a host that refuses expansion below the declaration uses reached pages,
 including in the separate 75%-headroom pairwise model. Invert the
 working-set model below by binary search. Also scale the failing size N by
 `min(1, (B/(committedBytes+requestedBytes))^(1/g),
 (allocationLimitBytes/requestedBytes)^(1/g))`, where g is the characteristic
-storage growth degree. The committed/requested sum is conservative observed
+storage scaling exponent. The committed/requested sum is conservative observed
 pressure, not an exact live peak (realloc can count an old buffer twice). Take
 the smaller result, cap by a compatible measured capacity-benchmark reference when one
 exists, and round down. Grid axes round down individually, then their product
@@ -66,17 +66,17 @@ export name when size-driving parameters differ.
 
 ## Exports that omit whole-input estimates
 
-| Exports | Reason and growth information |
+| Exports | Reason and expansion information |
 |---|---|
 | Finite-threshold Rips, Rips representatives, higher-dimensional Rips persistence | Edge density, collapse effectiveness and reduced columns depend on distances and topology. Up to C(n,k) simplices and fill; n^2 does not bound later reductions. |
 | `alphaComplex`, `alphaPersistence`, `delaunayCechComplex`, `cechComplex`, `cechPersistence`, `coupledAlphaComplex` | Triangulation/simplex output is data dependent (3D Delaunay can be quadratic); degeneracy, weighting and cutoff matter. No universal input fit from one failed allocation. |
-| `kFoldCoverComplex`, `kFoldCoverPersistence` | Rhomboid output depends on geometry and k, then reduction fill. |
+| `orderKDelaunayMosaic`, `orderKDelaunayMosaicPersistence` | Rhomboid output depends on geometry and k, then reduction fill. |
 | `witnessComplex` | Witness/landmark neighborhood incidence and simplex output depend on distances, landmark count and relaxation. |
 | Ellipsoid, wing and box builders/persistence; `ellipsoids`, `wings` | Neighborhoods, intersections and accepted simplices depend on geometry and solver parameters; later boundary fill also varies. |
 | `persistence`, `prepareComplex`, prepared persistence, `getPersistentPairs`, `volumeOptimalCycles` | Explicit complex dimensions/incidences and reduced matrices depend on input structure; VOC also depends on the selected pair and optimization constraints. |
 | `zigzagPersistence` | Active complex and interval state depend on the operation sequence, not just operation count. |
 | `bettiCurve`, `bettiNumbers`, `longPairs` | Output shape/filtering and useful retry size need the diagram's dimensions/content, which the input-copy metadata does not retain. The isolated copied buffer has a ceiling, not a whole-pipeline fit. |
-| `intervalApproximation`, `decomposeCL4`, `courseRank`, `ripsThinningLadder` | Boundary/ladder ranks, complexes and representations vary with data, course and field; matrix work can be quadratic in dimensions. |
+| `intervalApproximation`, `decomposeCL4`, `courseRank`, `ripsThinningModel` | Boundary/ladder ranks, complexes and representations vary with data, course and field; matrix work can be quadratic in dimensions. |
 | Catalogue/version/getter exports and EMD/direction error-string or metadata calls | No scalable independent numerical input, or creator context is insufficient to invert an allocation into a fitting whole input. |
 | Load/unload/state, JS utilities and GPU-only work | No numerical wasm buffer to estimate; host/GPU memory has its existing contract. |
 

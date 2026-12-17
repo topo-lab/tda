@@ -51,7 +51,11 @@ use wasm::api::{self, Failure};
 
 fn failure(f: Failure) -> PyErr {
     if f.range {
-        PyValueError::new_err(f.message)
+        PyValueError::new_err(
+            f.message
+                .replace("diagramWasserstein", "diagram_wasserstein")
+                .replace("diagramBottleneck", "diagram_bottleneck"),
+        )
     } else {
         PyRuntimeError::new_err(f.message)
     }
@@ -156,9 +160,9 @@ fn simplices_out<'py>(py: Python<'py>, s: &api::Simplices) -> PyResult<Bound<'py
     .map(Bound::into_any)
 }
 
-fn flattened_out<'py>(
+fn projection_info_out<'py>(
     py: Python<'py>,
-    f: Option<tda_core::alpha::flatten::Flattened>,
+    f: Option<tda_core::alpha::flatten::ProjectionInfo>,
 ) -> PyResult<Bound<'py, PyAny>> {
     match f {
         Some(f) => (f.rank as u32, f.max_distance)
@@ -217,13 +221,13 @@ fn version() -> &'static str {
 }
 
 #[pyfunction]
-fn long_pairs<'py>(
+fn filter_pairs<'py>(
     py: Python<'py>,
     flat: PyReadonlyArray1<'py, f64>,
     min_persistence: f64,
 ) -> PyResult<Bound<'py, PyAny>> {
     let flat = owned(&flat)?;
-    call(py, || Ok(api::long_pairs(&flat, min_persistence))).map(|out| vec_out(py, out))
+    call(py, || Ok(api::filter_pairs(&flat, min_persistence))).map(|out| vec_out(py, out))
 }
 
 #[pyfunction]
@@ -789,13 +793,13 @@ fn betti_numbers<'py>(
 // The builders of rust/tda-wasm/src/bind_builders.rs and bind_geometry.rs
 // ---------------------------------------------------------------------------
 
-/// A complex with a builder's `flattened` (`(rank, max_distance)` or `None`).
+/// A complex with a builder's `projection_info` (`(rank, max_distance)` or `None`).
 fn flattenable_out<'py>(
     py: Python<'py>,
     s: &api::Simplices,
-    f: Option<tda_core::alpha::flatten::Flattened>,
+    f: Option<tda_core::alpha::flatten::ProjectionInfo>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    pair_out(py, simplices_out(py, s), flattened_out(py, f))
+    pair_out(py, simplices_out(py, s), projection_info_out(py, f))
 }
 
 #[pyfunction]
@@ -803,11 +807,15 @@ fn weighted_alpha_complex<'py>(
     py: Python<'py>,
     coords: PyReadonlyArray1<'py, f64>,
     max_squared_radius: f64,
-    flat_tolerance: f64,
+    relative_projection_tolerance: f64,
 ) -> PyResult<Bound<'py, PyAny>> {
     let coords = owned(&coords)?;
     let (s, f) = call(py, || {
-        api::alpha::weighted_alpha_complex(&coords, max_squared_radius, flat_tolerance)
+        api::alpha::weighted_alpha_complex(
+            &coords,
+            max_squared_radius,
+            relative_projection_tolerance,
+        )
     })?;
     flattenable_out(py, &s, f)
 }
@@ -819,24 +827,24 @@ fn weighted_alpha_pipeline<'py>(
     max_squared_radius: f64,
     coeff_field: i32,
     with_simplices: bool,
-    flat_tolerance: f64,
+    relative_projection_tolerance: f64,
 ) -> PyResult<Bound<'py, PyAny>> {
     let coords = owned(&coords)?;
-    let (pairs, simplices, flattened) = call(py, || {
+    let (pairs, simplices, projection_info) = call(py, || {
         if !with_simplices {
-            let (diagram, flattened) = api::alpha::alpha_diagram(
+            let (diagram, projection_info) = api::alpha::alpha_diagram(
                 &coords,
                 max_squared_radius,
                 coeff_field,
-                flat_tolerance,
+                relative_projection_tolerance,
             )?;
-            return Ok((api::diagram_values(&diagram), None, flattened));
+            return Ok((api::diagram_values(&diagram), None, projection_info));
         }
         let fused = api::alpha::alpha_with_complex(
             &coords,
             max_squared_radius,
             coeff_field,
-            flat_tolerance,
+            relative_projection_tolerance,
         )?;
         let n = fused.rows().len();
         let mut vertices = Vec::with_capacity(fused.vertex_entries() as usize);
@@ -851,7 +859,7 @@ fn weighted_alpha_pipeline<'py>(
         Ok((
             api::diagram_values(&fused.diagram),
             Some((vertices, offsets, values)),
-            fused.flattened,
+            fused.projection_info,
         ))
     })?;
     let pairs = vec_out(py, pairs);
@@ -862,7 +870,8 @@ fn weighted_alpha_pipeline<'py>(
         None => Ok(py.None().into_bound(py)),
     };
     let base = simplices.and_then(|s| [("pairs", pairs), ("simplices", s)].into_py_dict(py));
-    let extras = flattened_out(py, flattened).and_then(|f| [("flattened", f)].into_py_dict(py));
+    let extras = projection_info_out(py, projection_info)
+        .and_then(|f| [("projection_info", f)].into_py_dict(py));
     merge_extras(base, extras)
 }
 
@@ -873,7 +882,7 @@ fn delaunay_cech_complex<'py>(
     dimension: i32,
     max_radius: f64,
     max_simplex_dimension: i32,
-    flat_tolerance: f64,
+    relative_projection_tolerance: f64,
 ) -> PyResult<Bound<'py, PyAny>> {
     let points = owned(&points)?;
     let (s, f) = call(py, || {
@@ -882,13 +891,16 @@ fn delaunay_cech_complex<'py>(
             dimension,
             max_radius,
             max_simplex_dimension,
-            flat_tolerance,
+            relative_projection_tolerance,
         )
     })?;
     flattenable_out(py, &s, f)
 }
 
-fn kfold_extras<'py>(py: Python<'py>, x: api::kfold::KFoldExtras) -> PyResult<Bound<'py, PyDict>> {
+fn order_k_mosaic_extras<'py>(
+    py: Python<'py>,
+    x: api::kfold::OrderKMosaicExtras,
+) -> PyResult<Bound<'py, PyDict>> {
     [
         ("mosaic_vertices", vec_out(py, x.mosaic_vertices)),
         ("mosaic_width", scalar_out(py, x.mosaic_width)),
@@ -896,19 +908,22 @@ fn kfold_extras<'py>(py: Python<'py>, x: api::kfold::KFoldExtras) -> PyResult<Bo
         ("num_mosaic_cells", scalar_out(py, x.num_mosaic_cells)),
         ("num_octahedra", scalar_out(py, x.num_octahedra)),
         ("num_top_rhomboids", scalar_out(py, x.num_top_rhomboids)),
-        ("num_clamped_cells", scalar_out(py, x.num_clamped_cells)),
+        (
+            "num_cells_with_nonfinite_squared_radius",
+            scalar_out(py, x.num_cells_with_nonfinite_squared_radius),
+        ),
         (
             "num_exact_sign_fallbacks",
             scalar_out(py, x.num_exact_sign_fallbacks),
         ),
         (
-            "num_interval_anomalies",
-            scalar_out(py, x.num_interval_anomalies),
+            "num_incomplete_rhomboid_intervals",
+            scalar_out(py, x.num_incomplete_rhomboid_intervals),
         ),
         ("used_exact_fallback", scalar_out(py, x.used_exact_fallback)),
         (
-            "squared_radius_bound",
-            scalar_out(py, x.squared_radius_bound),
+            "squared_radius_reference",
+            scalar_out(py, x.squared_radius_reference),
         ),
     ]
     .into_py_dict(py)
@@ -916,7 +931,7 @@ fn kfold_extras<'py>(py: Python<'py>, x: api::kfold::KFoldExtras) -> PyResult<Bo
 
 /// `(complex, extras)`.
 #[pyfunction]
-fn kfold_cover_complex<'py>(
+fn order_k_delaunay_mosaic<'py>(
     py: Python<'py>,
     points: PyReadonlyArray1<'py, f64>,
     k: i32,
@@ -930,12 +945,12 @@ fn kfold_cover_complex<'py>(
     pair_out(
         py,
         simplices_out(py, &s),
-        kfold_extras(py, x).map(Bound::into_any),
+        order_k_mosaic_extras(py, x).map(Bound::into_any),
     )
 }
 
 #[pyfunction]
-fn kfold_cover_pipeline<'py>(
+fn order_k_delaunay_mosaic_pipeline<'py>(
     py: Python<'py>,
     points: PyReadonlyArray1<'py, f64>,
     k: i32,
@@ -955,11 +970,11 @@ fn kfold_cover_pipeline<'py>(
             with_simplices,
         )
     })?;
-    pipeline_out(py, p, kfold_extras(py, x))
+    pipeline_out(py, p, order_k_mosaic_extras(py, x))
 }
 
 #[pyfunction]
-fn ellipsoid_rips_complex<'py>(
+fn rips_type_ellipsoid_complex<'py>(
     py: Python<'py>,
     points: PyReadonlyArray1<'py, f64>,
     dimension: i32,
@@ -983,7 +998,7 @@ fn ellipsoid_rips_complex<'py>(
 }
 
 #[pyfunction]
-fn ellipsoid_rips_pipeline<'py>(
+fn rips_type_ellipsoid_pipeline<'py>(
     py: Python<'py>,
     points: PyReadonlyArray1<'py, f64>,
     dimension: i32,
@@ -1011,7 +1026,7 @@ fn ellipsoid_rips_pipeline<'py>(
 }
 
 #[pyfunction]
-fn ellipsoid_cech_complex<'py>(
+fn ellipsoidal_cech_complex<'py>(
     py: Python<'py>,
     points: PyReadonlyArray1<'py, f64>,
     dimension: i32,
@@ -1035,7 +1050,7 @@ fn ellipsoid_cech_complex<'py>(
 }
 
 #[pyfunction]
-fn ellipsoid_cech_pipeline<'py>(
+fn ellipsoidal_cech_pipeline<'py>(
     py: Python<'py>,
     points: PyReadonlyArray1<'py, f64>,
     dimension: i32,
@@ -1300,7 +1315,7 @@ fn chromatic_alpha_complex<'py>(
     colors: PyReadonlyArray1<'py, f64>,
     max_squared_radius: f64,
     max_simplex_dimension: i32,
-    survivors_and_all_points: bool,
+    subset_x_and_all_points: bool,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (points, colors) = (owned(&points)?, owned(&colors)?);
     let s = call(py, || {
@@ -1310,7 +1325,7 @@ fn chromatic_alpha_complex<'py>(
             &colors,
             max_squared_radius,
             max_simplex_dimension,
-            survivors_and_all_points,
+            subset_x_and_all_points,
         )
     })?;
     PyTuple::new(
@@ -1860,7 +1875,7 @@ fn ladder_rips_thinning<'py>(
 ) -> PyResult<Bound<'py, PyAny>> {
     let (points, in_lower, thresholds) = (owned(&points)?, owned(&in_lower)?, owned(&thresholds)?);
     let f = ladder_call(py, || {
-        ladder::rips_thinning_ladder(&points, dim, &in_lower, &thresholds, max_dim)
+        ladder::rips_thinning_model(&points, dim, &in_lower, &thresholds, max_dim)
     })?;
     PyTuple::new(
         py,
@@ -1892,7 +1907,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m,
         &[
             wrap_pyfunction!(version),
-            wrap_pyfunction!(long_pairs),
+            wrap_pyfunction!(filter_pairs),
             wrap_pyfunction!(rips_complex),
             wrap_pyfunction!(rips_complex_from_matrix),
             wrap_pyfunction!(cubical_complex),
@@ -1917,12 +1932,12 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
             wrap_pyfunction!(weighted_alpha_complex),
             wrap_pyfunction!(weighted_alpha_pipeline),
             wrap_pyfunction!(delaunay_cech_complex),
-            wrap_pyfunction!(kfold_cover_complex),
-            wrap_pyfunction!(kfold_cover_pipeline),
-            wrap_pyfunction!(ellipsoid_rips_complex),
-            wrap_pyfunction!(ellipsoid_rips_pipeline),
-            wrap_pyfunction!(ellipsoid_cech_complex),
-            wrap_pyfunction!(ellipsoid_cech_pipeline),
+            wrap_pyfunction!(order_k_delaunay_mosaic),
+            wrap_pyfunction!(order_k_delaunay_mosaic_pipeline),
+            wrap_pyfunction!(rips_type_ellipsoid_complex),
+            wrap_pyfunction!(rips_type_ellipsoid_pipeline),
+            wrap_pyfunction!(ellipsoidal_cech_complex),
+            wrap_pyfunction!(ellipsoidal_cech_pipeline),
             wrap_pyfunction!(ellipsoid_geometry),
             wrap_pyfunction!(wing_complex),
             wrap_pyfunction!(wing_pipeline),
@@ -1988,7 +2003,7 @@ class Reject(ModuleType):
             let class = fixture.getattr("Reject").unwrap();
             for (name, next) in [
                 ("PreparedComplex", "version"),
-                ("long_pairs", "rips_complex"),
+                ("filter_pairs", "rips_complex"),
                 ("TwoParameterArrangement", "function_rips_presentation"),
                 ("ladder_course_rank", "ladder_cl4_catalogue"),
             ] {

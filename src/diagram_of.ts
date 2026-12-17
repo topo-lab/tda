@@ -9,9 +9,9 @@ import type { Diagram, Scale } from './types.js';
  * filter. At 0 the pairs are returned
  * as they are: every engine already leaves out the pairs of length zero.
  */
-export function longPairs(flat: Float64Array, minPersistence: number): Float64Array {
+export function longPairs(flat: Float64Array, minPersistence: number, caller: string): Float64Array {
   if (!(minPersistence > 0)) return flat;
-  return call((m) => m.longPairsFlat(flat, minPersistence));
+  return call(caller, (m) => m.longPairsFlat(flat, minPersistence));
 }
 
 /**
@@ -20,8 +20,8 @@ export function longPairs(flat: Float64Array, minPersistence: number): Float64Ar
  * present, if higher), each `[birth, death, …]` in the engine's order,
  * without the pairs {@link longPairs} leaves out at `minPersistence`.
  */
-export function diagramOf(flat_: Float64Array, top: number, scale: Scale, coeff: number, minPersistence = 0): Diagram {
-  const flat = longPairs(flat_, minPersistence);
+export function diagramOf(flat_: Float64Array, top: number, scale: Scale, coeff: number, minPersistence = 0, caller = 'persistence'): Diagram {
+  const flat = longPairs(flat_, minPersistence, caller);
   const counts: number[] = new Array(Math.max(top + 1, 0)).fill(0);
   for (let i = 0; i < flat.length; i += 3) {
     const k = flat[i]!;

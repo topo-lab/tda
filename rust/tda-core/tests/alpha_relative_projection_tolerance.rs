@@ -1,4 +1,4 @@
-//! Opt-in flattening of nearly flat clouds (`flatTolerance`). Off by default: every cloud is built at its exact rank. With a
+//! Opt-in flattening of nearly flat clouds (`relativeProjectionTolerance`). Off by default: every cloud is built at its exact rank. With a
 //! tolerance, a cloud of full exact rank whose least-squares line or plane
 //! leaves no point farther than `tolerance * extent` is projected onto it,
 //! and the complex is the exact complex of the projected points.
@@ -65,7 +65,7 @@ fn off_by_default_and_on_with_a_tolerance() {
     assert_eq!((same, none), (plain.clone(), None));
 
     let (flat, f) = alpha_bulk_flat(&c, 0.0, Some(1e-12)).unwrap();
-    let f = f.expect("flattened");
+    let f = f.expect("projection_info");
     assert_eq!(f.rank, 2);
     assert_eq!(top(&flat), 2);
     // The complex is the exact complex of the projected rows [u, v, 0, w].
@@ -160,7 +160,7 @@ fn invalid_tolerances_are_refused() {
             panic!("{t}")
         };
         assert!(
-            m.starts_with("flatTolerance must be a finite non-negative number"),
+            m.starts_with("relativeProjectionTolerance must be a finite non-negative number"),
             "{m}"
         );
     }

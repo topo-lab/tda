@@ -60,13 +60,12 @@ export const ENTRY_POINTS = [
           'delaunayCechComplex',
           'alphaComplex',
           'chromaticAlphaComplex',
-          'colorSubcomplex',
-          'nestedAlphaComplex',
+          'chromaticSubcomplexIndices',
           'coupledAlphaComplex',
           'witnessComplex',
-          'kFoldCoverComplex',
-          'ellipsoidRipsComplex',
-          'ellipsoidCechComplex',
+          'orderKDelaunayMosaic',
+          'ripsTypeEllipsoidComplex',
+          'ellipsoidalCechComplex',
           'wingComplex',
           'boxFiltration',
           'cubicalComplex'
@@ -88,9 +87,9 @@ export const ENTRY_POINTS = [
           'ripsPersistence',
           'cechPersistence',
           'alphaPersistence',
-          'kFoldCoverPersistence',
-          'ellipsoidRipsPersistence',
-          'ellipsoidCechPersistence',
+          'orderKDelaunayMosaicPersistence',
+          'ripsTypeEllipsoidPersistence',
+          'ellipsoidalCechPersistence',
           'wingPersistence',
           'boxFiltrationPersistence',
           'cubicalPersistence',
@@ -125,7 +124,7 @@ export const ENTRY_POINTS = [
           'minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain ' +
           'object of typed arrays: `functionRipsPresentation`, `degreeRipsPresentation` and ' +
           '`bifiltrationPresentation` compute ' +
-          'one, as does `firepPresentation` from a chain complex; `bigradedBetti` and `fiberedBarcode` ' +
+          'one, as does `firepPresentation` from a chain complex; `bigradedBetti` and `barcode` ' +
           'read it, and `coarsenPresentation` coarsens it onto a grid as RIVET does. ' +
           '`parseRivetInput` reads a RIVET input file and `rivetPresentation` computes its module. ' +
           'For minimal presentations see [33](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2022), ' +
@@ -137,7 +136,7 @@ export const ENTRY_POINTS = [
           'degreeRipsPresentation',
           'bifiltrationPresentation',
           'bigradedBetti',
-          'fiberedBarcode',
+          'barcode',
           'coarsenPresentation',
           'firepPresentation',
           'parseRivetInput',
@@ -158,7 +157,7 @@ export const ENTRY_POINTS = [
       {
         title: 'Ladder filtrations',
         functions: [
-          'ripsThinningLadder',
+          'ripsThinningModel',
           'flattenLadderFiltration',
           'intervalApproximation',
           'connectedPersistenceDiagram',

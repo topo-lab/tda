@@ -3,7 +3,7 @@
 
 Reads [{result, maxDimension}, ...] from stdin. Uses interval intersections,
 not our flag-expansion code. Certifies output against the returned geometry;
-does not claim to independently solve the box-growth optimization problem.
+does not claim to independently solve the box-expansion optimization problem.
 """
 import itertools
 import json

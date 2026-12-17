@@ -5,13 +5,13 @@
  * the TypeScript functions, the WASM export and the two properties a user has
  * to be able to rely on: the complex really is the nerve, and every
  * filtration value sits exactly on the multiples of π (`stepSize`). The
- * growth solver's oracles (arrangement-vertex enumeration, an independent
+ * expansion solver's oracles (arrangement-vertex enumeration, an independent
  * all-subset nerve simulator) are
  * rust/tda-core/tests/box_oracles.rs and
  * rust/tda-core/src/boxes/native_oracles.rs.
  *
- * Naming: the paper's growth parameter α is the `growth` option (and the
- * result's `growth`); π is `stepSize`.
+ * Naming: the paper's weight parameter α is the `weight` option (and the
+ * result's `weight`); π is `stepSize`.
  */
 
 import { test } from 'node:test';
@@ -86,10 +86,10 @@ test('boxFiltration - every emitted simplex is a nerve simplex at its own value'
     0, 0, 0, 0.9, 0.2, 0.1, 0.3, 1.1, 0.4, 1.2, 1.0, 0.8,
     0.2, 0.4, 1.3, 1.4, 0.1, 1.1
   ], 3);
-  const result = tda.boxFiltration(points, { stepSize: 0.2, growth: 0.5, maxSimplexDim: 3, boxes: true });
+  const result = tda.boxFiltration(points, { stepSize: 0.2, weight: 0.5, maxSimplexDim: 3, boxes: true });
   assert.strictEqual(result.diagnostics.iterationCapHits, 0);
-  assert.strictEqual(result.scale, 'growthRadius');
-  assert.strictEqual(result.growth, 0.5);
+  assert.strictEqual(result.scale, 'stepLength');
+  assert.strictEqual(result.weight, 0.5);
   assert.strictEqual(result.boxes.length, result.numSteps + 1);
 
   for (const simplex of tda.materialize(result)) {
@@ -130,7 +130,7 @@ test('boxFiltration - every emitted simplex is a nerve simplex at its own value'
 
 test('boxFiltration - a simplex is born exactly when its last edge is', () => {
   const points = cloud([0, 0, 1.3, 0.2, 0.4, 1.1, 1.6, 1.4], 2);
-  const result = tda.boxFiltration(points, { stepSize: 0.1, growth: 0.5, maxSimplexDim: 3 });
+  const result = tda.boxFiltration(points, { stepSize: 0.1, weight: 0.5, maxSimplexDim: 3 });
   // The boxes are opt-in: without `boxes: true` the result has none.
   assert.strictEqual('boxes' in result, false);
   const map = byKey(result);
@@ -160,7 +160,7 @@ test('boxFiltration - a simplex is born exactly when its last edge is', () => {
 test('boxFiltration - filtration values and bar endpoints lie on the π grid', async () => {
   const { points } = await dataset('noisy_circle_2d');
   const step = 0.15;
-  const result = tda.boxFiltration(points, { stepSize: step, growth: 0.5, maxSteps: 6, maxSimplexDim: 2 });
+  const result = tda.boxFiltration(points, { stepSize: step, weight: 0.5, maxSteps: 6, maxSimplexDim: 2 });
 
   for (const simplex of tda.materialize(result)) {
     assert.ok(
@@ -173,7 +173,7 @@ test('boxFiltration - filtration values and bar endpoints lie on the π grid', a
   // The consequence users have to plan for: diagrams are grids, so a diagram
   // computed at one π cannot be compared bar-for-bar with one at another.
   const diagram = tda.persistence(result, { coeff: 2 });
-  assert.strictEqual(diagram.scale, 'growthRadius');
+  assert.strictEqual(diagram.scale, 'stepLength');
   for (const pairs of diagram.pairs) {
     for (let i = 0; i < pairs.length; i += 2) {
       assert.ok(onGrid(pairs[i], step), `birth ${pairs[i]} off-grid`);
@@ -184,7 +184,7 @@ test('boxFiltration - filtration values and bar endpoints lie on the π grid', a
 
 test('boxFiltration - two calls agree exactly, including the boxes', async () => {
   const { points } = await dataset('dogbone_2d');
-  const options = { stepSize: 0.1, growth: 0.5, maxSteps: 5, maxSimplexDim: 2, boxes: true };
+  const options = { stepSize: 0.1, weight: 0.5, maxSteps: 5, maxSimplexDim: 2, boxes: true };
   const first = tda.boxFiltration(points, options);
   const second = tda.boxFiltration(points, options);
 
@@ -201,12 +201,12 @@ test('boxFiltration - two calls agree exactly, including the boxes', async () =>
 });
 
 /* ------------------------------------------------------------------ *
- * Monotonicity, and the two closed-form ends of the growth range.
+ * Monotonicity, and the two closed-form ends of the weight range.
  * ------------------------------------------------------------------ */
 
 test('boxFiltration - boxes only grow, so the complexes nest', () => {
   const flat = [0, 0, 1.1, 0.3, 0.5, 1.4, 1.7, 1.2, 0.2, 0.9];
-  const result = tda.boxFiltration(cloud(flat, 2), { stepSize: 0.2, growth: 0.6, maxSimplexDim: 2, boxes: true });
+  const result = tda.boxFiltration(cloud(flat, 2), { stepSize: 0.2, weight: 0.6, maxSimplexDim: 2, boxes: true });
 
   for (let step = 1; step <= result.numSteps; step++) {
     for (let box = 0; box < flat.length / 2; box++) {
@@ -224,26 +224,26 @@ test('boxFiltration - boxes only grow, so the complexes nest', () => {
   }
 });
 
-test('boxFiltration - growth 0 never grows, so the complex stays discrete', () => {
+test('boxFiltration - weight 0 never grows, so the complex stays discrete', () => {
   const points = cloud([0, 0, 0.7, 0.2, 2, 1.5, 1, -1], 2);
-  const result = tda.boxFiltration(points, { stepSize: 0.25, growth: 0, maxSimplexDim: 2, boxes: true });
+  const result = tda.boxFiltration(points, { stepSize: 0.25, weight: 0, maxSimplexDim: 2, boxes: true });
 
   assert.strictEqual(result.numEdges, 0);
   assert.strictEqual(result.filtrations.length, 4);
   for (let step = 0; step <= result.numSteps; step++) {
     for (const box of result.boxes[step]) {
-      assert.deepStrictEqual(box.lower, box.upper, 'a growth 0 box grew');
+      assert.deepStrictEqual(box.lower, box.upper, 'a weight 0 box grew');
     }
   }
 });
 
-test('boxFiltration - growth 1 is the l∞ Rips filtration sampled on the grid', () => {
+test('boxFiltration - weight 1 is the l∞ Rips filtration sampled on the grid', () => {
   const points = cloud([0, 0, 0.7, 0.2, 2, 1.5, 1, -1], 2);
   const step = 0.25;
-  const result = tda.boxFiltration(points, { stepSize: step, growth: 1, maxSimplexDim: 2 });
+  const result = tda.boxFiltration(points, { stepSize: step, weight: 1, maxSimplexDim: 2 });
   const map = byKey(result);
 
-  // At growth 1 every box is the full l∞ ball of radius j·π about its point, so
+  // At weight 1 every box is the full l∞ ball of radius j·π about its point, so
   // two of them meet at the first j with 2jπ >= the l∞ distance.
   for (let a = 0; a < 4; a++) {
     for (let b = a + 1; b < 4; b++) {
@@ -265,7 +265,7 @@ test('boxFiltration - at a tiny π only near-coincident points connect', () => {
   // reach 0.002, which strictly contains the close pair — the paper's
   // neighbourhood is open, so a point at exactly 0.002 would not yet count.
   const points = cloud([0, 0, 0.0015, 0, 1, 0, 0, 1], 2);
-  const result = tda.boxFiltration(points, { stepSize: 0.001, growth: 0.5, maxSteps: 2, maxSimplexDim: 2 });
+  const result = tda.boxFiltration(points, { stepSize: 0.001, weight: 0.5, maxSteps: 2, maxSimplexDim: 2 });
   const map = byKey(result);
 
   assert.strictEqual(result.numEdges, 1, 'only the near-coincident pair may connect');
@@ -274,17 +274,17 @@ test('boxFiltration - at a tiny π only near-coincident points connect', () => {
 });
 
 test('boxFiltration - duplicate points are accepted and connect at 0', () => {
-  // Unlike kFoldCoverComplex, which rejects duplicates because they break the
+  // Unlike orderKDelaunayMosaic, which rejects duplicates because they break the
   // order-k mosaic, a duplicate here is just two boxes that always coincide —
   // a well-defined, if uninformative, pair of cover elements.
-  const result = tda.boxFiltration(cloud([0, 0, 0, 0, 1, 1], 2), { stepSize: 0.25, growth: 0.5, maxSimplexDim: 2 });
+  const result = tda.boxFiltration(cloud([0, 0, 0, 0, 1, 1], 2), { stepSize: 0.25, weight: 0.5, maxSimplexDim: 2 });
   const map = byKey(result);
 
   assert.strictEqual(map.get('0,1'), 0, 'coincident boxes must meet at filtration 0');
 
   // Three identical points: every pair (and the flag triangle) is born at 0.
   const triple = tda.boxFiltration(
-    cloud([0, 0, 0, 0, 0, 0], 2), { stepSize: 0.2, growth: 0.5, maxSimplexDim: 2, boxes: true }
+    cloud([0, 0, 0, 0, 0, 0], 2), { stepSize: 0.2, weight: 0.5, maxSimplexDim: 2, boxes: true }
   );
   assert.strictEqual(triple.diagnostics.iterationCapHits, 0);
   const tripleMap = byKey(triple);
@@ -296,18 +296,18 @@ test('boxFiltration - duplicate points are accepted and connect at 0', () => {
 });
 
 test('boxFiltration - collinear and single-point clouds are accepted, an empty one is refused', () => {
-  const collinear = tda.boxFiltration(cloud([0, 0, 1, 0, 2, 0, 3, 0], 2), { stepSize: 0.5, growth: 0.5, maxSimplexDim: 2 });
+  const collinear = tda.boxFiltration(cloud([0, 0, 1, 0, 2, 0, 3, 0], 2), { stepSize: 0.5, weight: 0.5, maxSimplexDim: 2 });
   assert.ok(collinear.numEdges > 0, 'a collinear cloud still connects');
   assert.strictEqual(collinear.diagnostics.iterationCapHits, 0);
 
-  const single = tda.boxFiltration(cloud([1, 2, 3], 3), { stepSize: 0.5, growth: 0.5, maxSimplexDim: 2 });
+  const single = tda.boxFiltration(cloud([1, 2, 3], 3), { stepSize: 0.5, weight: 0.5, maxSimplexDim: 2 });
   assert.strictEqual(single.filtrations.length, 1);
   assert.strictEqual(single.numSteps, 0);
   assert.strictEqual(single.numEdges, 0);
 
   // A point cloud holds at least one point (0.2 returned an empty complex).
   assert.throws(
-    () => tda.boxFiltration({ coords: new Float64Array(0), d: 2 }, { stepSize: 0.5, growth: 0.5, maxSimplexDim: 2 }),
+    () => tda.boxFiltration({ coords: new Float64Array(0), d: 2 }, { stepSize: 0.5, weight: 0.5, maxSimplexDim: 2 }),
     { name: 'RangeError', message: /^points\.coords must hold a positive whole number of points of 2 coordinates, got length 0$/ }
   );
 });
@@ -315,7 +315,7 @@ test('boxFiltration - collinear and single-point clouds are accepted, an empty o
 test('boxFiltration - bad arguments are refused before the WASM call', () => {
   const points = cloud([0, 0, 1, 1], 2);
   const range = (message) => ({ name: 'RangeError', message });
-  const base = { stepSize: 0.1, growth: 0.5 };
+  const base = { stepSize: 0.1, weight: 0.5 };
 
   assert.throws(() => tda.boxFiltration(cloud([0, 0, 1, 1], 4), base), range(/^points\.d must be 2 or 3, got 4$/));
   assert.throws(() => tda.boxFiltration(cloud([0, 0, 1], 2), base),
@@ -324,8 +324,8 @@ test('boxFiltration - bad arguments are refused before the WASM call', () => {
   assert.throws(() => tda.boxFiltration(points, { ...base, stepSize: 0 }), range(/^stepSize must be positive, got 0$/));
   assert.throws(() => tda.boxFiltration(points, { ...base, stepSize: -1 }), range(/^stepSize must be positive, got -1$/));
   assert.throws(() => tda.boxFiltration(points, { ...base, stepSize: Infinity }), range(/^stepSize must be finite, got Infinity$/));
-  assert.throws(() => tda.boxFiltration(points, { ...base, growth: 1.5 }), range(/^growth must lie in \[0, 1\], got 1\.5$/));
-  assert.throws(() => tda.boxFiltration(points, { ...base, growth: -0.1 }), range(/^growth must lie in \[0, 1\], got -0\.1$/));
+  assert.throws(() => tda.boxFiltration(points, { ...base, weight: 1.5 }), range(/^weight must lie in \[0, 1\], got 1\.5$/));
+  assert.throws(() => tda.boxFiltration(points, { ...base, weight: -0.1 }), range(/^weight must lie in \[0, 1\], got -0\.1$/));
   assert.throws(() => tda.boxFiltration(points, { ...base, maxSteps: 0 }),
     range(/^maxSteps must be an integer from 1 to 2147483647, got 0$/));
   assert.throws(() => tda.boxFiltration(points, { ...base, maxSteps: 1.5 }),
@@ -346,14 +346,14 @@ test('boxFiltration - bad arguments are refused before the WASM call', () => {
 test('noisy_circle_2d - box filtration finds exactly one H1 loop', async () => {
   const { points } = await dataset('noisy_circle_2d');
   const step = 0.1;
-  const options = { stepSize: step, growth: 0.5, maxSimplexDim: 2 };
+  const options = { stepSize: step, weight: 0.5, maxSimplexDim: 2 };
   const result = tda.boxFiltration(points, options);
   const diagram = tda.persistence(result, { coeff: 2 });
   // The one-call form reduces the same complex: the same diagram, pair for pair.
   assert.deepStrictEqual(tda.boxFiltrationPersistence(points, { ...options, coeff: 2 }), diagram);
   const h1 = bars(diagram, 1);
 
-  // Measured (π = 0.1, growth 0.5): exactly one finite H1 bar, 0.5 [0.3, 0.8] —
+  // Measured (π = 0.1, weight 0.5): exactly one finite H1 bar, 0.5 [0.3, 0.8] —
   // born at step 3, dead at step 8, five steps long, and nothing else at all.
   assert.strictEqual(h1.length, 1, `expected a single finite H1 bar, got ${h1.length}: ${spectrum(h1)}`);
   const [loop] = h1;
@@ -368,10 +368,10 @@ test('noisy_circle_2d - box filtration finds exactly one H1 loop', async () => {
 test('dogbone_2d - box filtration finds the two lobes and the neck corridor', async () => {
   const { points } = await dataset('dogbone_2d');
   const step = 0.1;
-  const result = tda.boxFiltration(points, { stepSize: step, growth: 0.5, maxSimplexDim: 2 });
+  const result = tda.boxFiltration(points, { stepSize: step, weight: 0.5, maxSimplexDim: 2 });
   const h1 = bars(tda.persistence(result, { coeff: 2 }), 1);
 
-  // Measured (π = 0.1, growth 0.5): 0.2 [0.3, 0.5], 0.2 [0.3, 0.5], 0.1 [0.2, 0.3].
+  // Measured (π = 0.1, weight 0.5): 0.2 [0.3, 0.5], 0.2 [0.3, 0.5], 0.1 [0.2, 0.3].
   // The same three features Rips, ellipsoid-Rips and wing all report — two
   // equal lobes and the shorter neck corridor — but rendered in steps: the
   // lobes last 2 steps and the neck 1. The lobe/neck ratio is therefore
@@ -389,11 +389,11 @@ test('dogbone_2d - a coarser π loses the neck, a finer one keeps all three', as
   // This is the resolution trade-off users need to see: at π = 0.3 the neck
   // corridor is born and dies inside one step and vanishes from the diagram,
   // while at π = 0.05 all three features are back and twice as long in steps.
-  const coarse = tda.boxFiltration(points, { stepSize: 0.3, growth: 0.5, maxSimplexDim: 2 });
+  const coarse = tda.boxFiltration(points, { stepSize: 0.3, weight: 0.5, maxSimplexDim: 2 });
   const coarseH1 = bars(tda.persistence(coarse, { coeff: 2 }), 1);
   assert.strictEqual(coarseH1.length, 2, `π = 0.3 should show only the lobes: ${spectrum(coarseH1)}`);
 
-  const fine = tda.boxFiltration(points, { stepSize: 0.05, growth: 0.5, maxSimplexDim: 2 });
+  const fine = tda.boxFiltration(points, { stepSize: 0.05, weight: 0.5, maxSimplexDim: 2 });
   const fineH1 = bars(tda.persistence(fine, { coeff: 2 }), 1);
   assert.strictEqual(fineH1.length, 3, `π = 0.05 should show all three: ${spectrum(fineH1)}`);
   assert.deepStrictEqual(

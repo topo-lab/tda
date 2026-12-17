@@ -112,7 +112,7 @@ fn the_rips_type_complex_reproduces_the_cpp_builder() {
         match r {
             Ok(c) => {
                 assert!(case.error.is_none(), "{}: recorded a refusal", case.name);
-                let prefix = if case.api == "ellipsoidRipsComplex" {
+                let prefix = if case.api == "ripsTypeEllipsoidComplex" {
                     "out"
                 } else {
                     "out.complex"
@@ -143,7 +143,7 @@ fn the_ellipsoidal_cech_complex_matches_the_recorded_filtrations() {
         match r {
             Ok(c) => {
                 assert!(case.error.is_none(), "{}: recorded a refusal", case.name);
-                let prefix = if case.api == "ellipsoidCechComplex" {
+                let prefix = if case.api == "ellipsoidalCechComplex" {
                     "out"
                 } else {
                     "out.complex"

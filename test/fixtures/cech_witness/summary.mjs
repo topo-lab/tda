@@ -96,13 +96,13 @@ export function summarize(tda, call) {
   }
   for (const c of kFoldCases()) {
     out.kFold[c.name] = attempt(
-      () => tda.kFoldCoverPersistence(cloud(c.points, 3), { k: c.k, complex: true }),
+      () => tda.orderKDelaunayMosaicPersistence(cloud(c.points, 3), { k: c.k, complex: true }),
       (r) => ({ diagram: diagramSummary(r), complex: complexSummary(r.complex, false), diagnostics: r.complex.diagnostics })
     );
   }
   for (const c of witnessCases()) {
     out.witness[c.name] = attempt(
-      () => tda.witnessComplex(cloud(c.points, c.d), { landmarks: c.landmarks, maxSquaredRelaxation: c.relaxation, maxSimplexDim: c.maxSimplexDim }),
+      () => tda.witnessComplex(cloud(c.points, c.d), { numLandmarks: c.landmarks, maxAlphaSquare: c.relaxation, maxSimplexDim: c.maxSimplexDim }),
       (r) => complexSummary(r, c.full)
     );
   }

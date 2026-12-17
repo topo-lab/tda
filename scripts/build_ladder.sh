@@ -29,7 +29,7 @@ if [ "$have" != "$want" ]; then
 fi
 
 cd "$ROOT_DIR/rust"
-# Same declared maximum as the main module; hosts may refuse growth earlier.
+# Same declared maximum as the main module; hosts may refuse expansion earlier.
 # Its own target directory: the main module builds the same crates with
 # other flags (scripts/build_wasm.sh).
 MAX_MEMORY="${WASM_MAX_MEMORY:-4294967296}"

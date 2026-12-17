@@ -34,7 +34,7 @@
    },
    "extras": {
     "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
-    "diagnostics": "db814a45c47a55c9b2d7b58eed11c67114096374a82d7bc9105222b11d508aed"
+    "diagnostics": "280b8c3fc9bb480c2dd802e26328d43c08bd96574669e5e5a5db6f5e60da8a6c"
    },
    "twoCall": {
     "2": {
@@ -1185,7 +1185,7 @@
    },
    "extras": {
     "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
-    "diagnostics": "78879fc1f29b068cf553c83aac284eb6570baeb6eec5dd02e48c2c26c08ed50a"
+    "diagnostics": "3b728f6928644c3a25e148a9d294faecead3cff2816646ba5d6b63673d16d0de"
    },
    "twoCall": {
     "2": {
@@ -2335,7 +2335,7 @@
    },
    "extras": {
     "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
-    "diagnostics": "c18e48f74d8a54b5e85e25aea61e4a8784f406bf8c24d2075e2623d88ab59f2a"
+    "diagnostics": "419291836a79d1a7c9f6aa28468649de54568558df83d9b73832ec9201d7641d"
    },
    "twoCall": {
     "2": {
@@ -3868,7 +3868,7 @@
    },
    "extras": {
     "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
-    "diagnostics": "cab1e41a7d53fcbac25c39cadb7cd1d43a30dacd480eff2be5d377f77f97551b"
+    "diagnostics": "f625fc1f5504b58c5732ce2341cfd004ea71c31f9d060eb81724a98e37cf08a6"
    },
    "twoCall": {
     "2": {
@@ -5017,7 +5017,7 @@
    },
    "extras": {
     "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
-    "diagnostics": "6e3639e0b98152edd0565f473f29f41049c317b138b605f81bd6cf7aae79eec3"
+    "diagnostics": "5dcdb1ec00e515fbf67083a48da3d77d9259c7bb28647ac2ff3f0b2350475bca"
    },
    "twoCall": {
     "2": {
@@ -5969,7 +5969,7 @@
    },
    "extras": {
     "mosaicVertices": "72b3d5bb03ba99ae9e518034a944fc9a402ada2ba2375f38000e77f89897d6cb",
-    "diagnostics": "020549b55b9883dab7a0b5372f91fcaf0748176cea560a988f189c88d54bb378"
+    "diagnostics": "9164c398ecca60388f144ee4fd6226f5b4999b80e730ccd998dc5362f3df641e"
    },
    "twoCall": {
     "2": {
@@ -6716,8 +6716,8 @@
     }
    }
   },
-  "ellipsoid_rips_circle": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_circle": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2,
     3,
@@ -7075,8 +7075,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_rips_pca_rings": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_pca_rings": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2,
     3,
@@ -7434,8 +7434,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_rips_dogbone_dim3": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_dogbone_dim3": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2,
     3
@@ -7611,8 +7611,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_rips_q1_is_rips": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_q1_is_rips": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2,
     3,
@@ -7970,8 +7970,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_rips_dim0": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_dim0": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2
    ],
@@ -8313,8 +8313,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_rips_dim1_nocut": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_dim1_nocut": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2,
     3
@@ -8460,8 +8460,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_cech_circle": {
-   "builder": "ellipsoidCech",
+  "ellipsoidal_cech_circle": {
+   "builder": "ellipsoidalCech",
    "fields": [
     2,
     3,
@@ -8823,7 +8823,7 @@
     "reason": "Shared ellipsoid contacts enter at the same radius. SciPy intersections and GUDHI give 26 positive H1 intervals over F2."
    },
    "before": {
-    "builder": "ellipsoidCech",
+    "builder": "ellipsoidalCech",
     "fields": [
      2,
      3,
@@ -9182,8 +9182,8 @@
     }
    }
   },
-  "ellipsoid_cech_sphere_pca": {
-   "builder": "ellipsoidCech",
+  "ellipsoidal_cech_sphere_pca": {
+   "builder": "ellipsoidalCech",
    "fields": [
     2,
     3
@@ -9362,7 +9362,7 @@
     "reason": "Shared ellipsoid contacts enter at the same radius. SciPy intersections and GUDHI give 30 positive H1 intervals over F2."
    },
    "before": {
-    "builder": "ellipsoidCech",
+    "builder": "ellipsoidalCech",
     "fields": [
      2,
      3
@@ -9538,8 +9538,8 @@
     }
    }
   },
-  "ellipsoid_cech_cloud_dim3": {
-   "builder": "ellipsoidCech",
+  "ellipsoidal_cech_cloud_dim3": {
+   "builder": "ellipsoidalCech",
    "fields": [
     2,
     3
@@ -9747,7 +9747,7 @@
     "reason": "Shared ellipsoid contacts enter at the same radius. SciPy intersections and GUDHI give 28 positive H1 intervals over F2."
    },
    "before": {
-    "builder": "ellipsoidCech",
+    "builder": "ellipsoidalCech",
     "fields": [
      2,
      3
@@ -23660,19 +23660,19 @@
  },
  "builderErrors": {
   "kfold_coplanar": {
-   "flat": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only",
-   "pipeline": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only",
-   "handle": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only"
+   "flat": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only",
+   "pipeline": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only",
+   "handle": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only"
   },
   "kfold_duplicate_point": {
-   "flat": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)",
-   "pipeline": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)",
-   "handle": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)"
+   "flat": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)",
+   "pipeline": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)",
+   "handle": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)"
   },
   "kfold_negative_dim": {
-   "flat": "k-fold cover complex computation failed: maxSimplexDimension must be non-negative, got -1",
-   "pipeline": "k-fold cover complex computation failed: maxSimplexDimension must be non-negative, got -1",
-   "handle": "k-fold cover complex computation failed: maxSimplexDimension must be non-negative, got -1"
+   "flat": "order-k Delaunay mosaic computation failed: maxSimplexDimension must be non-negative, got -1",
+   "pipeline": "order-k Delaunay mosaic computation failed: maxSimplexDimension must be non-negative, got -1",
+   "handle": "order-k Delaunay mosaic computation failed: maxSimplexDimension must be non-negative, got -1"
   },
   "kfold_too_few_points": {
    "flat": "Need at least k + 3 points to build the order-k mosaic in 3D (k=2, n=4)",
@@ -23684,27 +23684,27 @@
    "pipeline": "k must be a positive integer, got 0",
    "handle": "k must be a positive integer, got 0"
   },
-  "ellipsoid_rips_bad_dimension": {
+  "rips_type_ellipsoid_bad_dimension": {
    "flat": "Ellipsoid complex supports dimension 2 and 3 only, got 4",
    "pipeline": "Ellipsoid complex supports dimension 2 and 3 only, got 4",
    "handle": "Ellipsoid complex supports dimension 2 and 3 only, got 4"
   },
-  "ellipsoid_rips_bad_k": {
+  "rips_type_ellipsoid_bad_k": {
    "flat": "Neighborhood size must be an integer >= 2, got 1",
    "pipeline": "Neighborhood size must be an integer >= 2, got 1",
    "handle": "Neighborhood size must be an integer >= 2, got 1"
   },
-  "ellipsoid_rips_bad_ratio": {
+  "rips_type_ellipsoid_bad_ratio": {
    "flat": "Axes mode must be a finite ratio >= 1 or 'pca', got 0.5",
    "pipeline": "Axes mode must be a finite ratio >= 1 or 'pca', got 0.5",
    "handle": "Axes mode must be a finite ratio >= 1 or 'pca', got 0.5"
   },
-  "ellipsoid_cech_negative_dim": {
+  "ellipsoidal_cech_negative_dim": {
    "flat": "Max simplex dimension must be non-negative, got -1",
    "pipeline": "Max simplex dimension must be non-negative, got -1",
    "handle": "Max simplex dimension must be non-negative, got -1"
   },
-  "ellipsoid_cech_bad_cutoff": {
+  "ellipsoidal_cech_bad_cutoff": {
    "flat": "Max filtration must be positive, got -1",
    "pipeline": "Max filtration must be positive, got -1",
    "handle": "Max filtration must be positive, got -1"
@@ -23787,7 +23787,7 @@
    "-3": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got -3",
    "NaN": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got NaN"
   },
-  "ellipsoidRips": {
+  "ripsTypeEllipsoid": {
    "0": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 0",
    "1": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 1",
    "4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
@@ -23796,7 +23796,7 @@
    "-3": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got -3",
    "NaN": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got NaN"
   },
-  "ellipsoidCech": {
+  "ellipsoidalCech": {
    "0": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 0",
    "1": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 1",
    "4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",

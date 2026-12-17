@@ -1,6 +1,6 @@
 //! The box filtration against `test/fixtures/box_rust/engine.txt`: 600 seeded
 //! clouds, 60 from each of the differential's ten categories (the 1e-200 and
-//! 1e150 scales among them, where the growth solver reaches its iteration
+//! 1e150 scales among them, where the expansion solver reaches its iteration
 //! cap), and its 31 edge cases, the engine's own refusals included. It checks
 //! the solver's guards, snaps, tie rules and iteration cap (through the boxes of every
 //! step), and the refusal texts the TypeScript checks keep from the API

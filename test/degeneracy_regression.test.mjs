@@ -27,7 +27,7 @@ const cloud = (flat, d) => ({ coords: Float64Array.from(flat), d });
 
 test('box_filtration - duplicate points connect at filtration 0', () => {
   const result = tda.boxFiltration(
-    cloud([0, 0, 0, 0, 1, 1], 2), { stepSize: 0.25, growth: 0.5, maxSimplexDim: 2, boxes: true }
+    cloud([0, 0, 0, 0, 1, 1], 2), { stepSize: 0.25, weight: 0.5, maxSimplexDim: 2, boxes: true }
   );
   // Duplicate boxes always coincide — a well-defined pair.
   const map = new Map();
@@ -41,7 +41,7 @@ test('box_filtration - duplicate points connect at filtration 0', () => {
 test('box_filtration - coincident multi-point cloud', () => {
   // Three identical points — extreme degeneracy for any geometric algorithm.
   const result = tda.boxFiltration(
-    cloud([0, 0, 0, 0, 0, 0], 2), { stepSize: 0.2, growth: 0.5, maxSimplexDim: 2, boxes: true }
+    cloud([0, 0, 0, 0, 0, 0], 2), { stepSize: 0.2, weight: 0.5, maxSimplexDim: 2, boxes: true }
   );
   assert.strictEqual(result.diagnostics.iterationCapHits, 0);
   // All pairs exist at 0; the complex is complete from step 0.
@@ -50,7 +50,7 @@ test('box_filtration - coincident multi-point cloud', () => {
 
 test('box_filtration - collinear cloud is accepted', () => {
   const result = tda.boxFiltration(
-    cloud([0, 0, 1, 0, 2, 0, 3, 0], 2), { stepSize: 0.5, growth: 0.5, maxSimplexDim: 2, boxes: true }
+    cloud([0, 0, 1, 0, 2, 0, 3, 0], 2), { stepSize: 0.5, weight: 0.5, maxSimplexDim: 2, boxes: true }
   );
   assert.strictEqual(result.diagnostics.iterationCapHits, 0);
   assert.ok(result.numEdges > 0, 'collinear cloud still connects');
@@ -59,12 +59,12 @@ test('box_filtration - collinear cloud is accepted', () => {
 test('box_filtration - single point is accepted, an empty cloud refused', () => {
   // A point cloud holds at least one point; 0.2 returned an empty complex.
   assert.throws(
-    () => tda.boxFiltration({ coords: new Float64Array(0), d: 2 }, { stepSize: 0.5, growth: 0.5, maxSimplexDim: 2, boxes: true }),
+    () => tda.boxFiltration({ coords: new Float64Array(0), d: 2 }, { stepSize: 0.5, weight: 0.5, maxSimplexDim: 2, boxes: true }),
     { name: 'RangeError', message: /^points\.coords must hold a positive whole number of points of 2 coordinates, got length 0$/ }
   );
 
   const single = tda.boxFiltration(
-    cloud([1, 2, 3], 3), { stepSize: 0.5, growth: 0.5, maxSimplexDim: 2, boxes: true }
+    cloud([1, 2, 3], 3), { stepSize: 0.5, weight: 0.5, maxSimplexDim: 2, boxes: true }
   );
   assert.strictEqual(single.filtrations.length, 1);
   assert.strictEqual(single.numEdges, 0);
@@ -81,7 +81,7 @@ test('box_filtration - two calls on identical input are bit-identical', () => {
     0, 0, 0, 0.9, 0.2, 0.1, 0.3, 1.1, 0.4, 1.2, 1.0, 0.8,
     0.2, 0.4, 1.3, 1.4, 0.1, 1.1
   ], 3);
-  const options = { stepSize: 0.2, growth: 0.5, maxSimplexDim: 3, boxes: true };
+  const options = { stepSize: 0.2, weight: 0.5, maxSimplexDim: 3, boxes: true };
   const firstFlat = tda.boxFiltration(points, options);
   const secondFlat = tda.boxFiltration(points, options);
   const first = { simplices: tda.materialize(firstFlat), diagnostics: firstFlat.diagnostics };
@@ -111,7 +111,7 @@ test('box_filtration - result order does not affect persistence diagram', () => 
   // Five steps leave the four points apart; without the cap two pairs of
   // them connect, so the second diagram has finite pairs.
   for (const maxSteps of [5, undefined]) {
-    const result = tda.boxFiltration(points, { stepSize: 0.1, growth: 0.5, maxSteps, maxSimplexDim: 2 });
+    const result = tda.boxFiltration(points, { stepSize: 0.1, weight: 0.5, maxSteps, maxSimplexDim: 2 });
     const diagram = tda.persistence(result, { coeff: 2 });
     if (maxSteps === undefined) {
       assert.ok(diagram.pairs[0].some((death, i) => i % 2 === 1 && Number.isFinite(death)), 'expected finite H0 pairs');

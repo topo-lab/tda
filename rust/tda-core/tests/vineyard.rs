@@ -48,7 +48,7 @@
 //!      frame, the vines' points are not the diagram of the interpolated
 //!      values ........................................ vines_match_diagrams
 //!  V10 a vine jumps at a switch (takes the wrong one of the two cells), or
-//!      its knots are out of time order, or its dimension changes
+//!      its breakpoints are out of time order, or its dimension changes
 //!      ................................................ vines_are_continuous
 //!  V11 the vines' order or the min_persistence filter ...... vine_order_and_filter
 //!  V12 the simplicial entry point: cells not reported as input indices,
@@ -972,7 +972,7 @@ fn diagram_points(faces: &[Vec<i32>], values: &[f64]) -> Vec<(u32, f64, f64)> {
 }
 
 /// The vineyard's points at `time`, by linear interpolation between the
-/// knots around it (the later segment at a knot).
+/// breakpoints around it (the later segment at a breakpoint).
 fn vine_points(out: &Vineyard, time: f64) -> Vec<(u32, f64, f64)> {
     let mut v = Vec::new();
     for vine in 0..out.len() {
@@ -1034,11 +1034,11 @@ fn vines_match_diagrams() {
         // Every class is a vine.
         let creators = out.len();
         assert_eq!(out.offsets.len(), creators + 1);
-        // At the frames: exactly the diagram (the knots hold the frames'
+        // At the frames: exactly the diagram (the breakpoints hold the frames'
         // own values).
         for (m, f) in frames.iter().enumerate() {
             let got = points(vine_points(&out, m as f64));
-            // At a frame time the later segment starts at the frame's knot.
+            // At a frame time the later segment starts at the frame's breakpoint.
             let want = diagram_points(&faces, f);
             assert_eq!(got, want, "case {case}, frame {m}");
         }
@@ -1079,12 +1079,12 @@ fn vines_are_continuous() {
             let s = time - m as f64;
             (1.0 - s) * frames[m][cell as usize] + s * frames[m + 1][cell as usize]
         };
-        let mut knots_at_switches = 0u64;
+        let mut breakpoints_at_switches = 0u64;
         for vine in 0..out.len() {
             let (a, b) = (out.offsets[vine] as usize, out.offsets[vine + 1] as usize);
             assert!(
                 b - a >= frames.len(),
-                "case {case}: a vine lacks its frame knots"
+                "case {case}: a vine lacks its frame breakpoints"
             );
             assert_eq!(out.times[a], 0.0);
             assert_eq!(out.times[b - 1], (frames.len() - 1) as f64);
@@ -1095,31 +1095,34 @@ fn vines_are_continuous() {
                     assert_eq!(faces[dc as usize].len() as u32 - 2, out.dims[vine]);
                 }
                 assert_eq!(dc == NONE, out.deaths[k] == f64::INFINITY);
-                // The knot's values are its cells' values at its time.
+                // The breakpoint's values are its cells' values at its time.
                 assert!((out.births[k] - value(bc, t)).abs() <= 1e-12, "case {case}");
                 if dc != NONE {
                     assert!((out.deaths[k] - value(dc, t)).abs() <= 1e-12, "case {case}");
                 }
                 if k > a {
-                    assert!(out.times[k - 1] <= t, "case {case}: knots out of order");
-                    // Continuity: the cells of the previous knot, at this
-                    // knot's time, are where this knot is.
+                    assert!(
+                        out.times[k - 1] <= t,
+                        "case {case}: breakpoints out of order"
+                    );
+                    // Continuity: the cells of the previous breakpoint, at this
+                    // breakpoint's time, are where this breakpoint is.
                     let (pb, pd) = (out.birth_cells[k - 1], out.death_cells[k - 1]);
                     assert!(
                         (value(pb, t) - out.births[k]).abs() <= 1e-9,
-                        "case {case}: vine {vine} jumps in birth at knot {}",
+                        "case {case}: vine {vine} jumps in birth at breakpoint {}",
                         k - a
                     );
                     assert_eq!(pd == NONE, dc == NONE, "case {case}: a vine changes kind");
                     if dc != NONE {
                         assert!(
                             (value(pd, t) - out.deaths[k]).abs() <= 1e-9,
-                            "case {case}: vine {vine} jumps in death at knot {}",
+                            "case {case}: vine {vine} jumps in death at breakpoint {}",
                             k - a
                         );
                     }
                     if (pb, pd) != (bc, dc) {
-                        knots_at_switches += 1;
+                        breakpoints_at_switches += 1;
                         // Exactly one of the two cells changed.
                         assert!(
                             (pb != bc) != (pd != dc),
@@ -1130,9 +1133,9 @@ fn vines_are_continuous() {
             }
         }
         assert_eq!(
-            knots_at_switches,
+            breakpoints_at_switches,
             2 * out.switches,
-            "case {case}: two knots per switch"
+            "case {case}: two breakpoints per switch"
         );
     }
 }
@@ -1168,7 +1171,7 @@ fn vine_order_and_filter() {
                 "case {case}"
             );
         }
-        // The filter: a vine is kept when some knot is longer than the bound.
+        // The filter: a vine is kept when some breakpoint is longer than the bound.
         for bound in [0.0, 0.5, 1.0, 2.5] {
             let some = simplicial_vineyard(&v, &o, &slices(&frames), bound, 2, None).unwrap();
             let mut kept = 0;
@@ -1217,7 +1220,7 @@ fn simplicial_entry() {
     assert_eq!(out.deaths[3..], [f64::INFINITY; 3]);
     assert_eq!(out.birth_cells[3..], [0, 1, 1]);
     assert_eq!(out.death_cells[3..], [NONE; 3]);
-    // One frame: the diagram at time 0, one knot per vine.
+    // One frame: the diagram at time 0, one breakpoint per vine.
     let one = simplicial_vineyard(&v, &o, &frames[..1], 0.0, 2, None).unwrap();
     assert_eq!(one.offsets, [0, 1, 2]);
     assert_eq!((one.transpositions, one.switches), (0, 0));
@@ -1395,7 +1398,7 @@ fn cubical_entry() {
             })
             .collect();
         // At time 0 the vines are the diagram of frame 0 cell for cell, and
-        // the cells are bitmap positions carrying the knots' values.
+        // the cells are bitmap positions carrying the breakpoints' values.
         let dg = persistence_diagram_auto(&cells.view(), 2).unwrap();
         let mut want: Vec<(u32, u32, u32)> = dg
             .pairs()
@@ -1679,7 +1682,7 @@ fn cubical_and_rips_errors() {
     // 65537 points: n (n - 1) passes 2^32.
     let line: Vec<f64> = (0..65537).map(f64::from).collect();
     too_large(rips(&[&line], 1, f64::INFINITY));
-    // One point, one frame: one essential H0 vine with one knot.
+    // One point, one frame: one essential H0 vine with one breakpoint.
     let one = rips_vineyard(&[&[0.5, 0.5]], 2, f64::INFINITY, 1, 0.0, 2, None).unwrap();
     assert_eq!(one.vines.dims, vec![0]);
     assert_eq!(one.vines.offsets, vec![0, 1]);
@@ -2442,7 +2445,7 @@ fn near_max_values_stay_finite() {
             for k in a..b {
                 assert!(
                     vy.births[k].is_finite(),
-                    "Z/{coeff} vine {vi} knot {k}: non-finite birth {}",
+                    "Z/{coeff} vine {vi} breakpoint {k}: non-finite birth {}",
                     vy.births[k]
                 );
                 if is_ess {
@@ -2452,7 +2455,7 @@ fn near_max_values_stay_finite() {
                     assert_ne!(vy.death_cells[k], u32::MAX);
                     assert!(
                         vy.deaths[k].is_finite(),
-                        "Z/{coeff} vine {vi} knot {k} at t={}: finite death turned {}",
+                        "Z/{coeff} vine {vi} breakpoint {k} at t={}: finite death turned {}",
                         vy.times[k],
                         vy.deaths[k]
                     );
@@ -2756,7 +2759,7 @@ fn check_representatives(
     );
 
     let dim_ok = |d: u32| req_dims.is_none_or(|ds| ds.contains(&d));
-    let active_knot = |v: usize, t: f64| -> usize {
+    let active_breakpoint = |v: usize, t: f64| -> usize {
         let (a, b) = (vy.offsets[v] as usize, vy.offsets[v + 1] as usize);
         let mut k = a;
         while k + 1 < b && vy.times[k + 1] <= t {
@@ -2785,7 +2788,7 @@ fn check_representatives(
             if !dim_ok(dim) {
                 continue;
             }
-            let k = active_knot(v, t);
+            let k = active_breakpoint(v, t);
             let bc = vy.birth_cells[k];
             let dc = vy.death_cells[k];
             let birth = cx.value_at(bc, t);

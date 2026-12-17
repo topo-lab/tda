@@ -1,4 +1,4 @@
-//! The Rust k-fold cover builder against an oracle independent of every
+//! The Rust order-k Delaunay mosaic builder against an oracle independent of every
 //! builder in this repository: the order-k Delaunay mosaics of
 //! geoo89/rhomboidtiling (CGAL, exact arithmetic), recorded as
 //! `fixtures/kfold/rhomboidtiling.txt`, written by
@@ -18,7 +18,7 @@
 
 use std::collections::BTreeMap;
 
-use topolab_tda::kfold::{kfold_cover_complex_3d, KFoldCover};
+use topolab_tda::kfold::{order_k_delaunay_mosaic_3d, OrderKDelaunayMosaic};
 
 struct Cell {
     a_in: Vec<i32>,
@@ -118,14 +118,14 @@ fn fixture() -> Fixture {
 
 type Label = Vec<Vec<i32>>;
 
-fn label(c: &KFoldCover, v: i32) -> Vec<i32> {
+fn label(c: &OrderKDelaunayMosaic, v: i32) -> Vec<i32> {
     let k = c.diagnostics.k;
     c.mosaic_vertices[v as usize * k..(v as usize + 1) * k].to_vec()
 }
 
 /// Each simplex as its sorted list of k-subsets (the smallest value when two
 /// simplices share one).
-fn labelled(c: &KFoldCover) -> BTreeMap<Label, f64> {
+fn labelled(c: &OrderKDelaunayMosaic) -> BTreeMap<Label, f64> {
     let mut out: BTreeMap<Label, f64> = BTreeMap::new();
     for s in 0..c.len() {
         let ids = &c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize];
@@ -214,7 +214,7 @@ fn kfold_matches_the_rhomboidtiling_oracle() {
     assert_eq!(fx.full.len(), 15);
     let mut failures = Vec::new();
     for c in &fx.full {
-        let built = kfold_cover_complex_3d(&c.points, c.k, f64::INFINITY, 3)
+        let built = order_k_delaunay_mosaic_3d(&c.points, c.k, f64::INFINITY, 3)
             .unwrap_or_else(|e| panic!("{}: {e:?}", c.name));
         let mut oracle = BTreeMap::new();
         for cell in &c.cells {
@@ -229,12 +229,12 @@ fn kfold_matches_the_rhomboidtiling_oracle() {
             || worst >= tol
             || worst.is_nan()
             || counts != c.dim_counts
-            || built.diagnostics.interval_anomalies != 0
+            || built.diagnostics.incomplete_rhomboid_intervals != 0
         {
             failures.push(format!(
                 "{} (k={}): only ours {only_a}, only oracle {only_b}, worst rel {worst:.3e} (tol {tol:e}); \
                  dims ours {counts:?} vs oracle {:?}; anomalies {}",
-                c.name, c.k, c.dim_counts, built.diagnostics.interval_anomalies
+                c.name, c.k, c.dim_counts, built.diagnostics.incomplete_rhomboid_intervals
             ));
         }
     }
@@ -247,13 +247,13 @@ fn kfold_cell_counts_match_the_oracle_at_scale() {
     assert_eq!(fx.summary.len(), 10);
     let mut failures = Vec::new();
     for c in &fx.summary {
-        let built = kfold_cover_complex_3d(&c.points, c.k, f64::INFINITY, 3)
+        let built = order_k_delaunay_mosaic_3d(&c.points, c.k, f64::INFINITY, 3)
             .unwrap_or_else(|e| panic!("{}: {e:?}", c.name));
         let counts = built.diagnostics.mosaic_cells_by_dim;
-        if counts != c.dim_counts || built.diagnostics.interval_anomalies != 0 {
+        if counts != c.dim_counts || built.diagnostics.incomplete_rhomboid_intervals != 0 {
             failures.push(format!(
                 "{} (k={}): ours {counts:?} vs oracle {:?}, anomalies {}",
-                c.name, c.k, c.dim_counts, built.diagnostics.interval_anomalies
+                c.name, c.k, c.dim_counts, built.diagnostics.incomplete_rhomboid_intervals
             ));
         }
     }
@@ -261,7 +261,7 @@ fn kfold_cell_counts_match_the_oracle_at_scale() {
 }
 
 /// H0 persistence of the filtration by union-find with the elder rule.
-fn h0_persistence(c: &KFoldCover) -> Vec<(f64, f64)> {
+fn h0_persistence(c: &OrderKDelaunayMosaic) -> Vec<(f64, f64)> {
     let nv = c.diagnostics.num_mosaic_vertices;
     let mut birth = vec![0.0; nv];
     let mut parent: Vec<usize> = (0..nv).collect();
@@ -320,7 +320,7 @@ fn kfold_reproduces_the_fcc_hcp_discrimination() {
             continue;
         };
         let n = c.points.len() / 3;
-        let built = kfold_cover_complex_3d(&c.points, c.k, 4.0, 3).unwrap();
+        let built = order_k_delaunay_mosaic_3d(&c.points, c.k, 4.0, 3).unwrap();
         let features = h0_persistence(&built);
         a[slot] = density(&features, 0.375, 2.0 / 3.0, n);
         b[slot] = density(&features, 0.375, 0.75, n);

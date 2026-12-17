@@ -6,27 +6,27 @@ use crate::rips::{Representatives, RipsRepresentatives};
 
 /// Whether the pair `(birth, death)` is kept at `min_persistence`.
 #[inline]
-pub fn is_long(birth: f64, death: f64, min_persistence: f64) -> bool {
+pub fn keeps_pair(birth: f64, death: f64, min_persistence: f64) -> bool {
     death == f64::INFINITY || death - birth > min_persistence
 }
 
-/// The pairs `[dim, birth, death, ...]` that [`is_long`] keeps, in order.
-pub fn long_pairs(flat: &[f64], min_persistence: f64) -> Vec<f64> {
+/// The pairs `[dim, birth, death, ...]` that [`keeps_pair`] keeps, in order.
+pub fn filter_pairs(flat: &[f64], min_persistence: f64) -> Vec<f64> {
     memory_phase::capacity_collect!(flat
         .chunks_exact(3)
-        .filter(|p| is_long(p[1], p[2], min_persistence))
+        .filter(|p| keeps_pair(p[1], p[2], min_persistence))
         .flatten()
         .copied())
 }
 
-/// A Rips diagram with representatives without the pairs [`is_long`]
+/// A Rips diagram with representatives without the pairs [`keeps_pair`]
 /// leaves out and their representatives; the kept representatives point at
 /// their pairs' new indices. Orders are kept.
-pub fn long_representatives(r: RipsRepresentatives, min_persistence: f64) -> RipsRepresentatives {
+pub fn filter_representatives(r: RipsRepresentatives, min_persistence: f64) -> RipsRepresentatives {
     let mut kept = memory_phase::capacity_repeat!(u32::MAX, r.pairs.len(), (r.pairs.len()) as u64);
     let mut pairs = memory_phase::capacity_vec!(r.pairs.len(), (r.pairs.len()) as u64);
     for (p, pair) in r.pairs.iter().enumerate() {
-        if is_long(pair.birth, pair.death, min_persistence) {
+        if keeps_pair(pair.birth, pair.death, min_persistence) {
             kept[p] = pairs.len() as u32;
             pairs.push(*pair);
         }
@@ -90,15 +90,18 @@ mod tests {
             inf,
         ];
         assert_eq!(
-            long_pairs(&flat, 0.25),
+            filter_pairs(&flat, 0.25),
             vec![0.0, 0.0, inf, 1.0, 0.25, 0.75, 0.0, -inf, inf]
         );
-        assert_eq!(long_pairs(&flat, 0.0), flat.to_vec());
+        assert_eq!(filter_pairs(&flat, 0.0), flat.to_vec());
         // at exactly the cut a pair goes: death - birth > cut is strict
-        assert_eq!(long_pairs(&flat, 0.5), vec![0.0, 0.0, inf, 0.0, -inf, inf]);
-        assert!(long_pairs(&[], 1.0).is_empty());
+        assert_eq!(
+            filter_pairs(&flat, 0.5),
+            vec![0.0, 0.0, inf, 0.0, -inf, inf]
+        );
+        assert!(filter_pairs(&[], 1.0).is_empty());
         // an essential class born at +inf: death - birth is NaN, and it is kept
-        assert_eq!(long_pairs(&[0.0, inf, inf], 1.0), vec![0.0, inf, inf]);
+        assert_eq!(filter_pairs(&[0.0, inf, inf], 1.0), vec![0.0, inf, inf]);
     }
 
     #[test]
@@ -119,7 +122,7 @@ mod tests {
                 coefficients: (0..9).collect(),
             },
         };
-        let long = long_representatives(r.clone(), 0.5);
+        let long = filter_representatives(r.clone(), 0.5);
         assert_eq!(long.pairs, vec![r.pairs[0], r.pairs[2], r.pairs[3]]);
         let reps = long.representatives;
         assert_eq!(reps.pair, vec![0, 1, 2]);
@@ -129,6 +132,6 @@ mod tests {
         let mut v: Vec<u32> = (0..2).collect();
         v.extend(8..17);
         assert_eq!(reps.vertices, v);
-        assert_eq!(long_representatives(r.clone(), 0.0), r);
+        assert_eq!(filter_representatives(r.clone(), 0.0), r);
     }
 }

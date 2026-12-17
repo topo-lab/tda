@@ -1,4 +1,4 @@
-//! The k-fold cover builder against an exact reference written from the
+//! The order-k Delaunay mosaic builder against an exact reference written from the
 //! definition, on exactly degenerate (cospherical, cocircular) lattice input.
 //!
 //! # The definition
@@ -63,7 +63,7 @@ mod exact_reference;
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
-use topolab_tda::kfold::{kfold_cover_complex_3d, KFoldCover};
+use topolab_tda::kfold::{order_k_delaunay_mosaic_3d, OrderKDelaunayMosaic};
 
 // ---------------------------------------------------------------- integers
 
@@ -663,7 +663,7 @@ impl Outcome {
 
 fn compare(coords: &[f64], k: usize) -> Outcome {
     let cloud = integer_cloud(coords);
-    let built = match kfold_cover_complex_3d(coords, k as i32, f64::INFINITY, 3) {
+    let built = match order_k_delaunay_mosaic_3d(coords, k as i32, f64::INFINITY, 3) {
         Ok(c) => c,
         Err(e) => {
             return Outcome {
@@ -675,7 +675,7 @@ fn compare(coords: &[f64], k: usize) -> Outcome {
     compare_built(&cloud, k, &built)
 }
 
-fn compare_built(cloud: &Cloud, k: usize, built: &KFoldCover) -> Outcome {
+fn compare_built(cloud: &Cloud, k: usize, built: &OrderKDelaunayMosaic) -> Outcome {
     let p = &cloud.pts;
     let spheres = candidate_spheres(p);
     let cells = cells(p, &spheres, k);
@@ -1314,7 +1314,7 @@ const CORPUS_MAX_ULPS: u64 = 512;
 
 /// `R_k` of every simplex of `built` in the input's units (`None` when the
 /// sphere program is infeasible), as in [`compare_built`].
-fn reference_radii(cloud: &Cloud, k: usize, built: &KFoldCover) -> Vec<Option<Frac>> {
+fn reference_radii(cloud: &Cloud, k: usize, built: &OrderKDelaunayMosaic) -> Vec<Option<Frac>> {
     let p = &cloud.pts;
     let spheres = candidate_spheres(p);
     let mask: Vec<u128> = built
@@ -1352,12 +1352,12 @@ fn scaled_into_the_subnormal_range_values_are_the_nearest_doubles() {
     let (mut checked, mut subnormal) = (0usize, 0usize);
     for (name, pts, k) in cases {
         let cloud = integer_cloud(&pts);
-        let unit = kfold_cover_complex_3d(&pts, k as i32, f64::INFINITY, 3).unwrap();
+        let unit = order_k_delaunay_mosaic_3d(&pts, k as i32, f64::INFINITY, 3).unwrap();
         let radii = reference_radii(&cloud, k, &unit);
         for t in [508u32, 512, 515, 518, 521, 524, 527, 530, 534, 538] {
             let c = (0..t).fold(1.0f64, |x, _| x * 0.5);
             let scaled: Vec<f64> = pts.iter().map(|x| x * c).collect();
-            let b = kfold_cover_complex_3d(&scaled, k as i32, f64::INFINITY, 3).unwrap();
+            let b = order_k_delaunay_mosaic_3d(&scaled, k as i32, f64::INFINITY, 3).unwrap();
             assert_eq!(
                 (&b.mosaic_vertices, &b.vertices, &b.offsets),
                 (&unit.mosaic_vertices, &unit.vertices, &unit.offsets),
@@ -1444,7 +1444,7 @@ fn print_k1_tables() {
 /// lies in the cube's cell; but 1257 and 1347 share their centroid, which is
 /// inside both. The reference must reject it at k = 1 and, labelling corner i
 /// with its complementary 7-subset, at k = 7.
-fn malformed_cube(k: usize) -> KFoldCover {
+fn malformed_cube(k: usize) -> OrderKDelaunayMosaic {
     let tets: [[i32; 4]; 6] = [
         [1, 2, 5, 7],
         [0, 1, 3, 5],
@@ -1463,7 +1463,7 @@ fn malformed_cube(k: usize) -> KFoldCover {
         }
     }
     simplices.sort_by(|a, b| a.len().cmp(&b.len()).then(a.cmp(b)));
-    let mut out = KFoldCover::default();
+    let mut out = OrderKDelaunayMosaic::default();
     for i in 0..8i32 {
         if k == 1 {
             out.mosaic_vertices.push(i);
@@ -1478,7 +1478,7 @@ fn malformed_cube(k: usize) -> KFoldCover {
         out.values.push(if s.len() == 1 { 0.0 } else { 0.75 });
     }
     out.diagnostics.num_mosaic_vertices = 8;
-    out.diagnostics.squared_radius_bound = f64::INFINITY;
+    out.diagnostics.squared_radius_reference = f64::INFINITY;
     out
 }
 
@@ -1554,7 +1554,7 @@ fn rounded_centring_is_not_the_mosaic() {
     for (name, coords) in cases {
         let cloud = integer_cloud(&coords);
         for k in [3usize, 4] {
-            let built = kfold_cover_complex_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
+            let built = order_k_delaunay_mosaic_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
             let o = compare_built(&cloud, k, &built);
             assert!(
                 o.structural_ok() && o.max_ulps() <= CORPUS_MAX_ULPS,
@@ -1619,7 +1619,7 @@ fn check_binary64_radii(coords: &[f64], k: usize) {
             spheres.push((inside, on, s.value().times_pow2(2 * e)));
         }
     }
-    let built = kfold_cover_complex_3d(coords, k as i32, f64::INFINITY, 3).unwrap();
+    let built = order_k_delaunay_mosaic_3d(coords, k as i32, f64::INFINITY, 3).unwrap();
     for s in 0..built.len() {
         let mut intersection = (1u128 << p.len()) - 1;
         let mut union = 0;
@@ -1692,11 +1692,11 @@ fn random_nonconvex_small_clusters_match_exact_mosaics() {
                     "{}",
                     describe(&format!("nonconvex {seed}"), k, &o)
                 );
-                let c = kfold_cover_complex_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
+                let c = order_k_delaunay_mosaic_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
                 let clipped = c
                     .values
                     .iter()
-                    .filter(|&&v| v.is_finite() && v > c.diagnostics.squared_radius_bound)
+                    .filter(|&&v| v.is_finite() && v > c.diagnostics.squared_radius_reference)
                     .count();
                 if clipped > 0 {
                     affected_builds += 1;
@@ -1717,7 +1717,9 @@ fn random_nonconvex_small_clusters_match_exact_mosaics() {
 /// every subset is projected in exact arithmetic and tested against all
 /// original input points. Unchanged values use the existing oracle tests.
 fn audit_restored_fixture_radii(only_regression: bool) {
-    use topolab_tda::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap};
+    use topolab_tda::kfold::{
+        order_k_delaunay_mosaic_3d_brute_force, order_k_delaunay_mosaic_3d_with_cap,
+    };
     let mut checked = 0;
     let texts = if let Ok(path) = std::env::var("KFOLD_EXTRA_EVIDENCE") {
         vec![std::fs::read_to_string(path).unwrap()]
@@ -1753,9 +1755,9 @@ fn audit_restored_fixture_radii(only_regression: bool) {
                 let cutoff = f64::from_bits(u64::from_str_radix(f[3], 16).unwrap());
                 let cap = f[4].parse().unwrap();
                 let c = if f[5] == "1" {
-                    kfold_cover_complex_3d_brute_force(coords, k as i32, cutoff, cap)
+                    order_k_delaunay_mosaic_3d_brute_force(coords, k as i32, cutoff, cap)
                 } else {
-                    kfold_cover_complex_3d_with_cap(
+                    order_k_delaunay_mosaic_3d_with_cap(
                         coords,
                         k as i32,
                         cutoff,
@@ -1764,12 +1766,12 @@ fn audit_restored_fixture_radii(only_regression: bool) {
                     )
                 };
                 let Ok(c) = c else { continue };
-                let bound = c.diagnostics.squared_radius_bound;
+                let bound = c.diagnostics.squared_radius_reference;
                 if !c.values.iter().any(|&v| v.is_finite() && v > bound) {
                     continue;
                 }
                 // Rebuild without a dimension cap/cutoff to recover all top supports.
-                let full = kfold_cover_complex_3d_with_cap(
+                let full = order_k_delaunay_mosaic_3d_with_cap(
                     coords,
                     k as i32,
                     f64::INFINITY,
@@ -1777,7 +1779,7 @@ fn audit_restored_fixture_radii(only_regression: bool) {
                     f[6].parse().unwrap(),
                 )
                 .unwrap();
-                let labels = |c: &KFoldCover, s: usize| {
+                let labels = |c: &OrderKDelaunayMosaic, s: usize| {
                     let mut intersection: Option<HashSet<i32>> = None;
                     let mut union = HashSet::new();
                     for &v in &c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] {

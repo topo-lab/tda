@@ -6,8 +6,7 @@ import {
   pointCloud,
   chromaticAlphaComplex,
   coupledAlphaComplex,
-  nestedAlphaComplex,
-  colorSubcomplex,
+  chromaticSubcomplexIndices,
   materialize,
   flatten,
   persistence
@@ -54,12 +53,12 @@ for (const c of cases)
     assert.deepEqual(full, chromaticAlphaComplex(p, { colors }));
     // Leave the first layer and every other difference empty.
     const layers = colors.map((c) => 2 * c + 1);
-    const nested = nestedAlphaComplex(p, { colors: layers, layerCount: Math.max(...layers) + 2 });
+    const nested = chromaticAlphaComplex(p, { colors: layers, layers: Math.max(...layers) + 2 });
     assert.deepEqual(nested.complex, full);
     nested.rows.forEach((row, j) => {
       assert.deepEqual(
         row,
-        colorSubcomplex(
+        chromaticSubcomplexIndices(
           full,
           layers,
           layers.filter((x) => x <= j)
@@ -71,7 +70,7 @@ for (const c of cases)
     for (const [selection, r, R, image, betti] of c.probes) {
       const key = selection.join(',');
       if (!subsets.has(key)) {
-        const row = [...colorSubcomplex(full, colors, selection)].map((i) => simplices[i]);
+        const row = [...chromaticSubcomplexIndices(full, colors, selection)].map((i) => simplices[i]);
         const ids = colors.map((_, i) => i).filter((i) => selection.includes(colors[i]));
         const sub = chromaticAlphaComplex(pointCloud(ids.map((i) => c.points[i])), {
           colors: ids.map((i) => colors[i])
@@ -93,21 +92,21 @@ for (const c of cases)
     }
   });
 
-test('coupled alpha with survivors and all points uses both copies of S and carries the same inclusion ranks', () => {
+test('coupled alpha with X and all points uses both copies of X and carries the same inclusion ranks', () => {
   for (const c of cases.filter((c) => c.kind === 'generic' && Math.max(...c.colors) === 1)) {
     const { points, colors } = c,
       p = pointCloud(points);
-    const survivors = points.filter((_, i) => colors[i] === 0);
-    const labels = [...survivors.map(() => 0), ...points.map(() => 1)];
-    for (const encoding of ['survivors-and-complement', 'survivors-and-all-points']) {
-      const allPoints = encoding === 'survivors-and-all-points';
+    const subsetX = points.filter((_, i) => colors[i] === 0);
+    const labels = [...subsetX.map(() => 0), ...points.map(() => 1)];
+    for (const encoding of ['subset-x-and-complement', 'subset-x-and-all-points']) {
+      const allPoints = encoding === 'subset-x-and-all-points';
       const full = coupledAlphaComplex(p, { colors, encoding });
-      const manual = chromaticAlphaComplex(allPoints ? pointCloud([...survivors, ...points]) : p, {
+      const manual = chromaticAlphaComplex(allPoints ? pointCloud([...subsetX, ...points]) : p, {
         colors: allPoints ? labels : colors
       });
       assert.deepEqual(full, manual);
       const simplices = materialize(full);
-      const row = [...colorSubcomplex(full, allPoints ? labels : colors, [0])].map((i) => simplices[i]);
+      const row = [...chromaticSubcomplexIndices(full, allPoints ? labels : colors, [0])].map((i) => simplices[i]);
       for (const [sel, r, R, image, betti] of c.probes.filter(([sel]) => sel.join() === '0')) {
         assert.deepEqual(
           ranks(
@@ -141,9 +140,23 @@ test('chromatic refuses malformed clouds and unrepresentable squared radii', () 
   );
 });
 
-test('nested alpha validates first-layer labels before constructing the mosaic', () => {
+test('layers must be a positive integer and labels must fit the requested rows', () => {
+  const points = pointCloud([[0, 0], [1, 0]]);
+  const colors = [0, 1];
+  assert.throws(() => chromaticAlphaComplex(points, { colors, layers: '3' }),
+    { name: 'TypeError', message: 'layers must be a number, got string 3' });
+  assert.throws(() => chromaticAlphaComplex(points, { colors, layers: 0 }), RangeError);
+  assert.throws(() => chromaticAlphaComplex(points, { colors, layers: 1 }),
+    { name: 'RangeError', message: 'layer index outside layer count' });
+  const { complex, rows } = chromaticAlphaComplex(points, { colors, layers: 3 });
+  assert.deepEqual(complex, chromaticAlphaComplex(points, { colors }));
+  assert.deepEqual(rows[0], chromaticSubcomplexIndices(complex, colors, [0]));
+  assert.deepEqual(rows[1], rows[2]);
+});
+
+test('chromatic alpha validates first-layer labels before constructing the mosaic', () => {
   assert.throws(
-    () => nestedAlphaComplex(pointCloud([[-1e308, 0], [1e308, 0]]), { colors: [0, 1], layerCount: 1 }),
+    () => chromaticAlphaComplex(pointCloud([[-1e308, 0], [1e308, 0]]), { colors: [0, 1], layers: 1 }),
     /layer index outside layer count/
   );
 });
@@ -234,7 +247,7 @@ test('chromatic and coupled alpha check range before either cutoff', () => {
   }
 });
 
-test('empty and full survivor sets', () => {
+test('empty and full choices of X', () => {
   for (const colors of [
     [0, 0],
     [1, 1]
@@ -245,7 +258,7 @@ test('empty and full survivor sets', () => {
       ],
       s = a.filter((_, i) => colors[i] === 0);
     assert.deepEqual(
-      coupledAlphaComplex(pointCloud(a), { colors, encoding: 'survivors-and-all-points' }),
+      coupledAlphaComplex(pointCloud(a), { colors, encoding: 'subset-x-and-all-points' }),
       chromaticAlphaComplex(pointCloud([...s, ...a]), { colors: [...s.map(() => 0), 1, 1] })
     );
   }
@@ -270,7 +283,7 @@ test('the guide builds the three nested rows at the documented squared radii', a
 test('nested rows use the same labels that were validated and passed to the builder', () => {
   let reads = 0;
   const colors = { length: 2, 0: 0, get 1() { return ++reads === 1 ? 1 : 2; } };
-  const { rows } = nestedAlphaComplex(pointCloud([[0, 0], [1, 0]]), { colors, layerCount: 2 });
+  const { rows } = chromaticAlphaComplex(pointCloud([[0, 0], [1, 0]]), { colors, layers: 2 });
   assert.deepEqual(rows.map(row => row.length), [1, 3]);
 });
 
@@ -278,7 +291,7 @@ test('coupled alpha rejects the former option values', () => {
   for (const encoding of ['pair', 'partition']) {
     assert.throws(
       () => coupledAlphaComplex(pointCloud([[0, 0]]), { colors: [0], encoding }),
-      { message: `encoding must be "survivors-and-complement" or "survivors-and-all-points", got "${encoding}"` }
+      { message: `encoding must be "subset-x-and-complement" or "subset-x-and-all-points", got "${encoding}"` }
     );
   }
 });

@@ -81,11 +81,11 @@ const CALLS = {
   'ripsPersistence (cocycles)': (o) => tda.ripsPersistence(RANDOM3, { representatives: { kind: 'cocycles' }, ...o }),
   alphaPersistence: (o) => tda.alphaPersistence(RANDOM3, { complex: true, ...o }),
   cechPersistence: (o) => tda.cechPersistence(RANDOM2, { maxRadius: 0.5, ...o }),
-  kFoldCoverPersistence: (o) => tda.kFoldCoverPersistence(RANDOM3, { k: 2, maxSquaredRadius: 1, ...o }),
-  ellipsoidRipsPersistence: (o) => tda.ellipsoidRipsPersistence(RANDOM3, { neighbors: 4, axes: 2, maxEdgeLength: 2, ...o }),
-  ellipsoidCechPersistence: (o) => tda.ellipsoidCechPersistence(RANDOM3, { neighbors: 4, axes: 2, maxRadius: 1, ...o }),
+  orderKDelaunayMosaicPersistence: (o) => tda.orderKDelaunayMosaicPersistence(RANDOM3, { k: 2, maxSquaredRadius: 1, ...o }),
+  ripsTypeEllipsoidPersistence: (o) => tda.ripsTypeEllipsoidPersistence(RANDOM3, { neighbors: 4, axes: 2, maxFiltration: 2, ...o }),
+  ellipsoidalCechPersistence: (o) => tda.ellipsoidalCechPersistence(RANDOM3, { neighbors: 4, axes: 2, maxRadius: 1, ...o }),
   wingPersistence: (o) => tda.wingPersistence(SQUARE2, { q: 0.3, theta: Math.PI / 4, normals: 3, maxSimplexDim: 2, ...o }),
-  boxFiltrationPersistence: (o) => tda.boxFiltrationPersistence(RANDOM2, { stepSize: 0.05, growth: 0.5, boxes: true, complex: true, ...o }),
+  boxFiltrationPersistence: (o) => tda.boxFiltrationPersistence(RANDOM2, { stepSize: 0.05, weight: 0.5, boxes: true, complex: true, ...o }),
   cubicalPersistence: (o) =>
     tda.cubicalPersistence({ values: IMAGE, shape: [8, 8] }, o),
   'cubicalPersistence (V)': (o) =>

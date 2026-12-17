@@ -1,5 +1,5 @@
 {
-  "schema": "topolab.cpd.v1",
+  "schema": "topolab.cpd.v2",
   "title": "Connected persistence diagram of a filtration whose H_1 is the non-interval N1 of CL(4)",
   "synthetic": false,
   "provenance": "Computed, not drawn: a 349-simplex 2-complex built so that its H_1 is N1 (the representative in cl4_courses.json; loops for basis vectors, discs for relations), H_1 over GF(5) by @topolab/tda/ladder. The filtration is constructed, not measured from data.",
@@ -20,7 +20,7 @@
     "note": "A point (b, d) records the interval [b, d−1]: the class is present at every ladder index from b through d−1 and absent at d. Deaths therefore run to n+1 = 5 for a class present at the last index."
   },
   "lifetime": "death − birth, in ladder indices: the number of indices at which the class is present.",
-  "multiplicity": "Computed over GF(5). A point's multiplicity is δ̃ of its one-row interval, which by Proposition 4.6 is the multiplicity in that row's persistence diagram; a coupling's is δ of its two-row interval and may be negative, which by Proposition 6.2 witnesses a summand that is not an interval.",
+  "multiplicity": "Computed over GF(5). A point's multiplicity is δ̃ of its one-row interval, which by Proposition 4.6 is the multiplicity in that row's persistence diagram; a line segment's is δ of its two-row interval and may be negative, which by Proposition 6.2 witnesses a summand that is not an interval.",
   "upper": [
     {
       "id": "u1",
@@ -46,7 +46,7 @@
       "note": null
     }
   ],
-  "couplings": [
+  "lineSegments": [
     {
       "id": "k1",
       "upper": {

@@ -1,6 +1,6 @@
 /**
  * Edge cases for the raw builder bindings: weighted alpha, Delaunay–Čech
- * (and cechPipeline in dimensions 1 to 3), the k-fold cover, both ellipsoid
+ * (and cechPipeline in dimensions 1 to 3), the order-k Delaunay mosaic, both ellipsoid
  * complexes, the wing complex, the box filtration, the two drawing-geometry
  * exports and the getPersistentPairs test hook. Below the TypeScript checks:
  * negative and out-of-range integers, NaN and infinite numbers, empty and
@@ -92,41 +92,41 @@ test('delaunayCechComplexFlat and cechPipeline in dimensions 1 to 3', () => {
   for (const d of INTS) attempt('delaunayCechComplexFlat', cloud(6, 3, 9), d, 1, 2);
 });
 
-test('kFoldCoverComplexFlat and kFoldCoverPipeline', () => {
+test('orderKDelaunayMosaicFlat and orderKDelaunayMosaicPipeline', () => {
   const inputs = [cloud(9, 3, 11), cloud(12, 3, 12), F(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1), F(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
     F(0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0), F(), F(0, 0), F(0, 0, 0), F(0, NaN, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1), [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]];
   for (const pts of inputs) {
     for (const [k, r2, dim] of [[1, 0, 3], [2, 0, 3], [3, 0, 2], [2, 0.5, 3], [2, -1, 3], [2, Infinity, 3], [2, NaN, 3], [0, 0, 3], [-1, 0, 3],
       [2, 0, -1], [2, 0, 0], [2, 0, 40], [100, 0, 3], [2147483647, 0, 3]]) {
-      attempt('kFoldCoverComplexFlat', pts, k, r2, dim);
-      attempt('kFoldCoverPipeline', pts, k, r2, dim, 2, true);
+      attempt('orderKDelaunayMosaicFlat', pts, k, r2, dim);
+      attempt('orderKDelaunayMosaicPipeline', pts, k, r2, dim, 2, true);
     }
-    for (const coeff of FIELDS) attempt('kFoldCoverPipeline', pts, 2, 0, 3, coeff, false);
+    for (const coeff of FIELDS) attempt('orderKDelaunayMosaicPipeline', pts, 2, 0, 3, coeff, false);
   }
-  for (const flag of FLAGS) attempt('kFoldCoverPipeline', cloud(9, 3, 11), 2, 0, 3, 2, flag);
+  for (const flag of FLAGS) attempt('orderKDelaunayMosaicPipeline', cloud(9, 3, 11), 2, 0, 3, 2, flag);
 });
 
-test('ellipsoidRips, ellipsoidCech (flat and pipeline) and computeEllipsoidGeometry', () => {
+test('ripsTypeEllipsoid, ellipsoidalCech (flat and pipeline) and computeEllipsoidGeometry', () => {
   const inputs = [[cloud(10, 2, 21), 2], [cloud(12, 3, 22), 3], [F(0, 0, 1, 0, 2, 0, 3, 0), 2], [F(0, 0, 0, 0, 1, 1), 2], [F(), 2],
     [F(0, 0, 1), 2], [cloud(6, 4, 23), 4], [cloud(6, 2, 24), 1], [cloud(6, 2, 24), -1], [F(0, NaN, 1, 1, 2, 0), 2], [[0, 0, 1, 0, 0, 1, 1, 1], 2]];
   for (const [pts, d] of inputs) {
     for (const [k, ratio] of [[3, 2], [4, 1], [5, 0], [5, -1], [3, 1e8], [0, 2], [1, 2], [-1, 2], [100, 2], [3, NaN], [3, Infinity], [3, 0.5]]) {
       attempt('computeEllipsoidGeometry', pts, d, k, ratio);
       for (const [dim, cut] of [[2, 0], [1, 0.8], [3, -1], [-1, 0], [0, 0], [2, NaN], [2, Infinity], [40, 0]]) {
-        attempt('ellipsoidRipsComplexFlat', pts, d, k, ratio, dim, cut);
-        attempt('ellipsoidCechComplexFlat', pts, d, k, ratio, dim, cut);
-        attempt('ellipsoidRipsPipeline', pts, d, k, ratio, dim, cut, 2, true);
-        attempt('ellipsoidCechPipeline', pts, d, k, ratio, dim, cut, 2, true);
+        attempt('ripsTypeEllipsoidComplexFlat', pts, d, k, ratio, dim, cut);
+        attempt('ellipsoidalCechComplexFlat', pts, d, k, ratio, dim, cut);
+        attempt('ripsTypeEllipsoidPipeline', pts, d, k, ratio, dim, cut, 2, true);
+        attempt('ellipsoidalCechPipeline', pts, d, k, ratio, dim, cut, 2, true);
       }
     }
     for (const coeff of FIELDS) {
-      attempt('ellipsoidRipsPipeline', pts, d, 3, 2, 2, 0, coeff, false);
-      attempt('ellipsoidCechPipeline', pts, d, 3, 2, 2, 0, coeff, false);
+      attempt('ripsTypeEllipsoidPipeline', pts, d, 3, 2, 2, 0, coeff, false);
+      attempt('ellipsoidalCechPipeline', pts, d, 3, 2, 2, 0, coeff, false);
     }
   }
   for (const flag of FLAGS) {
-    attempt('ellipsoidRipsPipeline', cloud(10, 2, 21), 2, 3, 2, 2, 0, 2, flag);
-    attempt('ellipsoidCechPipeline', cloud(10, 2, 21), 2, 3, 2, 2, 0, 2, flag);
+    attempt('ripsTypeEllipsoidPipeline', cloud(10, 2, 21), 2, 3, 2, 2, 0, 2, flag);
+    attempt('ellipsoidalCechPipeline', cloud(10, 2, 21), 2, 3, 2, 2, 0, 2, flag);
   }
   for (const n of INTS) attempt('computeEllipsoidGeometry', cloud(8, 3, 25), n, 3, 2);
 });

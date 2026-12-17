@@ -191,12 +191,10 @@ def persistence_image(
     """The persistence image of one dimension's pairs [1].
 
     Each finite pair with ``death > birth`` adds ``persistence **
-    weight_power`` times the Gaussian ``exp(-((x - birth)² + (y -
-    persistence)²) / (2 sigma²))``, evaluated at the pixel centres by the
-    Rust core (each pixel's terms added in the order of the pairs). The
-    Gaussian is not normalised: [1] and GUDHI's ``PersistenceImage`` divide
-    it by ``2π sigma²``, so their values are these times ``1 / (2π
-    sigma²)``. The result's ``values`` can be fed to
+    weight_power`` times the normalized Gaussian integral over the pixel.
+    Bounds are the outer edges. With sigma 1 the unit pixel centred at
+    (0, 1) receives 0.1466314963084118 from [0, 1). Diagonal pairs
+    contribute zero. The result's ``values`` can be fed to
     ``cubical_persistence``.
 
     Parameters

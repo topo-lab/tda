@@ -6,7 +6,7 @@
  * inputs from inputs.mjs (158 cases:
  * alphaComplex/alphaPersistence on rank-3, rank-2 and rank-1 input,
  * delaunayCechComplex/cechPersistence in dimension 1 to 3,
- * kFoldCoverComplex/kFoldCoverPersistence). For every case it holds the
+ * orderKDelaunayMosaic/orderKDelaunayMosaicPersistence). For every case it holds the
  * sha256 of the complex (every simplex, its position, every value bit) and of
  * the diagram over Z/2, or the error text.
  *
@@ -35,7 +35,7 @@ import { run } from './fixtures/triangulation/record.mjs';
 import { apiMessage } from './api_messages.mjs';
 
 /** The API's names of the two calls of each family, as `run` makes them. */
-const NAMES = { alpha: ['alphaComplex', 'alphaPersistence'], dcech: ['delaunayCechComplex', 'cechPersistence'], kfold: ['kFoldCoverComplex', 'kFoldCoverPersistence'] };
+const NAMES = { alpha: ['alphaComplex', 'alphaPersistence'], dcech: ['delaunayCechComplex', 'cechPersistence'], kfold: ['orderKDelaunayMosaic', 'orderKDelaunayMosaicPersistence'] };
 
 /** A recorded refusal as the API reports it. */
 const asApi = (part, fn) => {

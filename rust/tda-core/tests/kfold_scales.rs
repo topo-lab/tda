@@ -1,4 +1,4 @@
-//! The k-fold cover is scale-invariant: the order-k mosaic of `c X` is the
+//! The order-k Delaunay mosaic is scale-invariant: the order-k mosaic of `c X` is the
 //! mosaic of `X`, with every squared radius times `c^2`. The builder works in
 //! double, so this holds only if nothing it computes overflows or underflows;
 //! these tests pin it across the double range.
@@ -13,7 +13,7 @@
 //!   product is that close to the largest double).
 //! * Decimal scales (the inputs round): the same mosaic and simplices.
 
-use topolab_tda::kfold::{kfold_cover_complex_3d, KFoldCover};
+use topolab_tda::kfold::{order_k_delaunay_mosaic_3d, OrderKDelaunayMosaic};
 
 struct Xorshift(u64);
 impl Xorshift {
@@ -32,8 +32,9 @@ fn uniform(n: usize, seed: u64) -> Vec<f64> {
         .collect()
 }
 
-fn build(points: &[f64], k: i32) -> KFoldCover {
-    kfold_cover_complex_3d(points, k, f64::INFINITY, 3).unwrap_or_else(|e| panic!("refused: {e:?}"))
+fn build(points: &[f64], k: i32) -> OrderKDelaunayMosaic {
+    order_k_delaunay_mosaic_3d(points, k, f64::INFINITY, 3)
+        .unwrap_or_else(|e| panic!("refused: {e:?}"))
 }
 
 /// `x 2^n` rounded once to nearest, ties to even (integer arithmetic).
@@ -104,7 +105,7 @@ fn scaled_value_ok(u: f64, v: f64, n: i32) -> bool {
     ((scaled(v, -n) - u) / u).abs() <= 2.3e-13
 }
 
-fn same_complex(a: &KFoldCover, b: &KFoldCover) -> bool {
+fn same_complex(a: &OrderKDelaunayMosaic, b: &OrderKDelaunayMosaic) -> bool {
     a.mosaic_vertices == b.mosaic_vertices && a.vertices == b.vertices && a.offsets == b.offsets
 }
 
@@ -133,20 +134,20 @@ fn power_of_two_scales_give_the_same_mosaic_and_scaled_values() {
             // Overflow counts are in input units, so unlike the mosaic they
             // change with scale.
             let infinite = s.values.iter().filter(|v| !v.is_finite()).count();
-            assert_eq!(d.clamped_cells == 0, infinite == 0);
-            assert!(d.clamped_cells <= d.num_mosaic_cells);
-            assert!(d.clamped_cells <= infinite);
+            assert_eq!(d.cells_with_nonfinite_squared_radius == 0, infinite == 0);
+            assert!(d.cells_with_nonfinite_squared_radius <= d.num_mosaic_cells);
+            assert!(d.cells_with_nonfinite_squared_radius <= infinite);
             if infinite == s.len() {
-                assert_eq!(d.clamped_cells, d.num_mosaic_cells);
+                assert_eq!(d.cells_with_nonfinite_squared_radius, d.num_mosaic_cells);
             }
-            d.clamped_cells = 0;
-            du.clamped_cells = 0;
-            d.squared_radius_bound = 0.0;
-            du.squared_radius_bound = 0.0;
+            d.cells_with_nonfinite_squared_radius = 0;
+            du.cells_with_nonfinite_squared_radius = 0;
+            d.squared_radius_reference = 0.0;
+            du.squared_radius_reference = 0.0;
             assert_eq!(d, du, "seed {seed}, k {k}, 2^{j}: diagnostics");
             assert_eq!(
-                s.diagnostics.squared_radius_bound.to_bits(),
-                scaled(unit.diagnostics.squared_radius_bound, 2 * j).to_bits()
+                s.diagnostics.squared_radius_reference.to_bits(),
+                scaled(unit.diagnostics.squared_radius_reference, 2 * j).to_bits()
             );
         }
     }

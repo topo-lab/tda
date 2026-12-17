@@ -639,3 +639,11 @@ mod metric_contracts {
         );
     }
 }
+
+#[test]
+fn the_cost_limit_names_the_public_rust_functions() {
+    let d = [0.0, 1.0].repeat(4097);
+    let err = wasserstein(&d, &d, 1.0, 2.0).unwrap_err().to_string();
+    assert!(err.starts_with("distances::wasserstein exceeds the cost-entry limit. Use fewer points or distances::bottleneck."));
+    assert!(err.contains("16777216"));
+}

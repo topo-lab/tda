@@ -1,5 +1,5 @@
 /**
- * k-fold cover (multicover) complex tests.
+ * order-k Delaunay mosaic tests.
  *
  * The order-k Delaunay mosaic filtered by the squared radius function is the
  * EXACT nerve of the k-fold cover of Euclidean balls (Edelsbrunner-Osang,
@@ -13,7 +13,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { load, alphaComplex, kFoldCoverComplex, kFoldCoverPersistence, persistence, materialize } from '@topolab/tda';
+import { load, alphaComplex, orderKDelaunayMosaic, orderKDelaunayMosaicPersistence, persistence, materialize } from '@topolab/tda';
 
 await load();
 
@@ -39,11 +39,11 @@ function cloud(n, seed) {
 
 const key = (v) => v.slice().sort((a, b) => a - b).join(',');
 
-test('kFoldCoverComplex - k=1 reproduces the alpha complex', () => {
+test('orderKDelaunayMosaic - k=1 reproduces the alpha complex', () => {
   const points = cloud(40, 12345);
   // unweighted: no weights option
   const alpha = { simplices: materialize(alphaComplex(pc(points))) };
-  const kfold = kFoldCoverComplex(pc(points), { k: 1 });
+  const kfold = orderKDelaunayMosaic(pc(points), { k: 1 });
   assert.strictEqual(kfold.scale, 'squaredRadius');
   const kf = { simplices: materialize(kfold), mosaicVertices: kfold.mosaicVertices, diagnostics: kfold.diagnostics };
 
@@ -68,14 +68,14 @@ test('kFoldCoverComplex - k=1 reproduces the alpha complex', () => {
   }
   assert.ok(compared > alpha.simplices.length * 0.9,
     'expected almost every simplex to be comparable');
-  assert.strictEqual(kf.diagnostics.intervalAnomalies, 0);
+  assert.strictEqual(kf.diagnostics.incompleteRhomboidIntervals, 0);
   assert.strictEqual(kf.diagnostics.octahedra, 0);
 });
 
-test('kFoldCoverComplex - mosaic vertices are k-subsets and the complex is closed', () => {
+test('orderKDelaunayMosaic - mosaic vertices are k-subsets and the complex is closed', () => {
   const points = cloud(40, 999);
   for (const k of [2, 3]) {
-    const result = kFoldCoverComplex(pc(points), { k });
+    const result = orderKDelaunayMosaic(pc(points), { k });
     const r = { ...result, simplices: materialize(result), dimension: topDimension(result) };
     assert.ok(r.mosaicVertices.length > 0);
     const seen = new Set();
@@ -100,17 +100,17 @@ test('kFoldCoverComplex - mosaic vertices are k-subsets and the complex is close
         assert.ok(f <= s.filtration, 'filtration is not monotone');
       }
     }
-    assert.strictEqual(r.diagnostics.intervalAnomalies, 0);
+    assert.strictEqual(r.diagnostics.incompleteRhomboidIntervals, 0);
     // Non-simplicial cells are the whole reason this needs a split step.
     assert.ok(r.diagnostics.octahedra > 0, 'expected octahedral cells for k >= 2');
     assert.strictEqual(r.dimension, 3);
   }
 });
 
-test('kFoldCoverComplex - thresholds shrink the complex', () => {
+test('orderKDelaunayMosaic - thresholds shrink the complex', () => {
   const points = cloud(40, 777);
-  const full = kFoldCoverComplex(pc(points), { k: 2 });
-  const capped = kFoldCoverComplex(pc(points), { k: 2, maxSquaredRadius: 0.25, maxSimplexDim: 2 });
+  const full = orderKDelaunayMosaic(pc(points), { k: 2 });
+  const capped = orderKDelaunayMosaic(pc(points), { k: 2, maxSquaredRadius: 0.25, maxSimplexDim: 2 });
   assert.ok(capped.filtrations.length < full.filtrations.length);
   for (const s of materialize(capped)) {
     assert.ok(s.filtration <= 0.25);
@@ -119,9 +119,9 @@ test('kFoldCoverComplex - thresholds shrink the complex', () => {
   assert.strictEqual(topDimension(capped), 2);
 });
 
-test('kFoldCoverComplex - feeds persistence(), and kFoldCoverPersistence is the same in one call', () => {
+test('orderKDelaunayMosaic - feeds persistence(), and orderKDelaunayMosaicPersistence is the same in one call', () => {
   const points = cloud(40, 4242);
-  const r = kFoldCoverComplex(pc(points), { k: 2 });
+  const r = orderKDelaunayMosaic(pc(points), { k: 2 });
   const diagram = persistence(r, { coeff: 3 });
   assert.ok(diagram.pairs.every((p) => p instanceof Float64Array));
   assert.strictEqual(diagram.scale, 'squaredRadius');
@@ -140,50 +140,50 @@ test('kFoldCoverComplex - feeds persistence(), and kFoldCoverPersistence is the 
   }
   // The fused call: the same complex (mosaic labels and diagnostics
   // included) and the same pairs, in the same order, bit for bit.
-  const fused = kFoldCoverPersistence(pc(points), { k: 2, coeff: 3, complex: true });
+  const fused = orderKDelaunayMosaicPersistence(pc(points), { k: 2, coeff: 3, complex: true });
   assert.deepStrictEqual(fused.complex, r);
   assert.deepStrictEqual(fused.pairs, diagram.pairs);
-  assert.strictEqual('complex' in kFoldCoverPersistence(pc(points), { k: 2, coeff: 3 }), false);
+  assert.strictEqual('complex' in orderKDelaunayMosaicPersistence(pc(points), { k: 2, coeff: 3 }), false);
 });
 
-test('kFoldCoverComplex - maxSquaredRadius: omitted means unbounded, 0 throws', () => {
+test('orderKDelaunayMosaic - maxSquaredRadius: omitted means unbounded, 0 throws', () => {
   const points = cloud(40, 20260901);
-  // A non-positive cutoff is rejected, exactly as ellipsoidRipsComplex
+  // A non-positive cutoff is rejected, exactly as ripsTypeEllipsoidComplex
   // rejects a non-positive maxEdgeLength. It must NOT be silently reinterpreted
   // as "unbounded" by the binding's sentinel: `0` in the builder keeps only
   // cells with filtration <= 0, so accepting it here would return the full
   // complex instead of the requested cutoff.
   for (const bad of [0, -1, -0.5, NaN]) {
-    assert.throws(() => kFoldCoverComplex(pc(points), { k: 2, maxSquaredRadius: bad }),
+    assert.throws(() => orderKDelaunayMosaic(pc(points), { k: 2, maxSquaredRadius: bad }),
       { name: 'RangeError', message: `maxSquaredRadius must be positive, got ${bad}` }, `cutoff ${bad} must be rejected`);
   }
   // Omitted and Infinity both mean unbounded, and agree with a cutoff set
   // above every finite radius in the complex.
-  const omitted = kFoldCoverComplex(pc(points), { k: 2 });
-  const infinite = kFoldCoverComplex(pc(points), { k: 2, maxSquaredRadius: Infinity });
+  const omitted = orderKDelaunayMosaic(pc(points), { k: 2 });
+  const infinite = orderKDelaunayMosaic(pc(points), { k: 2, maxSquaredRadius: Infinity });
   assert.strictEqual(infinite.filtrations.length, omitted.filtrations.length);
   const finiteMax = Array.from(omitted.filtrations)
     .filter(Number.isFinite)
     .reduce((m, f) => (f > m ? f : m), -Infinity);
-  const bounded = kFoldCoverComplex(pc(points), { k: 2, maxSquaredRadius: finiteMax });
+  const bounded = orderKDelaunayMosaic(pc(points), { k: 2, maxSquaredRadius: finiteMax });
   // Every radius on this cloud is finite, so its maximum retains all cells.
   const infCount = Array.from(omitted.filtrations).filter((f) => !Number.isFinite(f)).length;
   assert.strictEqual(infCount, 0);
   assert.strictEqual(bounded.filtrations.length, omitted.filtrations.length - infCount);
   // A tiny positive cutoff is a real cutoff, not "everything".
-  const tiny = kFoldCoverComplex(pc(points), { k: 2, maxSquaredRadius: 1e-9 });
+  const tiny = orderKDelaunayMosaic(pc(points), { k: 2, maxSquaredRadius: 1e-9 });
   assert.ok(tiny.filtrations.length < omitted.filtrations.length / 2,
     'a 1e-9 squared-radius cutoff must not return the whole complex');
 });
 
-test('kFoldCoverComplex - output is reproducible bit for bit', () => {
+test('orderKDelaunayMosaic - output is reproducible bit for bit', () => {
   // Two calls must agree exactly, values included. The weighted Delaunay of
   // each level breaks ties with a fixed priority (the Morton rank) for this
   // reason; Geogram's default order, which it once used, was drawn from
   // std::random_device.
   const points = cloud(60, 4711);
-  const a = kFoldCoverComplex(pc(points), { k: 2 });
-  const b = kFoldCoverComplex(pc(points), { k: 2 });
+  const a = orderKDelaunayMosaic(pc(points), { k: 2 });
+  const b = orderKDelaunayMosaic(pc(points), { k: 2 });
   assert.deepStrictEqual(b.mosaicVertices, a.mosaicVertices);
   assert.strictEqual(b.filtrations.length, a.filtrations.length);
   // every simplex, its vertex order and every value (SameValue: -0 and NaN too)
@@ -193,41 +193,41 @@ test('kFoldCoverComplex - output is reproducible bit for bit', () => {
   assert.deepStrictEqual(b.diagnostics, a.diagnostics);
 });
 
-test('kFoldCoverComplex - finite radii above the historical bound are retained', () => {
+test('orderKDelaunayMosaic - finite radii above the historical bound are retained', () => {
   // At k = 1 every mosaic cell is a simplex (octahedra appear only for
   // k >= 2), so the diagnostic must equal the number of non-finite simplices.
   const points = cloud(50, 987654);
-  const r = kFoldCoverComplex(pc(points), { k: 1 });
+  const r = orderKDelaunayMosaic(pc(points), { k: 1 });
   const infinite = Array.from(r.filtrations).filter((f) => !Number.isFinite(f));
   assert.strictEqual(infinite.length, 0);
-  assert.ok(Array.from(r.filtrations).some(f => f > r.diagnostics.squaredRadiusBound));
-  assert.strictEqual(r.diagnostics.clampedCells, infinite.length);
-  assert.ok(r.diagnostics.squaredRadiusBound > 0);
-  assert.strictEqual(r.diagnostics.intervalAnomalies, 0);
+  assert.ok(Array.from(r.filtrations).some(f => f > r.diagnostics.squaredRadiusReference));
+  assert.strictEqual(r.diagnostics.cellsWithNonfiniteSquaredRadius, infinite.length);
+  assert.ok(r.diagnostics.squaredRadiusReference > 0);
+  assert.strictEqual(r.diagnostics.incompleteRhomboidIntervals, 0);
 });
 
-test('kFoldCoverComplex - rejects bad input', () => {
+test('orderKDelaunayMosaic - rejects bad input', () => {
   const points = cloud(20, 31337);
-  // Weighted / wrong stride: the k-fold cover takes unweighted xyz only.
-  assert.throws(() => kFoldCoverComplex(pc(points.concat([1])), { k: 2 }),
+  // Weighted / wrong stride: the order-k Delaunay mosaic takes unweighted xyz only.
+  assert.throws(() => orderKDelaunayMosaic(pc(points.concat([1])), { k: 2 }),
     { name: 'RangeError', message: 'points.coords must hold a positive whole number of points of 3 coordinates, got length 61' });
-  assert.throws(() => kFoldCoverComplex({ coords: Float64Array.from(points.slice(0, 40)), d: 2 }, { k: 2 }),
+  assert.throws(() => orderKDelaunayMosaic({ coords: Float64Array.from(points.slice(0, 40)), d: 2 }, { k: 2 }),
     { name: 'RangeError', message: 'points.d must be 3, got 2' });
-  assert.throws(() => kFoldCoverComplex(pc(points), { k: 0 }),
+  assert.throws(() => orderKDelaunayMosaic(pc(points), { k: 0 }),
     { name: 'RangeError', message: 'k must be an integer from 1 to 2147483647, got 0' });
-  assert.throws(() => kFoldCoverComplex(pc(points), { k: 2.5 }),
+  assert.throws(() => orderKDelaunayMosaic(pc(points), { k: 2.5 }),
     { name: 'RangeError', message: 'k must be an integer from 1 to 2147483647, got 2.5' });
-  assert.throws(() => kFoldCoverComplex(pc(points), {}),
+  assert.throws(() => orderKDelaunayMosaic(pc(points), {}),
     { name: 'TypeError', message: 'k must be a number, got undefined' });
-  assert.throws(() => kFoldCoverComplex(pc(points.slice(0, 12)), { k: 3 }),
+  assert.throws(() => orderKDelaunayMosaic(pc(points.slice(0, 12)), { k: 3 }),
     { name: 'RangeError', message: 'points must hold at least k + 3 points (k = 3), got 4' });
   // A repeated point. The mosaic construction needs distinct sites: a
   // duplicate has an empty order-1 power cell, so the triangulation hides one
-  // copy and the level sweep would label the mosaic with the survivor.
+  // copy and the level sweep would label the mosaic with the remaining copy.
   const dup = points.slice();
   for (let d = 0; d < 3; d++) dup[3 * 19 + d] = dup[3 * 3 + d];
-  assert.throws(() => kFoldCoverComplex(pc(dup), { k: 2 }),
-    { name: 'RangeError', message: /^kFoldCoverComplex: input must not contain coincident points; points 3 and 19 are identical/ });
+  assert.throws(() => orderKDelaunayMosaic(pc(dup), { k: 2 }),
+    { name: 'RangeError', message: /^orderKDelaunayMosaic: input must not contain coincident points; points 3 and 19 are identical/ });
   // An exact integer grid: fine at k = 1, degenerate from k = 2 on (two
   // order-2 sites coincide), which is why lattice input must be jittered.
   const grid = [];
@@ -236,27 +236,27 @@ test('kFoldCoverComplex - rejects bad input', () => {
       for (let l = 0; l < 4; l++) grid.push(i, j, l);
     }
   }
-  assert.strictEqual(kFoldCoverComplex(pc(grid), { k: 1 }).mosaicVertices.length, 64);
+  assert.strictEqual(orderKDelaunayMosaic(pc(grid), { k: 1 }).mosaicVertices.length, 64);
   // The engine refuses it with its own message. Only the message and
   // `instanceof Error` are asserted here.
-  assert.throws(() => kFoldCoverComplex(pc(grid), { k: 2 }),
-    (e) => e instanceof RangeError && /^kFoldCoverComplex: degenerate input: .* exactly cospherical points/.test(e.message));
+  assert.throws(() => orderKDelaunayMosaic(pc(grid), { k: 2 }),
+    (e) => e instanceof RangeError && /^orderKDelaunayMosaic: degenerate input: .* exactly cospherical points/.test(e.message));
   // Coplanar input: the order-k mosaic construction is 3D only; the
   // engine's message names the rank.
   const flat = [];
   for (let i = 0; i < 5; i++) {
     for (let j = 0; j < 5; j++) flat.push(i, j, 0);
   }
-  assert.throws(() => kFoldCoverComplex(pc(flat), { k: 2 }),
-    { name: 'RangeError', message: /^kFoldCoverComplex: input must have full 3D affine rank \(got rank 2\)/ });
+  assert.throws(() => orderKDelaunayMosaic(pc(flat), { k: 2 }),
+    { name: 'RangeError', message: /^orderKDelaunayMosaic: input must have full 3D affine rank \(got rank 2\)/ });
 });
 
-test('kFoldCoverComplex - three or more copies of a point: the refusal names the two smallest indices', () => {
+test('orderKDelaunayMosaic - three or more copies of a point: the refusal names the two smallest indices', () => {
   // The lexicographically first repeated position, and its two smallest indices.
   for (const [n, src, copies, want] of [[60, 5, 3, 'points 5 and 60'], [100, 7, 4, 'points 7 and 100'], [200, 17, 5, 'points 17 and 200']]) {
     const p = cloud(n, 2026 + n);
     for (let c = 0; c < copies; c++) p.push(...p.slice(3 * src, 3 * src + 3));
-    assert.throws(() => kFoldCoverComplex(pc(p), { k: 1 }),
-      { name: 'RangeError', message: new RegExp(`^kFoldCoverComplex: input must not contain coincident points; ${want} are identical`) });
+    assert.throws(() => orderKDelaunayMosaic(pc(p), { k: 1 }),
+      { name: 'RangeError', message: new RegExp(`^orderKDelaunayMosaic: input must not contain coincident points; ${want} are identical`) });
   }
 });

@@ -6,6 +6,73 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] — npm package `@topolab/tda` (unreleased)
+
+## [0.4.0] — Python package and Rust crate `topolab-tda` (unreleased)
+
+### Breaking changes and migration
+
+Replace the names below. There are no compatibility aliases. A dash means
+the language did not expose that name.
+
+| API | TypeScript | Rust | Python |
+| --- | --- | --- | --- |
+| Order-k Delaunay mosaic | `kFoldCoverComplex` → `orderKDelaunayMosaic` | `kfold_cover` → `order_k_delaunay_mosaic` in `kfold` | `k_fold_cover_complex` → `order_k_delaunay_mosaic` |
+| Mosaic persistence | `kFoldCoverPersistence` → `orderKDelaunayMosaicPersistence` | `kfold_cover_persistence` → `order_k_delaunay_mosaic_persistence` | `k_fold_cover_persistence` → `order_k_delaunay_mosaic_persistence` |
+| Mosaic result | `KFoldCoverComplex` → `OrderKDelaunayMosaic` | `KFoldCover` → `OrderKDelaunayMosaic` | `KFoldCoverComplex` → `OrderKDelaunayMosaic` |
+| Options and diagnostics | `KFoldCoverComplexOptions` → `OrderKDelaunayMosaicOptions`, `KFoldCoverPersistenceOptions` → `OrderKDelaunayMosaicPersistenceOptions`, `KFoldCoverDiagnostics` → `OrderKDelaunayMosaicDiagnostics` | `Diagnostics` unchanged | `KFoldCoverDiagnostics` → `OrderKDelaunayMosaicDiagnostics` |
+| Lower-level builders | Wasm `kFoldCoverComplexFlat` → `orderKDelaunayMosaicFlat`, `kFoldCoverPipeline` → `orderKDelaunayMosaicPipeline` | `kfold_cover_complex_3d` → `order_k_delaunay_mosaic_3d`, also with `_with_cap`, `_with_ties` and `_brute_force` | — |
+| Nested layers | `nestedAlphaComplex(p, { colors, layerCount: n })` → `chromaticAlphaComplex(p, { colors, layers: n })` | `nested_alpha_complex` → `chromatic_alpha_layers` in `chromatic_alpha`, `layer_count` → `layers` | `nested_alpha_complex(p, colors=c, layer_count=n)` → `chromatic_alpha_complex(p, colors=c, layers=n)` |
+| Layer types | `NestedAlphaComplexOptions` → `ChromaticAlphaLayersOptions`, result `ChromaticAlphaLayers` | `NestedAlpha` → `ChromaticAlphaLayers` | `NestedAlpha` → `ChromaticAlphaLayers` |
+| Vine terminology | `knots` → `breakpoints` | `knots` → `breakpoints` | `knots` → `breakpoints` |
+| Rhomboid diagnostic | `intervalAnomalies` → `incompleteRhomboidIntervals`, Wasm `numIntervalAnomalies` → `numIncompleteRhomboidIntervals` | `interval_anomalies` → `incomplete_rhomboid_intervals` | `interval_anomalies` → `incomplete_rhomboid_intervals` |
+| Bricks | — | `find_universal_brick` → `find_brick_over_every_field`, `is_universal_brick` → `is_brick_over_every_field` | — |
+| Witness cutoff and scale | `maxSquaredRelaxation` → `maxAlphaSquare`, `squaredRelaxation` → `alphaSquare` | `max_alpha_square` unchanged | `max_squared_relaxation` → `max_alpha_square`, `squared_relaxation` → `alpha_square` |
+| Thinning model | `ripsThinningLadder` → `ripsThinningModel`, `RipsThinningOptions` → `RipsThinningModelOptions` | `rips_thinning_ladder` → `rips_thinning_model` | `rips_thinning_ladder` → `rips_thinning_model` |
+| Coupled alpha encoding | `survivors-and-complement` → `subset-x-and-complement`, `survivors-and-all-points` → `subset-x-and-all-points` | `coupled_alpha_survivors_and_all_points` → `coupled_alpha_subset_x_and_all_points` | `survivors-and-complement` → `subset-x-and-complement`, `survivors-and-all-points` → `subset-x-and-all-points` |
+| Box option, result and scale | `growth` → `weight`, `growthRadius` → `stepLength` | `alpha` and `step_size` unchanged | `growth` → `weight`, `growth_radius` → `step_length` |
+| Connected persistence diagram | `couplings` → `lineSegments`, `CpdCouplingV1` → `CpdLineSegmentV2` | `couplings` → `line_segments`, `Coupling` → `LineSegment` | `couplings` → `line_segments` |
+| Record format | `topolab.cpd.v1` → `topolab.cpd.v2`, `CpdRecordV1` → `CpdRecordV2`, `CpdPointV1` → `CpdPointV2` | — | `topolab.cpd.v1` → `topolab.cpd.v2` |
+| Barcode on a slice | `fiberedBarcode` → `barcode`, `FiberedBarcode` → `Barcode` | `Presentation::slice` unchanged, `Arrangement::barcode` unchanged, `Arrangement::barcodes` unchanged | `fibered_barcode` → `barcode`, `FiberedBarcode` → `Barcode` |
+| Persistence image | Pixel-centre samples → Gaussian mass integrated over each pixel, weighted by persistence to `weightPower` | Same, with `weight_power` | Same, with `weight_power` |
+| Rips-type ellipsoid cutoff (inclusive, still 2r) | `maxEdgeLength` → `maxFiltration` | `max_filtration` unchanged | `max_edge_length` → `max_filtration` |
+| Simplex cap in capacity errors | `parameters.maxDim` → `parameters.maxSimplexDim` for simplex limits | — | — |
+| Mosaic diagnostic before filtering | `clampedCells` → `cellsWithNonfiniteSquaredRadius` | `clamped_cells` → `cells_with_nonfinite_squared_radius` | `clamped_cells` → `cells_with_nonfinite_squared_radius` |
+| Mosaic radius reference | `squaredRadiusBound` → `squaredRadiusReference` | `squared_radius_bound` → `squared_radius_reference` | `squared_radius_bound` → `squared_radius_reference` |
+| Flag builders, function-Rips builders, ladder field and truncation (simplex limits only) | — | `max_dim` → `max_simplex_dim` | — |
+| Capacity error caller | `longPairs` → public caller, `ripsRepresentatives` and `ripsRepresentativesFromDistanceMatrix` → `ripsPersistence` | — | — |
+| Wasserstein cost-entry limit | `diagramWasserstein` and `diagramBottleneck` | `distances::wasserstein` and `distances::bottleneck` | `diagram_wasserstein` and `diagram_bottleneck` |
+| Farthest-point count only | `landmarks` → `numLandmarks` | `num_landmarks` unchanged | `landmarks` → `num_landmarks` |
+| Ellipsoidal Čech simplex values and cutoff | — | `ellipsoid::cech::simplices` returns `CechSimplices.values` in r and takes `fit.max_filtration` in r, previously 2r. Halve old values and cutoffs. | — |
+| Rips-type ellipsoid scale including optional complex | `edgeLength` → `twiceRadius` | — | `edge_length` → `twice_radius` |
+| Optional projection | `flatTolerance` → `relativeProjectionTolerance`, `flattened` → `projectionInfo`, `Flattened` → `ProjectionInfo`, `FlattenableComplex` → `ComplexWithOptionalProjection` | `flat_tolerance` → `relative_projection_tolerance`, `flattened` → `projection_info`, `Flattened` → `ProjectionInfo` | `flat_tolerance` → `relative_projection_tolerance`, `flattened` → `projection_info`, `Flattened` → `ProjectionInfo`, `FlattenableComplex` → `ComplexWithOptionalProjection` |
+| Ellipsoidal Čech | `ellipsoidCechComplex` → `ellipsoidalCechComplex`, `ellipsoidCechPersistence` → `ellipsoidalCechPersistence`, `EllipsoidCechComplexOptions` → `EllipsoidalCechComplexOptions`, `EllipsoidCechPersistenceOptions` → `EllipsoidalCechPersistenceOptions` | `ellipsoid::cech::complex` unchanged, `ellipsoid::cech::persistence` unchanged | `ellipsoid_cech_complex` → `ellipsoidal_cech_complex`, `ellipsoid_cech_persistence` → `ellipsoidal_cech_persistence` |
+| Rips-type ellipsoid | `ellipsoidRipsComplex` → `ripsTypeEllipsoidComplex`, `ellipsoidRipsPersistence` → `ripsTypeEllipsoidPersistence`, `EllipsoidRipsComplexOptions` → `RipsTypeEllipsoidComplexOptions`, `EllipsoidRipsPersistenceOptions` → `RipsTypeEllipsoidPersistenceOptions` | `ellipsoid::rips_complex` unchanged, `ellipsoid::rips_persistence` unchanged | `ellipsoid_rips_complex` → `rips_type_ellipsoid_complex`, `ellipsoid_rips_persistence` → `rips_type_ellipsoid_persistence` |
+| Circumball error bounds | — | `ec` → `center_error_bound`, `er` → `squared_radius_error_bound`, `erad` → `radius_error_bound` | — |
+| Minimum persistence filter | — | `min_persistence::is_long` → `min_persistence::keeps_pair`, `min_persistence::long_pairs` → `min_persistence::filter_pairs`, `min_persistence::long_representatives` → `min_persistence::filter_representatives` | — |
+| Pairwise minimal intersection radius | — | `ellipsoid::pair_birth` → `ellipsoid::pair_minimal_intersection_radius`, `PairBirth` → `PairMinimalIntersectionRadius` | — |
+| Induced chromatic subcomplex | `colorSubcomplex` → `chromaticSubcomplexIndices` | `color_subcomplex` → `chromatic_subcomplex_indices` | `color_subcomplex` → `chromatic_subcomplex_indices` |
+| Wasm mosaic counts | `numClampedCells` → `numCellsWithNonfiniteSquaredRadius` | `num_clamped_cells` → `num_cells_with_nonfinite_squared_radius` | — |
+| Wasm projection | `flattenedRank` → `projectionInfoRank`, `flattenedMaxDistance` → `projectionInfoMaxDistance` | — | — |
+| Wasm Čech entry points | `ellipsoidCechComplexFlat` → `ellipsoidalCechComplexFlat`, `ellipsoidCechPipeline` → `ellipsoidalCechPipeline` | `ellipsoid_cech_complex_flat` → `ellipsoidal_cech_complex_flat`, `ellipsoid_cech_pipeline` → `ellipsoidal_cech_pipeline` | — |
+| Wasm Rips-type entry points | `ellipsoidRipsComplexFlat` → `ripsTypeEllipsoidComplexFlat`, `ellipsoidRipsPipeline` → `ripsTypeEllipsoidPipeline` | `ellipsoid_rips_complex_flat` → `rips_type_ellipsoid_complex_flat`, `ellipsoid_rips_pipeline` → `rips_type_ellipsoid_pipeline` | — |
+| Binding pair filter | — | `api::long_pairs` → `api::filter_pairs` | Private `_native.long_pairs` → `_native.filter_pairs` |
+
+- For nested layers, label each point by its first layer. Row j of the
+  shared chromatic alpha complex uses colours 0 through j. Omit `layers` in
+  TypeScript or Python to get the complex alone.
+- Vine breakpoints still use the parallel time, birth and death arrays
+  indexed by offsets. No separate array needs to be copied.
+- A box value at step j remains j times `stepSize` (Python `step_size`).
+  The weight is α and the step length is π.
+- A line segment joins two diagram points and carries a signed multiplicity.
+  Use the column for your language when reading a version 2 record.
+
+### Documentation
+
+Clarified squared-radius scales, full-complex defaults, colour and layer
+validation, the two Rust alpha reduction paths and the ellipsoid axes in §2.1.
+
 ## [0.5.0] — npm package `@topolab/tda`
 
 ### Breaking changes
@@ -218,14 +285,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   its direction is built by the crate's `Line::from_angle` or `Line::new`,
   so the npm package, the Python package and the crate return the same
   bits.
-
-## [0.3.1]
-
-### Fixed
-
-- The changelog. 0.3.0 shipped the vineyard additions (any prime field, representative
-  cycles at chosen times) under an `[Unreleased]` heading; they are listed under 0.3.0 below. The
-  code is the same as in 0.3.0.
 
 ## [0.3.0] — first public release
 

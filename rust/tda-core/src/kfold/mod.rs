@@ -1,4 +1,4 @@
-//! The k-fold cover (multicover) filtration in 3D, the fixed-k slice: the
+//! The order-k Delaunay mosaic filtration in 3D, the fixed-k slice: the
 //! order-k Delaunay mosaic filtered by the squared radius function.
 //!
 //! For a finite X in R^3, r >= 0 and k >= 1, `Cover_k(X, r)` is the region
@@ -118,12 +118,12 @@ pub struct Diagnostics {
     pub num_top_rhomboids: usize,
     /// Mosaic cells (vertices included) whose squared radius is `+inf`
     /// from overflow or a dependent support, over all radii.
-    pub clamped_cells: usize,
+    pub cells_with_nonfinite_squared_radius: usize,
     /// `A_I` side tests redone in exact arithmetic.
     pub exact_sign_fallbacks: usize,
     /// Rhomboids left without a radius by the interval sweep, plus cells not
     /// emitted for a missing vertex (0 in general position).
-    pub interval_anomalies: usize,
+    pub incomplete_rhomboid_intervals: usize,
     /// Level sites the lifted triangulation reported redundant (non-zero
     /// only with `used_exact_fallback`).
     pub hidden_level_vertices: usize,
@@ -131,15 +131,14 @@ pub struct Diagnostics {
     pub used_exact_fallback: bool,
     /// Simplices emitted more than once (0).
     pub duplicate_simplices: usize,
-    /// Historical clipping threshold, `4 (bounding-box diagonal)^2`
-    /// (or `+inf` for a zero diagonal); informational only.
-    pub squared_radius_bound: f64,
+    /// Four times the squared bounding-box diagonal, or +∞ for a zero diagonal. Returned radii may exceed this reference.
+    pub squared_radius_reference: f64,
 }
 
-/// The k-fold cover complex: the mosaic vertices and the closed simplicial
+/// The order-k Delaunay mosaic: the mosaic vertices and the closed simplicial
 /// complex over them, faces included.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct KFoldCover {
+pub struct OrderKDelaunayMosaic {
     /// Mosaic vertex `i` is the sorted k-subset
     /// `mosaic_vertices[k i..k (i + 1)]` of input point indices, in
     /// increasing lexicographic order.
@@ -156,7 +155,7 @@ pub struct KFoldCover {
     pub diagnostics: Diagnostics,
 }
 
-impl KFoldCover {
+impl OrderKDelaunayMosaic {
     /// Number of mosaic vertices.
     pub fn num_mosaic_vertices(&self) -> usize {
         self.diagnostics.num_mosaic_vertices
@@ -180,7 +179,7 @@ impl KFoldCover {
     /// # Errors
     ///
     /// The refusals of [`Complex::from_flat_with`] (none on a cover
-    /// [`kfold_cover`] returns but [`Error::TooLarge`] when memory runs
+    /// [`order_k_delaunay_mosaic`] returns but [`Error::TooLarge`] when memory runs
     /// out).
     pub fn complex(&self) -> Result<Complex, Error> {
         Complex::from_flat_with(
@@ -196,24 +195,24 @@ fn invalid(message: String) -> Error {
     Error::InvalidInput(message)
 }
 
-/// The k-fold cover complex of `points` (`[x, y, z]` per point,
+/// The order-k Delaunay mosaic of `points` (`[x, y, z]` per point,
 /// unweighted) with the checks and the conventions of the module's entry
-/// points (`kFoldCoverComplexFlat`, `kFoldCoverPipeline`), in this order:
+/// points (`orderKDelaunayMosaicFlat`, `orderKDelaunayMosaicPipeline`), in this order:
 /// the length is a multiple of 3; `max_simplex_dim >= 0`; then
-/// [`kfold_cover_complex_3d`]'s. A non-positive (or NaN)
+/// [`order_k_delaunay_mosaic_3d`]'s. A non-positive (or NaN)
 /// `max_squared_radius` keeps every simplex.
 ///
 /// The messages are the engine's own text (no "invalid input: " prefix is
 /// meant: the C ABI passes them on as they are).
-pub fn kfold_cover(
+pub fn order_k_delaunay_mosaic(
     points: &[f64],
     k: i32,
     max_squared_radius: f64,
     max_simplex_dim: i32,
-) -> Result<KFoldCover, Error> {
+) -> Result<OrderKDelaunayMosaic, Error> {
     if points.len() % 3 != 0 {
         return Err(invalid(format!(
-            "points length must be a multiple of 3 (x,y,z per point). The k-fold cover complex takes \
+            "points length must be a multiple of 3 (x,y,z per point). The order-k Delaunay mosaic takes \
              UNWEIGHTED points; weighted multicover slices are not implemented. Got {}",
             points.len()
         )));
@@ -228,12 +227,12 @@ pub fn kfold_cover(
     } else {
         f64::INFINITY
     };
-    kfold_cover_complex_3d(points, k, threshold, max_simplex_dim)
+    order_k_delaunay_mosaic_3d(points, k, threshold, max_simplex_dim)
 }
 
-/// The persistence of the k-fold cover complex in one call, as the npm
-/// package's `kFoldCoverPersistence(points, { k, maxSquaredRadius,
-/// maxSimplexDim, coeff })`: [`kfold_cover`], [`KFoldCover::complex`], then
+/// The persistence of the order-k Delaunay mosaic in one call, as the npm
+/// package's `orderKDelaunayMosaicPersistence(points, { k, maxSquaredRadius,
+/// maxSimplexDim, coeff })`: [`order_k_delaunay_mosaic`], [`OrderKDelaunayMosaic::complex`], then
 /// [`Complex::persistence`] over Z/`coeff_field`. Homology up to
 /// `max_simplex_dim`. An empty complex has an empty diagram (the field is
 /// still checked).
@@ -242,25 +241,25 @@ pub fn kfold_cover(
 /// `max_squared_radius` (npm's default `Infinity`: a non-positive value or
 /// NaN keeps every simplex here); `maxSimplexDim` is `max_simplex_dim`
 /// (default 3); `coeff` is `coeff_field` (default 2); `minPersistence`
-/// (default 0) is [`crate::min_persistence::is_long`] applied to the pairs;
+/// (default 0) is [`crate::min_persistence::keeps_pair`] applied to the pairs;
 /// `complex: true` is these steps called apart.
 ///
 /// # Errors
 ///
-/// Those of [`kfold_cover`] (no prefix), then of [`KFoldCover::complex`] and
+/// Those of [`order_k_delaunay_mosaic`] (no prefix), then of [`OrderKDelaunayMosaic::complex`] and
 /// [`Complex::persistence`].
-pub fn kfold_cover_persistence(
+pub fn order_k_delaunay_mosaic_persistence(
     points: &[f64],
     k: i32,
     max_squared_radius: f64,
     max_simplex_dim: i32,
     coeff_field: i32,
 ) -> Result<Vec<Pair>, Error> {
-    let cover = kfold_cover(points, k, max_squared_radius, max_simplex_dim)?;
+    let cover = order_k_delaunay_mosaic(points, k, max_squared_radius, max_simplex_dim)?;
     reduce_cover(cover, coeff_field)
 }
 
-fn reduce_cover(cover: KFoldCover, coeff_field: i32) -> Result<Vec<Pair>, Error> {
+fn reduce_cover(cover: OrderKDelaunayMosaic, coeff_field: i32) -> Result<Vec<Pair>, Error> {
     let mut complex = cover.complex()?;
     drop(cover);
     Ok(complex.persistence(coeff_field)?.to_pairs())
@@ -279,13 +278,13 @@ fn reduce_cover(cover: KFoldCover, coeff_field: i32) -> Result<Vec<Pair>, Error>
 /// with fewer than 4 vertices, a level without cells, a triangulation
 /// refusal, and the refusals of the exact fallback (exactly cospherical
 /// input, or more than [`EXACT_FALLBACK_MAX_POINTS`] points).
-pub fn kfold_cover_complex_3d(
+pub fn order_k_delaunay_mosaic_3d(
     coords: &[f64],
     k: i32,
     max_squared_radius: f64,
     max_simplex_dim: i32,
-) -> Result<KFoldCover, Error> {
-    kfold_cover_complex_3d_with_cap(
+) -> Result<OrderKDelaunayMosaic, Error> {
+    order_k_delaunay_mosaic_3d_with_cap(
         coords,
         k,
         max_squared_radius,
@@ -294,16 +293,16 @@ pub fn kfold_cover_complex_3d(
     )
 }
 
-/// [`kfold_cover_complex_3d`] with another cap on the exact fallback (the
+/// [`order_k_delaunay_mosaic_3d`] with another cap on the exact fallback (the
 /// native differential lowers it to reach the refusal).
 #[doc(hidden)]
-pub fn kfold_cover_complex_3d_with_cap(
+pub fn order_k_delaunay_mosaic_3d_with_cap(
     coords: &[f64],
     k: i32,
     max_squared_radius: f64,
     max_simplex_dim: i32,
     exact_fallback_max_points: usize,
-) -> Result<KFoldCover, Error> {
+) -> Result<OrderKDelaunayMosaic, Error> {
     build_with(
         coords,
         k,
@@ -339,16 +338,16 @@ impl Ties {
     };
 }
 
-/// [`kfold_cover_complex_3d`] with another reading of zero side signs (for
+/// [`order_k_delaunay_mosaic_3d`] with another reading of zero side signs (for
 /// the tests that pin the rule).
 #[doc(hidden)]
-pub fn kfold_cover_complex_3d_with_ties(
+pub fn order_k_delaunay_mosaic_3d_with_ties(
     coords: &[f64],
     k: i32,
     max_squared_radius: f64,
     max_simplex_dim: i32,
     ties: Ties,
-) -> Result<KFoldCover, Error> {
+) -> Result<OrderKDelaunayMosaic, Error> {
     build_with(
         coords,
         k,
@@ -366,7 +365,7 @@ fn build_with(
     max_simplex_dim: i32,
     exact_fallback_max_points: usize,
     ties: Ties,
-) -> Result<KFoldCover, Error> {
+) -> Result<OrderKDelaunayMosaic, Error> {
     let (pts, n, scale_exp) = prepare_points(coords)?;
     validate_k(k, n)?;
     let k = k as usize;
@@ -398,7 +397,7 @@ fn resolve_sweep(
     let exact = |why: String, diag: &mut Diagnostics| -> Result<Vec<sweep::TopRhomboid>, Error> {
         if n > exact_fallback_max_points {
             return Err(invalid(format!(
-                "kfold_cover_complex_3d: the level sweep cannot certify the mosaic: {why}. The cloud \
+                "order_k_delaunay_mosaic_3d: the level sweep cannot certify the mosaic: {why}. The cloud \
                  is cospherical to within double precision (or exactly), so the lifted sites cannot \
                  resolve the order-k cells, and the exact fallback enumeration is limited to \
                  {exact_fallback_max_points} points (got {n}); perturb the points or use a smaller subset"
@@ -406,7 +405,7 @@ fn resolve_sweep(
         }
         let Some(tops) = sweep::top_rhomboids_brute_force(pts, n, k, true) else {
             return Err(invalid(format!(
-                "kfold_cover_complex_3d: degenerate input: {why}. The input contains exactly \
+                "order_k_delaunay_mosaic_3d: degenerate input: {why}. The input contains exactly \
                  cospherical points (an exact zero in-sphere sign), so the order-{k} mosaic is not \
                  unique; perturb the points"
             )));
@@ -433,12 +432,12 @@ fn resolve_sweep(
 /// The same complex from the exhaustive enumeration of quadruples with exact
 /// in-sphere signs (Simulation of Simplicity, the index as priority): an
 /// oracle independent of the level sweep, O(n^5).
-pub fn kfold_cover_complex_3d_brute_force(
+pub fn order_k_delaunay_mosaic_3d_brute_force(
     coords: &[f64],
     k: i32,
     max_squared_radius: f64,
     max_simplex_dim: i32,
-) -> Result<KFoldCover, Error> {
+) -> Result<OrderKDelaunayMosaic, Error> {
     let (pts, n, scale_exp) = prepare_points(coords)?;
     validate_k(k, n)?;
     let k = k as usize;
@@ -507,7 +506,7 @@ pub(crate) fn scalbn(x: f64, n: i32) -> f64 {
 fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
     if coords.is_empty() || coords.len() % 3 != 0 {
         return Err(invalid(
-            "kfold_cover_complex_3d: coords must be a non-empty [x,y,z] per point array".into(),
+            "order_k_delaunay_mosaic_3d: coords must be a non-empty [x,y,z] per point array".into(),
         ));
     }
     let n = coords.len() / 3;
@@ -549,7 +548,7 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
     // the rest rather than answer.
     if let Err(err) = crate::triangulation::exact::check_exact_range(&pts) {
         let m = err.map_message(std::convert::identity, std::convert::identity);
-        return Err(invalid(format!("kfold_cover_complex_3d: {m}")));
+        return Err(invalid(format!("order_k_delaunay_mosaic_3d: {m}")));
     }
 
     // A power of two that brings the largest centred magnitude into [1, 2).
@@ -647,7 +646,7 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
     }
     if rank < 3 {
         return Err(invalid(format!(
-            "kfold_cover_complex_3d: input must have full 3D affine rank (got rank {rank}); the order-k \
+            "order_k_delaunay_mosaic_3d: input must have full 3D affine rank (got rank {rank}); the order-k \
              Delaunay mosaic is implemented for 3D only"
         )));
     }
@@ -666,7 +665,7 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
         if row(w[0]) == row(w[1]) {
             let (lo, hi) = (w[0].min(w[1]), w[0].max(w[1]));
             return Err(invalid(format!(
-                "kfold_cover_complex_3d: input must not contain coincident points; points {lo} and {hi} \
+                "order_k_delaunay_mosaic_3d: input must not contain coincident points; points {lo} and {hi} \
                  are identical. The order-k mosaic construction assumes distinct sites (a repeated site \
                  has an empty order-1 power cell and would silently mislabel the mosaic)"
             )));
@@ -678,12 +677,12 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
 fn validate_k(k: i32, n: usize) -> Result<(), Error> {
     if k < 1 {
         return Err(invalid(format!(
-            "kfold_cover_complex_3d: k must be >= 1, got {k}"
+            "order_k_delaunay_mosaic_3d: k must be >= 1, got {k}"
         )));
     }
     if i64::from(k) > n as i64 - 3 {
         return Err(invalid(format!(
-            "kfold_cover_complex_3d: need at least k+3 points to build the order-k mosaic in 3D (k={k}, n={n})"
+            "order_k_delaunay_mosaic_3d: need at least k+3 points to build the order-k mosaic in 3D (k={k}, n={n})"
         )));
     }
     Ok(())

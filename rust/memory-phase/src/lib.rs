@@ -139,7 +139,7 @@ macro_rules! capacity_repeat {
     }};
 }
 
-/// Reserve with a wide total-size check, retaining Vec's native growth policy.
+/// Reserve with a wide total-size check, retaining Vec's native expansion policy.
 #[macro_export]
 macro_rules! capacity_reserve {
     ($vec:expr, $native:expr, $wide:expr, $method:ident) => {{
@@ -174,7 +174,7 @@ pub fn check_reserve<T>(vec: &Vec<T>, additional: u64, exact: bool) {
     let target = if exact {
         required
     } else {
-        // RawVec's amortized growth: max(required, 2*capacity, MIN_NON_ZERO_CAP).
+        // RawVec's amortized expansion: max(required, 2*capacity, MIN_NON_ZERO_CAP).
         let minimum = if core::mem::size_of::<T>() == 1 {
             8
         } else if core::mem::size_of::<T>() <= 1024 {
@@ -239,7 +239,7 @@ macro_rules! capacity_collect {
 }
 
 /// Check the iterator's lower size hint, which Vec uses for initial capacity.
-/// Unknown later growth remains the allocator's responsibility.
+/// Unknown later expansion remains the allocator's responsibility.
 #[cfg(target_arch = "wasm32")]
 #[inline(always)]
 pub fn collect<T>(iterator: impl Iterator<Item = T>) -> Vec<T> {

@@ -1,11 +1,11 @@
-// Inputs of the k-fold cover oracle (record.mjs, test/kfold_port_oracle.test.mjs).
+// Inputs of the order-k mosaic oracle (record.mjs, test/kfold_port_oracle.test.mjs).
 //
 // Two kinds of case:
-//  * { name, kind: 'api', coords, opts, covers }: kFoldCoverComplex and
-//    kFoldCoverPersistence on { coords, d: 3 } with `opts` (persistence also
+//  * { name, kind: 'api', coords, opts, covers }: orderKDelaunayMosaic and
+//    orderKDelaunayMosaicPersistence on { coords, d: 3 } with `opts` (persistence also
 //    with `coeff: 3` when `opts.coeff3` is set; that key is not passed on);
 //  * { name, kind: 'raw', entry, args, covers }: one call of the module's own
-//    entry point (`kFoldCoverComplexFlat` or `kFoldCoverPipeline`) below the
+//    entry point (`orderKDelaunayMosaicFlat` or `orderKDelaunayMosaicPipeline`) below the
 //    TypeScript checks, decoded the way the API decodes engine errors.
 //
 // Seeded and platform-independent: integer arithmetic on BigInt, and
@@ -202,7 +202,7 @@ export function cases() {
 
   // --- the module's entry points below the TypeScript checks ---------------
   const u12 = uniform(12, 1212);
-  const C = 'kFoldCoverComplexFlat', P = 'kFoldCoverPipeline';
+  const C = 'orderKDelaunayMosaicFlat', P = 'orderKDelaunayMosaicPipeline';
   raw('raw: length not a multiple of 3', C, [[...u12, 0.5], 1, 0, 3], 'refusal order');
   raw('raw: empty points', C, [[], 1, 0, 3], 'refusal');
   raw('raw: negative maxSimplexDim', C, [u12, 1, 0, -1], 'refusal');

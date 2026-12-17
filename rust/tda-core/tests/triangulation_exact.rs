@@ -8,7 +8,7 @@
 //! origin, with quarter weights), face-centred cubic subsets, integer
 //! points on concentric spheres, points on a sphere (normalised, so
 //! rounded), jittered lattices, uniform clouds far from the origin and with
-//! negative weights (the k-fold cover's), and their planar counterparts;
+//! negative weights (the order-k mosaic's), and their planar counterparts;
 //! each through the three option sets the builders use. The generators use
 //! integer arithmetic, `+ - * /` and `sqrt` only, so every platform gets
 //! the same bits.

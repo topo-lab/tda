@@ -1,4 +1,4 @@
-//! Additional k-fold cover checks beyond `fixtures/kfold/recorded_builder.tsv`
+//! Additional order-k Delaunay mosaic checks beyond `fixtures/kfold/recorded_builder.tsv`
 //! (`kfold_recorded_builder.rs`). `fixtures/kfold/recorded_extra.tsv` uses the
 //! same format and holds ten clouds as IEEE bits (the equatorial tie cloud of
 //! `kfold_exact_side_test_fires_inside_a_mosaic`, built with `std::cos` and
@@ -26,8 +26,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use topolab_tda::alpha::weighted::weighted_alpha_filtration;
 use topolab_tda::kfold::{
-    kfold_cover_complex_3d, kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap,
-    KFoldCover,
+    order_k_delaunay_mosaic_3d, order_k_delaunay_mosaic_3d_brute_force,
+    order_k_delaunay_mosaic_3d_with_cap, OrderKDelaunayMosaic,
 };
 use topolab_tda::triangulation::exact::{circumcentre_side_sign, dot_diff_sign};
 use topolab_tda::triangulation::{regular_triangulation_3d, Options3};
@@ -48,7 +48,7 @@ impl Fnv {
 }
 
 /// `tda_kfold_probe`'s layout (and `pack` of the recorder).
-fn packed(c: &KFoldCover) -> Vec<f64> {
+fn packed(c: &OrderKDelaunayMosaic) -> Vec<f64> {
     let d = &c.diagnostics;
     let mut out = vec![d.num_mosaic_vertices as f64, d.k as f64];
     out.extend(c.mosaic_vertices.iter().map(|&x| f64::from(x)));
@@ -62,21 +62,21 @@ fn packed(c: &KFoldCover) -> Vec<f64> {
     for x in [
         d.num_octahedra,
         d.num_top_rhomboids,
-        d.clamped_cells,
+        d.cells_with_nonfinite_squared_radius,
         d.exact_sign_fallbacks,
-        d.interval_anomalies,
+        d.incomplete_rhomboid_intervals,
         d.hidden_level_vertices,
     ] {
         out.push(x as f64);
     }
     out.push(if d.used_exact_fallback { 1.0 } else { 0.0 });
     out.push(d.duplicate_simplices as f64);
-    out.push(d.squared_radius_bound);
+    out.push(d.squared_radius_reference);
     out.push(d.num_points as f64);
     out
 }
 
-fn outcome(r: Result<KFoldCover, Error>) -> String {
+fn outcome(r: Result<OrderKDelaunayMosaic, Error>) -> String {
     match r {
         Ok(c) => {
             let mut f = Fnv::new();
@@ -160,7 +160,7 @@ fn cloud(fx: &Fixture, prefix: &str) -> Vec<f64> {
     fx.clouds[&b.cloud].clone()
 }
 
-fn simplices(c: &KFoldCover) -> Vec<(&[i32], f64)> {
+fn simplices(c: &OrderKDelaunayMosaic) -> Vec<(&[i32], f64)> {
     (0..c.len())
         .map(|s| {
             (
@@ -172,7 +172,7 @@ fn simplices(c: &KFoldCover) -> Vec<(&[i32], f64)> {
 }
 
 /// A mosaic vertex's k-subset.
-fn label(c: &KFoldCover, v: i32) -> Vec<i32> {
+fn label(c: &OrderKDelaunayMosaic, v: i32) -> Vec<i32> {
     let k = c.diagnostics.k;
     c.mosaic_vertices[v as usize * k..(v as usize + 1) * k].to_vec()
 }
@@ -180,7 +180,7 @@ fn label(c: &KFoldCover, v: i32) -> Vec<i32> {
 /// Each simplex as its
 /// sorted list of k-subsets, the smallest value when two simplices have one
 /// label set.
-fn labelled(c: &KFoldCover) -> BTreeMap<Vec<Vec<i32>>, f64> {
+fn labelled(c: &OrderKDelaunayMosaic) -> BTreeMap<Vec<Vec<i32>>, f64> {
     let mut out: BTreeMap<Vec<Vec<i32>>, f64> = BTreeMap::new();
     for (s, v) in simplices(c) {
         let mut key: Vec<Vec<i32>> = s.iter().map(|&x| label(c, x)).collect();
@@ -220,7 +220,7 @@ fn compare(
 }
 
 /// At k = 1, each simplex as its sorted point ids.
-fn by_points(c: &KFoldCover) -> BTreeMap<Vec<i32>, f64> {
+fn by_points(c: &OrderKDelaunayMosaic) -> BTreeMap<Vec<i32>, f64> {
     assert_eq!(c.diagnostics.k, 1);
     simplices(c)
         .into_iter()
@@ -258,9 +258,9 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned_on_the_extra_inputs() 
     for b in &fx.builds {
         let coords = &fx.clouds[&b.cloud];
         let got = outcome(if b.brute {
-            kfold_cover_complex_3d_brute_force(coords, b.k, b.cutoff, b.cap)
+            order_k_delaunay_mosaic_3d_brute_force(coords, b.k, b.cutoff, b.cap)
         } else {
-            kfold_cover_complex_3d_with_cap(coords, b.k, b.cutoff, b.cap, b.fallback_cap)
+            order_k_delaunay_mosaic_3d_with_cap(coords, b.k, b.cutoff, b.cap, b.fallback_cap)
         });
         if got != b.want {
             differ.push(format!(
@@ -293,7 +293,7 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned_on_the_extra_inputs() 
 fn at_k_1_the_cover_is_the_alpha_complex_above_the_historical_bound() {
     let fx = fixture();
     let pts = cloud(&fx, "alpha/");
-    let kf = kfold_cover_complex_3d(&pts, 1, f64::INFINITY, 3).unwrap();
+    let kf = order_k_delaunay_mosaic_3d(&pts, 1, f64::INFINITY, 3).unwrap();
     let kf_map = by_points(&kf);
     let alpha_map = alpha(&pts);
     assert_eq!(kf_map.len(), alpha_map.len());
@@ -309,7 +309,7 @@ fn at_k_1_the_cover_is_the_alpha_complex_above_the_historical_bound() {
     let d = &kf.diagnostics;
     assert_eq!(
         (
-            d.interval_anomalies,
+            d.incomplete_rhomboid_intervals,
             d.duplicate_simplices,
             d.hidden_level_vertices
         ),
@@ -321,12 +321,12 @@ fn at_k_1_the_cover_is_the_alpha_complex_above_the_historical_bound() {
         .map(|(key, _)| alpha_map[key])
         .collect();
     assert!(clamped.is_empty(), "finite alpha radii must be retained");
-    assert!(kf.values.iter().any(|&v| v > d.squared_radius_bound));
-    assert_eq!(clamped.len(), d.clamped_cells);
+    assert!(kf.values.iter().any(|&v| v > d.squared_radius_reference));
+    assert_eq!(clamped.len(), d.cells_with_nonfinite_squared_radius);
     assert!(
-        clamped.iter().all(|&va| va > d.squared_radius_bound),
+        clamped.iter().all(|&va| va > d.squared_radius_reference),
         "a clamped cell has an alpha value below the bound {}: {clamped:?}",
-        d.squared_radius_bound
+        d.squared_radius_reference
     );
 }
 
@@ -336,9 +336,9 @@ fn the_tie_cloud_reaches_the_exact_side_test_inside_the_mosaic() {
     let fx = fixture();
     let pts = cloud(&fx, "tie/");
     assert_eq!(pts.len(), 3 * 28);
-    let k1 = kfold_cover_complex_3d(&pts, 1, f64::INFINITY, 3).unwrap();
+    let k1 = order_k_delaunay_mosaic_3d(&pts, 1, f64::INFINITY, 3).unwrap();
     assert!(k1.diagnostics.exact_sign_fallbacks > 0);
-    assert_eq!(k1.diagnostics.interval_anomalies, 0);
+    assert_eq!(k1.diagnostics.incomplete_rhomboid_intervals, 0);
     assert_eq!(k1.diagnostics.hidden_level_vertices, 0);
     // The tie: the circumsphere of the equator and of the equator with the
     // pole is the unit sphere, so both carry R^2 = 1.
@@ -361,10 +361,10 @@ fn the_tie_cloud_reaches_the_exact_side_test_inside_the_mosaic() {
     assert!(worst < 1e-9, "worst relative difference {worst}");
     // Oracle 2: the exhaustive enumeration agrees cell for cell at k = 2, 3.
     for k in [2, 3] {
-        let a = kfold_cover_complex_3d(&pts, k, f64::INFINITY, 3).unwrap();
-        let b = kfold_cover_complex_3d_brute_force(&pts, k, f64::INFINITY, 3).unwrap();
+        let a = order_k_delaunay_mosaic_3d(&pts, k, f64::INFINITY, 3).unwrap();
+        let b = order_k_delaunay_mosaic_3d_brute_force(&pts, k, f64::INFINITY, 3).unwrap();
         assert!(a.diagnostics.exact_sign_fallbacks > 0, "k = {k}");
-        assert_eq!(a.diagnostics.interval_anomalies, 0, "k = {k}");
+        assert_eq!(a.diagnostics.incomplete_rhomboid_intervals, 0, "k = {k}");
         assert_eq!(a.mosaic_vertices, b.mosaic_vertices, "k = {k}");
         let (only_a, only_b, worst) = compare(&labelled(&a), &labelled(&b));
         assert_eq!((only_a, only_b), (0, 0), "k = {k}");
@@ -407,7 +407,7 @@ fn the_delaunay_1_neighbour_graph_misses_most_top_rhomboids_from_k_2() {
     }
     let mut coverage = [0.0f64; 5];
     for k in 1..=4i32 {
-        let c = kfold_cover_complex_3d_brute_force(&pts, k, f64::INFINITY, 3).unwrap();
+        let c = order_k_delaunay_mosaic_3d_brute_force(&pts, k, f64::INFINITY, 3).unwrap();
         let mut tops: BTreeSet<Vec<i32>> = BTreeSet::new();
         for (s, _) in simplices(&c).into_iter().filter(|(s, _)| s.len() == 4) {
             let labels: Vec<Vec<i32>> = s.iter().map(|&x| label(&c, x)).collect();
@@ -522,9 +522,9 @@ fn print_build_lines() {
     for b in &fx.builds {
         let coords = &fx.clouds[&b.cloud];
         let got = outcome(if b.brute {
-            kfold_cover_complex_3d_brute_force(coords, b.k, b.cutoff, b.cap)
+            order_k_delaunay_mosaic_3d_brute_force(coords, b.k, b.cutoff, b.cap)
         } else {
-            kfold_cover_complex_3d_with_cap(coords, b.k, b.cutoff, b.cap, b.fallback_cap)
+            order_k_delaunay_mosaic_3d_with_cap(coords, b.k, b.cutoff, b.cap, b.fallback_cap)
         });
         println!(
             "build\t{}\t{}\t{:016x}\t{}\t{}\t{}\t{}\t{got}",

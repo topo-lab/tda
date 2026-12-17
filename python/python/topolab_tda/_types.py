@@ -17,29 +17,32 @@ import numpy as np
 from numpy.typing import NDArray
 
 #: The quantity a filtration's values measure, carried by every complex and
-#: diagram: ``'edge_length'`` (an edge length, twice a ball radius: Rips,
-#: ellipsoid Rips), ``'radius'`` (Čech, Delaunay–Čech, ellipsoid Čech),
-#: ``'squared_radius'`` (alpha, coupled alpha, k-fold cover; negative at
-#: weighted vertices), ``'squared_relaxation'`` (witness), ``'epsilon'``
-#: (wing), ``'growth_radius'`` (box filtration), ``'value'`` (the caller's
+#: diagram: ``'edge_length'`` (an edge length, twice a ball radius for Rips),
+#: ``'twice_radius'`` (2r for Rips-type ellipsoid), ``'radius'`` (Čech, Delaunay–Čech, ellipsoid Čech),
+#: ``'squared_radius'`` (ordinary and weighted alpha, coupled alpha, chromatic alpha
+#: including nested layers, and the order-k Delaunay mosaic; negative at
+#: weighted vertices), ``'alpha_square'`` (witness), ``'epsilon'``
+#: (wing), ``'step_length'`` (box value j × step_size at step j), ``'value'`` (the caller's
 #: own values: cubical complexes, a complex the caller builds, zigzags).
 Scale = Literal[
     "edge_length",
+    "twice_radius",
     "radius",
     "squared_radius",
-    "squared_relaxation",
+    "alpha_square",
     "epsilon",
-    "growth_radius",
+    "step_length",
     "value",
 ]
 
 SCALES: tuple[str, ...] = (
     "edge_length",
+    "twice_radius",
     "radius",
     "squared_radius",
-    "squared_relaxation",
+    "alpha_square",
     "epsilon",
-    "growth_radius",
+    "step_length",
     "value",
 )
 
@@ -103,7 +106,7 @@ class Complex:
 
 
 @_frozen
-class NestedAlpha:
+class ChromaticAlphaLayers:
     """A shared chromatic filtration and the ordered simplex indices in each layer."""
 
     complex: Complex
@@ -156,8 +159,8 @@ class BuilderPersistence(Diagram):
 
 
 @_frozen
-class Flattened:
-    """What ``flat_tolerance`` did to a cloud: it was projected onto its
+class ProjectionInfo:
+    """What ``relative_projection_tolerance`` did to a cloud: it was projected onto its
     least-squares line (``rank`` 1) or plane (``rank`` 2), and no point
     moved farther than ``max_distance``."""
 
@@ -166,51 +169,52 @@ class Flattened:
 
 
 @_frozen
-class FlattenableComplex(Complex):
+class ComplexWithOptionalProjection(Complex):
     """The complex of ``alpha_complex`` or ``delaunay_cech_complex``;
-    ``flattened`` is set only when ``flat_tolerance`` flattened the input."""
+    ``projection_info`` is set only when ``relative_projection_tolerance`` projects the input."""
 
-    flattened: Optional[Flattened] = None
+    projection_info: Optional[ProjectionInfo] = None
 
 
 @_frozen
 class AlphaPersistence(BuilderPersistence):
-    """The result of ``alpha_persistence``; ``flattened`` is set only when
-    ``flat_tolerance`` flattened the input."""
+    """The result of ``alpha_persistence``; ``projection_info`` is set only when
+    ``relative_projection_tolerance`` projects the input."""
 
-    flattened: Optional[Flattened] = None
+    projection_info: Optional[ProjectionInfo] = None
 
 
 @_frozen
-class KFoldCoverDiagnostics:
-    """Numerical diagnostics of the k-fold cover builder.
-    ``interval_anomalies`` must be 0."""
+class OrderKDelaunayMosaicDiagnostics:
+    """Numerical diagnostics of the order-k Delaunay mosaic builder.
+    ``incomplete_rhomboid_intervals`` counts rhomboids without a radius and cells
+    missing a vertex. It is zero in general position."""
 
     mosaic_cells: int
     octahedra: int
     top_rhomboids: int
-    clamped_cells: int
+    cells_with_nonfinite_squared_radius: int
     exact_sign_fallbacks: int
-    interval_anomalies: int
+    incomplete_rhomboid_intervals: int
     used_exact_fallback: bool
-    squared_radius_bound: float
+    squared_radius_reference: float
 
 
 @_frozen
-class KFoldCoverComplex(Complex):
-    """The k-fold cover complex; vertex ``i`` stands for the sorted k-subset
+class OrderKDelaunayMosaic(Complex):
+    """The order-k Delaunay mosaic; vertex ``i`` stands for the sorted k-subset
     ``mosaic_vertices[i]`` of the input points."""
 
     mosaic_vertices: tuple[tuple[int, ...], ...]
-    diagnostics: KFoldCoverDiagnostics
+    diagnostics: OrderKDelaunayMosaicDiagnostics
 
 
 @_frozen
 class EllipsoidGeometry:
     """The ellipsoid fitted at one point: at value ``f`` of
-    ``ellipsoid_rips_complex`` its semi-axes are ``(f / 2) * semi_axes``
+    ``rips_type_ellipsoid_complex`` its semi-axes are ``(f / 2) * semi_axes``
     along the rows of ``frame``, at value ``r`` of
-    ``ellipsoid_cech_complex`` ``r * semi_axes``."""
+    ``ellipsoidal_cech_complex`` ``r * semi_axes``."""
 
     center: F64
     frame: F64
@@ -224,7 +228,8 @@ WingNormalSource = Literal["supplied", "osculating", "tangent", "isolated"]
 class WingGeometry:
     """One wing of the wing complex. ``outline`` holds the six offsets from
     ``point`` (A, B, C, D, C′, B′) at unit scale: at scale ε vertex ``v`` is
-    ``point + ε * outline[v]``."""
+    ``point + ε * outline[v]``. For ``neighborhood_scale``, use the following convention.
+    For fitted normals use the mean distance to the available k nearest other points plus 10⁻¹⁸. Use +∞ for supplied normals or an isolated point."""
 
     point: F64
     normal: F64
@@ -244,7 +249,7 @@ class BoxExtent:
 
 @_frozen
 class BoxFiltrationDiagnostics:
-    """Numerical diagnostics of the box filtration's growth engine.
+    """Numerical diagnostics of the box filtration's expansion engine.
     ``iteration_cap_hits`` must be 0."""
 
     expansions: int
@@ -260,7 +265,7 @@ class BoxFiltration(Complex):
 
     num_steps: int
     step_size: float
-    growth: float
+    weight: float
     max_birth_step: int
     num_edges: int
     diagnostics: BoxFiltrationDiagnostics
@@ -417,7 +422,7 @@ class VineyardRepresentatives:
 
 @_frozen
 class Vineyard:
-    """The vines of a homotopy: vine ``v`` owns the knots
+    """The vines of a homotopy: vine ``v`` owns the breakpoints
     ``offsets[v]:offsets[v + 1]`` of ``times``, ``births``, ``deaths``,
     ``birth_simplices`` and ``death_simplices`` (``-1`` for an essential
     class), in time order."""
@@ -592,7 +597,7 @@ class SliceLine:
 
 
 @_frozen
-class FiberedBarcode:
+class Barcode:
     """The barcode of a module along one line. ``pairs`` is an ``(n, 2)``
     array of ``(birth, death)`` in the line's parameter ``t``, the point of
     the line at ``t`` being ``point + t * direction``; ``death`` is ``inf``

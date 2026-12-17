@@ -1,20 +1,12 @@
 //! Persistence images ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)),
-//! sampled at pixel centres.
+//! integrated over pixel areas (Adams et al., §4, Definitions 1–2).
 //!
-//! Every finite pair `(b, d)` with `d > b` adds `(d - b)^weight_power` times
-//! the Gaussian `exp(-((x - b)^2 + (y - (d - b))^2) / (2 sigma^2))` at the
-//! centre `(x, y)` of every pixel of a `rows x cols` grid over
-//! `[birth_min, birth_max] x [pers_min, pers_max]`, row-major, row `r` at
-//! persistence `pers_min + (r + 1/2) (pers_max - pers_min) / rows` (row 0
-//! the lowest), column `c` at birth `birth_min + (c + 1/2) (birth_max -
-//! birth_min) / cols`.
-//!
-//! A pixel is a sum, so its value depends on the order of its terms. Pairs
-//! are added in input order, starting from `+0`. Only loop-invariant values
-//! are hoisted (the pixel centres, each pair's squared column distances),
-//! which are the same doubles computed once. Recorded outputs are in
-//! `tests/fixtures/representations_recorded/` and `test/fixtures/landscape/`;
-//! the binding is `persistence_image` in `rust/tda-wasm/src/api.rs`.
+//! A finite interval with positive persistence p adds p^weight_power times
+//! the probability mass of a normal centred at (birth, p), with independent
+//! coordinates of standard deviation sigma. The bounds give the outer edges.
+//! Rows run from low to high persistence and columns from low to high birth.
+//! For example, the unit pixel centred at (0, 1) receives 0.1466314963084118
+//! from [0, 1) with sigma = 1. Terms accumulate in input order.
 //!
 //! [`auto_bounds`] computes the region for `bounds: 'auto'`.
 
@@ -101,6 +93,33 @@ pub fn auto_bounds(pairs: &[f64]) -> Result<Bounds, Error> {
     })
 }
 
+// Integrate a standard normal over a pixel. In a tail subtract survival
+// probabilities on the near side of zero, never two numbers close to one.
+// For narrow bins use the local integral through order width^3 to avoid
+// losing the entire difference to rounding of the CDF at the two edges.
+fn mass(lo: f64, hi: f64) -> f64 {
+    use std::f64::consts::FRAC_1_SQRT_2;
+    let width = hi - lo;
+    let mid = 0.5 * (lo + hi);
+    if lo == hi {
+        return 0.;
+    }
+    if width.abs() * (1. + mid.abs()) < 1e-3 {
+        return width
+            * 0.398_942_280_401_432_7
+            * libm::exp(-0.5 * mid * mid)
+            * (1. + (mid * mid - 1.) * width * width / 24.);
+    }
+    let (a, b) = (lo * FRAC_1_SQRT_2, hi * FRAC_1_SQRT_2);
+    0.5 * if lo >= 0. {
+        libm::erfc(a) - libm::erfc(b)
+    } else if hi <= 0. {
+        libm::erfc(-b) - libm::erfc(-a)
+    } else {
+        libm::erf(b) - libm::erf(a)
+    }
+}
+
 /// The persistence image of `pairs` (`[birth, death, ...]`, one dimension's
 /// pairs: births finite, deaths at least the births or `+inf`), row-major,
 /// `rows * cols` values. Essential pairs and pairs of length zero add
@@ -150,30 +169,10 @@ pub fn image(
             "weight_power must be finite, got {weight_power}"
         )));
     }
-    // Include the int-to-double conversions in the expressions.
     let dx = (birth_max - birth_min) / cols as f64;
     let dy = (pers_max - pers_min) / rows as f64;
-    let gaussian_factor = 1.0 / (2.0 * sigma * sigma);
-    // Scale offsets first when the inverse variance or the squared
-    // offsets near the peak would overflow or lose precision.
-    // exp(-x) rounds to zero before x reaches 1024. If even that
-    // exponent could require an unrepresentable distance squared,
-    // divide by sigma first.
-    let scale_first = !gaussian_factor.is_normal() || gaussian_factor < 1024.0 / f64::MAX;
-    let squared_offset = |d: f64| {
-        let d = if scale_first { d / sigma } else { d };
-        d * d
-    };
-    let gaussian_factor = if scale_first { 0.5 } else { gaussian_factor };
-    let pixel_x: Vec<f64> =
-        memory_phase::capacity_collect!((0..cols).map(|ix| birth_min + (ix as f64 + 0.5) * dx));
-    let pixel_y: Vec<f64> =
-        memory_phase::capacity_collect!((0..rows).map(|iy| pers_min + (iy as f64 + 0.5) * dy));
     let mut image = memory_phase::capacity_repeat!(0.0, pixels, (pixels) as u64);
-    let mut dist_x2 = memory_phase::capacity_repeat!(0.0, cols, (cols) as u64);
-    // musl's exp, bit for bit, with the table's address taken once
-    // (musl_math::Exp).
-    let e = musl_math::Exp::new();
+    let mut columns = memory_phase::capacity_repeat!(0.0, cols, (cols) as u64);
     for p in pairs.chunks_exact(2) {
         let (birth, death) = (p[0], p[1]);
         if death.is_infinite() {
@@ -184,15 +183,15 @@ pub fn image(
             continue;
         }
         let weight = musl_math::pow(persistence, weight_power);
-        for (d2, &x) in dist_x2.iter_mut().zip(&pixel_x) {
-            let dist_x = x - birth;
-            *d2 = squared_offset(dist_x);
+        let x = |i: usize| (birth_min + i as f64 * dx - birth) / sigma;
+        let y = |i: usize| (pers_min + i as f64 * dy - persistence) / sigma;
+        for (i, col) in columns.iter_mut().enumerate() {
+            *col = mass(x(i), x(i + 1));
         }
-        for (row, &y) in image.chunks_exact_mut(cols).zip(&pixel_y) {
-            let dist_y = y - persistence;
-            let dy2 = squared_offset(dist_y);
-            for (v, &d2) in row.iter_mut().zip(&dist_x2) {
-                *v += weight * e.eval(-(d2 + dy2) * gaussian_factor);
+        for (j, row) in image.chunks_exact_mut(cols).enumerate() {
+            let vertical = mass(y(j), y(j + 1));
+            for (v, &horizontal) in row.iter_mut().zip(&columns) {
+                *v += weight * (horizontal * vertical);
             }
         }
     }
@@ -222,7 +221,6 @@ mod tests {
         let dx = (b.birth_max - b.birth_min) / cols as f64;
         let dy = (b.pers_max - b.pers_min) / rows as f64;
         let mut image = vec![0.0; rows * cols];
-        let gaussian_factor = 1.0 / (2.0 * sigma * sigma);
         for p in pairs.chunks_exact(2) {
             let (birth, death) = (p[0], p[1]);
             if death.is_infinite() {
@@ -234,13 +232,11 @@ mod tests {
             }
             let weight = musl_math::pow(persistence, wp);
             for iy in 0..rows {
-                let pixel_y = b.pers_min + (iy as f64 + 0.5) * dy;
+                let y = |i: usize| (b.pers_min + i as f64 * dy - persistence) / sigma;
                 for ix in 0..cols {
-                    let pixel_x = b.birth_min + (ix as f64 + 0.5) * dx;
-                    let dist_x = pixel_x - birth;
-                    let dist_y = pixel_y - persistence;
-                    image[iy * cols + ix] += weight
-                        * musl_math::exp(-(dist_x * dist_x + dist_y * dist_y) * gaussian_factor);
+                    let x = |i: usize| (b.birth_min + i as f64 * dx - birth) / sigma;
+                    image[iy * cols + ix] +=
+                        weight * (mass(x(ix), x(ix + 1)) * mass(y(iy), y(iy + 1)));
                 }
             }
         }
@@ -283,6 +279,12 @@ mod tests {
             let same = got.iter().zip(&want).all(|(&a, &b)| same_pixel(a, b));
             assert!(same, "case {case}");
         }
+    }
+
+    #[test]
+    fn tiny_bins_retain_mass() {
+        assert!((mass(-1e-200, 1e-200) / 1e-200 - 0.7978845608028654).abs() < 1e-15);
+        assert_eq!(mass(1e200, 1e200), 0.);
     }
 
     #[test]

@@ -116,7 +116,19 @@ def test_landscapes_and_images_against_gudhi() -> None:
         image = t.persistence_image(
             d, resolution=(4, 6), bounds={"birth_min": -2, "birth_max": 2, "pers_min": 0, "pers_max": 4}, sigma=0.3, weight_power=job["power"]
         )
-        np.testing.assert_allclose(image.values.reshape(-1), results[j]["image"], rtol=0, atol=1e-12)
+        samples = np.zeros((4, 6))
+        integrated = np.zeros_like(samples)
+        x, y = np.linspace(-2, 2, 7), np.arange(5)
+        for b, death in d:
+            p = death - b
+            weight = p ** job["power"]
+            dx, dy = x[:-1] + 1 / 3 - b, y[:-1] + 0.5 - p
+            samples += weight * np.exp(-(dx**2 + dy[:, None]**2) / (2 * 0.3**2))
+            def areas(edges):
+                return np.diff([0.5 * math.erf(t / (0.3 * math.sqrt(2))) for t in edges])
+            integrated += weight * np.outer(areas(y - p), areas(x - b))
+        np.testing.assert_allclose(samples.reshape(-1), results[j]["image"], rtol=0, atol=1e-12)
+        np.testing.assert_allclose(image.values, integrated, rtol=0, atol=1e-12)
 
 
 def test_alpha_power_cell():

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
+import { referenceImage } from './fixtures/representations/integral.mjs';
 import * as tda from '@topolab/tda';
 
 const revive = x => Array.isArray(x) ? x.map(revive) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k,v])=>[k,revive(v)])) : x === 'inf' ? Infinity : x === '-inf' ? -Infinity : x === 'nan' ? NaN : x;
@@ -16,10 +17,10 @@ function run(c) {
  const i=revive(c.input),f=a=>Float64Array.from(a.flat());
  switch(c.kind) {
  case 'rips': { const p=i.points ? tda.pointCloud(i.points) : {distances:Float64Array.from(i.matrix.flatMap((row,k)=>Array.from({length:i.matrix.length},(_,j)=>row[j]??0)))};return simplices(tda.ripsComplex(p,pick(i,['maxEdgeLength','maxSimplexDim']))); }
- case 'alpha':return simplices(tda.alphaComplex(tda.pointCloud(i.points),pick(i,['weights','maxSquaredRadius','flatTolerance'])));
- case 'delaunayCech':return simplices(tda.delaunayCechComplex(tda.pointCloud(i.points),{...pick(i,['maxRadius','flatTolerance']),maxSimplexDim:3}));
+ case 'alpha':return simplices(tda.alphaComplex(tda.pointCloud(i.points),pick(i,['weights','maxSquaredRadius','relativeProjectionTolerance'])));
+ case 'delaunayCech':return simplices(tda.delaunayCechComplex(tda.pointCloud(i.points),{...pick(i,['maxRadius','relativeProjectionTolerance']),maxSimplexDim:3}));
  case 'cech':return simplices(tda.cechComplex(tda.pointCloud(i.points),pick(i,['maxRadius','maxSimplexDim'])));
- case 'witness':return simplices(tda.witnessComplex(tda.pointCloud(i.points),pick(i,['landmarks','maxSquaredRelaxation','maxSimplexDim'])));
+ case 'witness':return simplices(tda.witnessComplex(tda.pointCloud(i.points),pick(i,['numLandmarks','maxAlphaSquare','maxSimplexDim'])));
  case 'persistence':return pairs(tda.persistence(tda.flatten(i.simplices.map(([vertices,filtration])=>({vertices,filtration}))),pick(i,['coeff','minPersistence'])).pairs);
  case 'cubical':return pairs(tda.cubicalPersistence({values:f(i.values),shape:i.shape},{coeff:2}).pairs);
  case 'bottleneck':return tda.diagramBottleneck(f(i.a),f(i.b)).distance;
@@ -120,6 +121,12 @@ for(const c of cases){
   }else if(['persistence','cubical','zigzag'].includes(c.kind)){
    assert.deepEqual(got.map(p=>p[0]),want.map(p=>p[0]));
    compare(got.map(p=>p[1]),want.map(p=>p[1]),c.kind==='zigzag'?0:r);
+  }else if(c.kind==='image'){
+   const i=revive(c.input);
+   const shape=Array.isArray(i.resolution)?i.resolution:[i.resolution,i.resolution];
+   const ref=referenceImage(i.pairs,i.bounds,shape,i.sigma,i.weightPower??1);
+   compare(ref.before,want,r,'',entry.tolerance.absolute);
+   compare(got,ref.values,r,'',entry.tolerance.absolute);
   }else if(c.kind==='betti') assert.deepEqual(got,want);
   else compare(got,want,r,'',entry.tolerance.absolute);
  });

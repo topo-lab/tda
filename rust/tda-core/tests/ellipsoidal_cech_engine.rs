@@ -180,7 +180,8 @@ fn the_engine_matches_the_recorded_certificates_and_filtrations() {
                     min_semi_axis: h[6].parse().unwrap(),
                     solver_tolerance: h[7].parse().unwrap(),
                     solver_max_iterations: h[8].parse().unwrap(),
-                    max_filtration: h[9].parse().unwrap(),
+                    // The archived header and output both use 2r.
+                    max_filtration: h[9].parse::<f64>().unwrap() / 2.,
                 },
                 max_simplex_dimension: h[10].parse().unwrap(),
                 max_simplices: if max_simplices == 0 {
@@ -193,7 +194,10 @@ fn the_engine_matches_the_recorded_certificates_and_filtrations() {
             };
             let points = numbers(r.get("p").unwrap());
             match cech::simplices(&points, dim, &opts) {
-                Ok(s) => {
+                Ok(mut s) => {
+                    for v in &mut s.values {
+                        *v *= 2.;
+                    }
                     let want = r.get("n").unwrap_or_else(|| panic!("{what}: no result"));
                     let (n, hash) = want.split_once(' ').unwrap();
                     assert_eq!(s.values.len(), n.parse::<usize>().unwrap(), "{what}: count");

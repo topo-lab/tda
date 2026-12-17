@@ -6618,8 +6618,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N1",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N1",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 325,
    "decomp": {
@@ -6723,8 +6723,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N2",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N2",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 379,
    "decomp": {
@@ -6828,8 +6828,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N3",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N3",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 481,
    "decomp": {
@@ -6933,8 +6933,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N4",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N4",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 584,
    "decomp": {
@@ -7038,8 +7038,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N5",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N5",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 741,
    "decomp": {
@@ -7143,8 +7143,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N6",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N6",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 663,
    "decomp": {
@@ -7248,8 +7248,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N7",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N7",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 610,
    "decomp": {
@@ -7353,8 +7353,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N8",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N8",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 482,
    "decomp": {
@@ -7458,8 +7458,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N9",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N9",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 400,
    "decomp": {
@@ -7563,8 +7563,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N10",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N10",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 429,
    "decomp": {
@@ -7668,8 +7668,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N11",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N11",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 508,
    "decomp": {
@@ -7773,8 +7773,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N12",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N12",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 454,
    "decomp": {
@@ -7878,8 +7878,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N13",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N13",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 375,
    "decomp": {
@@ -7983,8 +7983,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N14",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N14",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 557,
    "decomp": {
@@ -8088,8 +8088,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N15",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N15",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 635,
    "decomp": {
@@ -8193,8 +8193,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N16",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N16",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 714,
    "decomp": {
@@ -8298,8 +8298,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N17",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N17",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 816,
    "decomp": {
@@ -8403,8 +8403,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N18",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N18",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 636,
    "decomp": {
@@ -8508,8 +8508,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N19",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N19",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 582,
    "decomp": {
@@ -8613,8 +8613,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N20",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N20",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 479,
    "decomp": {
@@ -8718,8 +8718,8 @@
    "via": null
   },
   {
-   "case": "realized_universal_N21",
-   "family": "realized-universal-brick",
+   "case": "realized_every_field_N21",
+   "family": "realized-brick-over-every-field",
    "n": 4,
    "simplices": 425,
    "decomp": {

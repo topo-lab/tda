@@ -73,7 +73,7 @@ pub fn chromatic_alpha_complex_flat(
     colors: &[f64],
     max_squared_radius: f64,
     max_simplex_dimension: i32,
-    survivors_and_all_points: bool,
+    subset_x_and_all_points: bool,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(45, 5);
@@ -83,7 +83,7 @@ pub fn chromatic_alpha_complex_flat(
         colors,
         max_squared_radius,
         max_simplex_dimension,
-        survivors_and_all_points,
+        subset_x_and_all_points,
     )
     .map_err(throw)
     .and_then(simplices)

@@ -234,7 +234,7 @@ fn intersect(cand: &[(u32, u32)], lower: &[(u32, u32)], out: &mut Vec<(u32, u32)
 }
 
 /// Extends `clique[..=depth]` (value rank `value`) by every candidate, emits
-/// the new simplices, and recurses while the dimension stays `<= max_dim`.
+/// the new simplices, and recurses while the dimension stays `<= max_simplex_dim`.
 #[allow(clippy::too_many_arguments)]
 fn expand<S: Sink>(
     g: &LowerGraph,
@@ -242,7 +242,7 @@ fn expand<S: Sink>(
     depth: usize,
     value: u32,
     cand: &[(u32, u32)],
-    max_dim: usize,
+    max_simplex_dim: usize,
     sink: &mut S,
     pool: &mut Vec<Vec<(u32, u32)>>,
 ) -> Result<(), Error> {
@@ -252,14 +252,14 @@ fn expand<S: Sink>(
         let val = if depth == 0 { m } else { m.max(value) };
         clique[d] = v;
         sink.simplex(&clique[..=d], val)?;
-        if d < max_dim && i > 0 {
+        if d < max_simplex_dim && i > 0 {
             let mut next = pool.pop().unwrap_or_default();
             next.clear();
             intersect(&cand[..i], g.lower(v), &mut next);
             let r = if next.is_empty() {
                 Ok(())
             } else {
-                expand(g, clique, d, val, &next, max_dim, sink, pool)
+                expand(g, clique, d, val, &next, max_simplex_dim, sink, pool)
             };
             pool.push(next);
             r?;
@@ -268,30 +268,39 @@ fn expand<S: Sink>(
     Ok(())
 }
 
-fn enumerate<S: Sink>(g: &LowerGraph, max_dim: usize, sink: &mut S) -> Result<(), Error> {
+fn enumerate<S: Sink>(g: &LowerGraph, max_simplex_dim: usize, sink: &mut S) -> Result<(), Error> {
     let mut clique = [0u32; MAX_DIMENSION + 1];
     let mut pool: Vec<Vec<(u32, u32)>> = Vec::new();
     for u in 0..g.n as u32 {
         sink.vertex(u)?;
-        if max_dim == 0 {
+        if max_simplex_dim == 0 {
             continue;
         }
         clique[0] = u;
-        expand(g, &mut clique, 0, 0, g.lower(u), max_dim, sink, &mut pool)?;
+        expand(
+            g,
+            &mut clique,
+            0,
+            0,
+            g.lower(u),
+            max_simplex_dim,
+            sink,
+            &mut pool,
+        )?;
     }
     Ok(())
 }
 
 /// Upper bound on the number of simplices: per vertex, the subsets of its
-/// lower neighbours of each size up to `max_dim`.
-fn simplex_bound(g: &LowerGraph, max_dim: usize) -> usize {
+/// lower neighbours of each size up to `max_simplex_dim`.
+fn simplex_bound(g: &LowerGraph, max_simplex_dim: usize) -> usize {
     let mut total = 0usize;
     for u in 0..g.n as u32 {
         let k = g.lower(u).len();
-        // sum_{j=0}^{max_dim} C(k, j), saturating
+        // sum_{j=0}^{max_simplex_dim} C(k, j), saturating
         let mut c = 1usize;
         let mut s = 1usize;
-        for j in 1..=max_dim.min(k) {
+        for j in 1..=max_simplex_dim.min(k) {
             c = c.saturating_mul(k + 1 - j) / j;
             s = s.saturating_add(c);
             if s > MAX_SIMPLICES {
@@ -306,21 +315,23 @@ fn simplex_bound(g: &LowerGraph, max_dim: usize) -> usize {
     total
 }
 
-fn build(g: LowerGraph, max_dim: usize) -> Result<Complex, Error> {
+fn build(g: LowerGraph, max_simplex_dim: usize) -> Result<Complex, Error> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
-    let max_dim = max_dim.min(MAX_DIMENSION).min(g.n.saturating_sub(1));
+    let max_simplex_dim = max_simplex_dim
+        .min(MAX_DIMENSION)
+        .min(g.n.saturating_sub(1));
     let mut counts: Option<usize> = None;
-    if simplex_bound(&g, max_dim) > MAX_SIMPLICES {
+    if simplex_bound(&g, max_simplex_dim) > MAX_SIMPLICES {
         let mut c = Counter { total: 0 };
-        enumerate(&g, max_dim, &mut c)?;
+        enumerate(&g, max_simplex_dim, &mut c)?;
         counts = Some(c.total);
     }
     let mut blocks: Vec<Block> =
-        memory_phase::capacity_collect!((0..=max_dim).map(|d| Block::new(d + 1)));
+        memory_phase::capacity_collect!((0..=max_simplex_dim).map(|d| Block::new(d + 1)));
     blocks[0].verts = with_capacity(g.n)?;
     blocks[0].ranks = with_capacity(g.n)?;
-    if counts.is_some() && max_dim >= 1 {
+    if counts.is_some() && max_simplex_dim >= 1 {
         // Exact sizes are not known per dimension; reserve the edges at least.
         let e = g.nbr.len();
         blocks[1].verts = with_capacity(2 * e)?;
@@ -331,7 +342,7 @@ fn build(g: LowerGraph, max_dim: usize) -> Result<Complex, Error> {
         total: 0,
         zero: g.zero,
     };
-    enumerate(&g, max_dim, &mut b)?;
+    enumerate(&g, max_simplex_dim, &mut b)?;
     let mut blocks = b.blocks;
     // Drop empty top blocks (a cap above the largest clique).
     while blocks.len() > 1 && blocks.last().is_some_and(|b| b.len() == 0) {
@@ -380,15 +391,15 @@ fn check_matrix_shape(n: usize, entries: usize) -> Result<(), Error> {
 impl Complex {
     /// The Vietoris–Rips complex of a point cloud (`points` row-major, `dim`
     /// coordinates per point): every vertex at 0, every edge of length
-    /// `<= threshold` at its length, every clique of up to `max_dim + 1`
+    /// `<= threshold` at its length, every clique of up to `max_simplex_dim + 1`
     /// vertices at its largest edge, as GUDHI's `Rips_complex` +
-    /// `create_complex(max_dim)` builds it. Distances are GUDHI's
+    /// `create_complex(max_simplex_dim)` builds it. Distances are GUDHI's
     /// `Euclidean_distance`, bit for bit.
     pub fn flag_from_points(
         points: &[f64],
         dim: usize,
         threshold: f64,
-        max_dim: usize,
+        max_simplex_dim: usize,
     ) -> Result<Complex, Error> {
         check_threshold(threshold)?;
         if dim == 0 {
@@ -426,7 +437,7 @@ impl Complex {
                     }
                 }
             };
-            if max_dim >= 1 && !grid_pairs(points, dim, n, threshold, &mut push) {
+            if max_simplex_dim >= 1 && !grid_pairs(points, dim, n, threshold, &mut push) {
                 'all: for u in 1..n {
                     for v in 0..u {
                         push(u, v);
@@ -440,7 +451,7 @@ impl Complex {
         if overflow.get() {
             return Err(too_many("the Rips complex", MAX_SIMPLICES + n));
         }
-        build(LowerGraph::from_edges(n, &edges)?, max_dim)
+        build(LowerGraph::from_edges(n, &edges)?, max_simplex_dim)
     }
 
     /// The Vietoris–Rips complex of a dense row-major `n x n` distance
@@ -452,7 +463,7 @@ impl Complex {
         matrix: &[f64],
         n: usize,
         threshold: f64,
-        max_dim: usize,
+        max_simplex_dim: usize,
     ) -> Result<Complex, Error> {
         check_threshold(threshold)?;
         check_matrix_shape(n, matrix.len())?;
@@ -465,7 +476,7 @@ impl Complex {
                         "distance ({u}, {v}) must be a non-negative number, got {d}"
                     )));
                 }
-                if max_dim >= 1 && d <= threshold {
+                if max_simplex_dim >= 1 && d <= threshold {
                     if edges.len() >= MAX_SIMPLICES {
                         return Err(too_many("the Rips complex", edges.len() + n));
                     }
@@ -473,21 +484,21 @@ impl Complex {
                 }
             }
         }
-        build(LowerGraph::from_edges(n, &edges)?, max_dim)
+        build(LowerGraph::from_edges(n, &edges)?, max_simplex_dim)
     }
 
     /// The flag complex of `n` vertices (at 0) and the given edges
     /// `(u, v, value)` (`u != v`, `value >= 0`, not NaN; a repeated edge
-    /// keeps its smallest value), up to dimension `max_dim`.
+    /// keeps its smallest value), up to dimension `max_simplex_dim`.
     pub fn flag_from_edges(
         n: usize,
         edges: &[(u32, u32, f64)],
-        max_dim: usize,
+        max_simplex_dim: usize,
     ) -> Result<Complex, Error> {
         if n > MAX_SIMPLICES || edges.len() > MAX_SIMPLICES {
             return Err(too_many("the flag complex", n.saturating_add(edges.len())));
         }
-        let mut lower = with_capacity(if max_dim >= 1 { edges.len() } else { 0 })?;
+        let mut lower = with_capacity(if max_simplex_dim >= 1 { edges.len() } else { 0 })?;
         for (k, &(a, b, w)) in edges.iter().enumerate() {
             if a as usize >= n || b as usize >= n || a == b {
                 return Err(Error::InvalidInput(format!(
@@ -499,13 +510,13 @@ impl Complex {
                     "edge {k} ({a}, {b}) has value {w}; edge values must be non-negative numbers"
                 )));
             }
-            if max_dim >= 1 {
+            if max_simplex_dim >= 1 {
                 // Ordinals: n - 1 - min(a, b) > n - 1 - max(a, b).
                 let (hi, lo) = (a.max(b), a.min(b));
                 lower.push(((n - 1) as u32 - lo, (n - 1) as u32 - hi, w));
             }
         }
-        build(LowerGraph::from_edges(n, &lower)?, max_dim)
+        build(LowerGraph::from_edges(n, &lower)?, max_simplex_dim)
     }
 }
 

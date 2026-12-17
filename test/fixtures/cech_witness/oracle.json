@@ -72896,11 +72896,11 @@
     "mosaicCells": 371,
     "octahedra": 0,
     "topRhomboids": 74,
-    "clampedCells": 0,
+    "cellsWithNonfiniteSquaredRadius": 0,
     "exactSignFallbacks": 0,
-    "intervalAnomalies": 0,
+    "incompleteRhomboidIntervals": 0,
     "usedExactFallback": false,
-    "squaredRadiusBound": 10.408705987794157
+    "squaredRadiusReference": 10.408705987794157
    },
    "rerecorded": {
     "from": "375dcda2",
@@ -73070,11 +73070,11 @@
      "mosaicCells": 371,
      "octahedra": 0,
      "topRhomboids": 74,
-     "clampedCells": 2,
+     "cellsWithNonfiniteSquaredRadius": 2,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 10.408705987794157
+     "squaredRadiusReference": 10.408705987794157
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
@@ -73244,11 +73244,11 @@
       "mosaicCells": 371,
       "octahedra": 0,
       "topRhomboids": 74,
-      "clampedCells": 2,
+      "cellsWithNonfiniteSquaredRadius": 2,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 10.408705987794157
+      "squaredRadiusReference": 10.408705987794157
      }
     }
    }
@@ -73583,11 +73583,11 @@
     "mosaicCells": 1659,
     "octahedra": 74,
     "topRhomboids": 262,
-    "clampedCells": 0,
+    "cellsWithNonfiniteSquaredRadius": 0,
     "exactSignFallbacks": 0,
-    "intervalAnomalies": 0,
+    "incompleteRhomboidIntervals": 0,
     "usedExactFallback": false,
-    "squaredRadiusBound": 10.408705987794157
+    "squaredRadiusReference": 10.408705987794157
    },
    "rerecorded": {
     "from": "375dcda2",
@@ -73923,11 +73923,11 @@
      "mosaicCells": 1659,
      "octahedra": 74,
      "topRhomboids": 262,
-     "clampedCells": 24,
+     "cellsWithNonfiniteSquaredRadius": 24,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 10.408705987794157
+     "squaredRadiusReference": 10.408705987794157
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
@@ -74263,11 +74263,11 @@
       "mosaicCells": 1659,
       "octahedra": 74,
       "topRhomboids": 262,
-      "clampedCells": 24,
+      "cellsWithNonfiniteSquaredRadius": 24,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 10.408705987794157
+      "squaredRadiusReference": 10.408705987794157
      }
     }
    }
@@ -74964,11 +74964,11 @@
     "mosaicCells": 5607,
     "octahedra": 286,
     "topRhomboids": 890,
-    "clampedCells": 0,
+    "cellsWithNonfiniteSquaredRadius": 0,
     "exactSignFallbacks": 0,
-    "intervalAnomalies": 0,
+    "incompleteRhomboidIntervals": 0,
     "usedExactFallback": false,
-    "squaredRadiusBound": 10.254453524344576
+    "squaredRadiusReference": 10.254453524344576
    },
    "rerecorded": {
     "from": "375dcda2",
@@ -75666,11 +75666,11 @@
      "mosaicCells": 5607,
      "octahedra": 286,
      "topRhomboids": 890,
-     "clampedCells": 312,
+     "cellsWithNonfiniteSquaredRadius": 312,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 10.254453524344576
+     "squaredRadiusReference": 10.254453524344576
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
@@ -76368,11 +76368,11 @@
       "mosaicCells": 5607,
       "octahedra": 286,
       "topRhomboids": 890,
-      "clampedCells": 312,
+      "cellsWithNonfiniteSquaredRadius": 312,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 10.254453524344576
+      "squaredRadiusReference": 10.254453524344576
      }
     }
    }
@@ -77075,11 +77075,11 @@
     "mosaicCells": 3831,
     "octahedra": 179,
     "topRhomboids": 638,
-    "clampedCells": 0,
+    "cellsWithNonfiniteSquaredRadius": 0,
     "exactSignFallbacks": 0,
-    "intervalAnomalies": 0,
+    "incompleteRhomboidIntervals": 0,
     "usedExactFallback": false,
-    "squaredRadiusBound": 10.875903795339866
+    "squaredRadiusReference": 10.875903795339866
    },
    "rerecorded": {
     "from": "375dcda2",
@@ -77783,11 +77783,11 @@
      "mosaicCells": 3831,
      "octahedra": 179,
      "topRhomboids": 638,
-     "clampedCells": 54,
+     "cellsWithNonfiniteSquaredRadius": 54,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 10.875903795339866
+     "squaredRadiusReference": 10.875903795339866
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
@@ -78491,11 +78491,11 @@
       "mosaicCells": 3831,
       "octahedra": 179,
       "topRhomboids": 638,
-      "clampedCells": 54,
+      "cellsWithNonfiniteSquaredRadius": 54,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 10.875903795339866
+      "squaredRadiusReference": 10.875903795339866
      }
     }
    }

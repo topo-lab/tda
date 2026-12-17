@@ -34,7 +34,7 @@ import type {
   BuilderPersistenceOptions,
   Scale
 } from './types.js';
-import { coeff as checkCoeff, flatTolerance as checkFlatTolerance, minPersistence as checkMinPersistence } from './check.js';
+import { coeff as checkCoeff, relativeProjectionTolerance as checkRelativeProjectionTolerance, minPersistence as checkMinPersistence } from './check.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = any;
@@ -68,6 +68,7 @@ function fused(o: Partial<BuilderPersistenceOptions>): Fused {
  * leaves out), and the complex (built by `shape`) when asked for.
  */
 function persistenceOf<C extends Complex>(
+  caller: string,
   raw: Raw,
   scale: Scale,
   f: Fused,
@@ -75,7 +76,7 @@ function persistenceOf<C extends Complex>(
   withComplex: boolean,
   shape: (simplices: Raw) => C
 ): BuilderPersistence<C> {
-  const diagram = diagramOf(raw.empty ? new Float64Array(0) : raw.pairs, top, scale, f.coeff, f.minPersistence);
+  const diagram = diagramOf(raw.empty ? new Float64Array(0) : raw.pairs, top, scale, f.coeff, f.minPersistence, caller);
   if (!withComplex) return diagram;
   return { ...diagram, complex: shape(Object.assign({}, raw, raw.simplices ?? emptyComplex())) };
 }
@@ -245,17 +246,17 @@ export function cechPersistence(points: PointCloud, opts: CechPersistenceOptions
   const f = fused(o);
   const { coords, d } = points;
   return call('cechPersistence', (m) =>
-    persistenceOf(m.cechPipeline(coords, d, maxRadius, cap, f.coeff, f.complex), 'radius', f, cap, f.complex,
+    persistenceOf('cechPersistence', m.cechPipeline(coords, d, maxRadius, cap, f.coeff, f.complex), 'radius', f, cap, f.complex,
       (raw) => complexOf(raw, 'radius'))
   );
 }
 
 /**
- * What `flatTolerance` did to a cloud: it was projected onto its
+ * What `relativeProjectionTolerance` did to a cloud: it was projected onto its
  * least-squares line (`rank` 1) or plane (`rank` 2), and no point moved
  * farther than `maxDistance` (input units, computed in double).
  */
-export interface Flattened {
+export interface ProjectionInfo {
   /** The dimension of the line (1) or plane (2) the points were projected onto. */
   rank: 1 | 2;
   /** The largest distance a point moved. */
@@ -263,23 +264,23 @@ export interface Flattened {
 }
 
 /** The complex of {@link alphaComplex} or {@link delaunayCechComplex}. */
-export interface FlattenableComplex extends Complex {
-  /** Present only when `flatTolerance` flattened the input: the complex is then that of the projected points. */
-  flattened?: Flattened;
+export interface ComplexWithOptionalProjection extends Complex {
+  /** Present only when `relativeProjectionTolerance` projects the input: the complex is then that of the projected points. */
+  projectionInfo?: ProjectionInfo;
 }
 
 /** The result of {@link alphaPersistence}. */
-export interface AlphaPersistence extends BuilderPersistence<FlattenableComplex> {
-  /** Present only when `flatTolerance` flattened the input. */
-  flattened?: Flattened;
+export interface AlphaPersistence extends BuilderPersistence<ComplexWithOptionalProjection> {
+  /** Present only when `relativeProjectionTolerance` projects the input. */
+  projectionInfo?: ProjectionInfo;
 }
 
-/** The engine's `flattenedRank` / `flattenedMaxDistance`, or nothing. */
-function flattenedOf(raw: Raw): { flattened?: Flattened } {
-  return raw.flattenedRank === undefined ? {} : { flattened: { rank: raw.flattenedRank, maxDistance: raw.flattenedMaxDistance } };
+/** The engine's `projectionInfoRank` / `projectionInfoMaxDistance`, or nothing. */
+function projectionInfoOf(raw: Raw): { projectionInfo?: ProjectionInfo } {
+  return raw.projectionInfoRank === undefined ? {} : { projectionInfo: { rank: raw.projectionInfoRank, maxDistance: raw.projectionInfoMaxDistance } };
 }
 
-/** The engine's "off" for `flatTolerance` (NaN). */
+/** The engine's "off" for `relativeProjectionTolerance` (NaN). */
 function tolerance(v: number | undefined): number {
   return v === undefined ? NaN : v;
 }
@@ -293,15 +294,15 @@ export interface DelaunayCechComplexOptions {
   /**
    * Opt-in flattening, a finite number `>= 0`; default off. A cloud in 2 or
    * 3 dimensions of full exact affine rank whose least-squares line (tried
-   * first) or plane moves no point farther than `flatTolerance` times its
+   * first) or plane moves no point farther than `relativeProjectionTolerance` times its
    * extent (the largest distance from the centroid) is projected onto it,
    * and the result is the exact Delaunay–Čech complex of the projected
-   * points, with `flattened`. Exactly flat input is never changed.
+   * points, with `projectionInfo`. Exactly flat input is never changed.
    */
-  flatTolerance?: number;
+  relativeProjectionTolerance?: number;
 }
 
-const DELAUNAY_CECH_KEYS: Keys<DelaunayCechComplexOptions> = { maxRadius: true, maxSimplexDim: true, flatTolerance: true };
+const DELAUNAY_CECH_KEYS: Keys<DelaunayCechComplexOptions> = { maxRadius: true, maxSimplexDim: true, relativeProjectionTolerance: true };
 
 /**
  * The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of
@@ -316,17 +317,17 @@ const DELAUNAY_CECH_KEYS: Keys<DelaunayCechComplexOptions> = { maxRadius: true, 
  * If a nonzero radius rounds to zero or a radius overflows, a `RangeError` is
  * raised. Rescale the points and the cutoff by the same factor.
  */
-export function delaunayCechComplex(points: PointCloud, opts: DelaunayCechComplexOptions): FlattenableComplex {
+export function delaunayCechComplex(points: PointCloud, opts: DelaunayCechComplexOptions): ComplexWithOptionalProjection {
   module();
   const o = options<DelaunayCechComplexOptions>(opts, 'delaunayCechComplex', DELAUNAY_CECH_KEYS);
   checkPoints(points, 'points', { dims: [1, 2, 3] });
   const maxRadius = positive(o.maxRadius, 'maxRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
-  const flat = tolerance(checkFlatTolerance(o.flatTolerance));
+  const flat = tolerance(checkRelativeProjectionTolerance(o.relativeProjectionTolerance));
   const { coords, d } = points;
   return call('delaunayCechComplex', (m) => {
     const raw = m.delaunayCechComplexFlat(coords, d, maxRadius, cap, flat);
-    return { ...complexOf(raw, 'radius'), ...flattenedOf(raw) };
+    return { ...complexOf(raw, 'radius'), ...projectionInfoOf(raw) };
   });
 }
 
@@ -347,15 +348,15 @@ export interface AlphaComplexOptions {
   /**
    * Opt-in flattening, a finite number `>= 0`; default off. A cloud of full
    * exact affine rank whose least-squares line (tried first) or plane moves
-   * no point farther than `flatTolerance` times its extent (the largest
+   * no point farther than `relativeProjectionTolerance` times its extent (the largest
    * distance from the centroid) is projected onto it, and the result is the
    * exact (weighted) alpha complex of the projected points, weights
-   * unchanged, with `flattened`. Exactly flat input is never changed.
+   * unchanged, with `projectionInfo`. Exactly flat input is never changed.
    */
-  flatTolerance?: number;
+  relativeProjectionTolerance?: number;
 }
 
-const ALPHA_COMPLEX_KEYS: Keys<AlphaComplexOptions> = { weights: true, maxSquaredRadius: true, flatTolerance: true };
+const ALPHA_COMPLEX_KEYS: Keys<AlphaComplexOptions> = { weights: true, maxSquaredRadius: true, relativeProjectionTolerance: true };
 
 /** `[x, y, z, weight] * n` for the engine, after the checks of the alpha functions. */
 function alphaArgs(points: PointCloud, o: Partial<AlphaComplexOptions>): { coords: Float64Array; cutoff: number; flat: number } {
@@ -370,7 +371,7 @@ function alphaArgs(points: PointCloud, o: Partial<AlphaComplexOptions>): { coord
   }
   // Non-positive is the engine's "no cutoff": an omitted or infinite one.
   const max = o.maxSquaredRadius === undefined ? Infinity : positive(o.maxSquaredRadius, 'maxSquaredRadius');
-  const flat = tolerance(checkFlatTolerance(o.flatTolerance));
+  const flat = tolerance(checkRelativeProjectionTolerance(o.relativeProjectionTolerance));
   const coords = new Float64Array(4 * n);
   for (let i = 0; i < n; i++) {
     coords[4 * i] = points.coords[3 * i]!;
@@ -395,12 +396,12 @@ function alphaArgs(points: PointCloud, o: Partial<AlphaComplexOptions>): { coord
  * `RangeError` is raised. Rescale the points by a factor and the weights and
  * cutoff by its square.
  */
-export function alphaComplex(points: PointCloud, opts?: AlphaComplexOptions): FlattenableComplex {
+export function alphaComplex(points: PointCloud, opts?: AlphaComplexOptions): ComplexWithOptionalProjection {
   module();
   const { coords, cutoff, flat } = alphaArgs(points, options<AlphaComplexOptions>(opts, 'alphaComplex', ALPHA_COMPLEX_KEYS));
   return call('alphaComplex', (m) => {
     const raw = m.weightedAlphaComplexFlat(coords, cutoff, flat);
-    return { ...complexOf(raw, 'squaredRadius'), ...flattenedOf(raw) };
+    return { ...complexOf(raw, 'squaredRadius'), ...projectionInfoOf(raw) };
   });
 }
 
@@ -421,9 +422,9 @@ export function alphaPersistence(points: PointCloud, opts?: AlphaPersistenceOpti
   const f = fused(o);
   return call('alphaPersistence', (m) => {
     const raw = m.weightedAlphaPipeline(coords, cutoff, f.coeff, f.complex, flat, f.minPersistence);
-    const flattened = flattenedOf(raw);
-    const result: AlphaPersistence = { pairs: raw.groupedPairs, scale: 'squaredRadius', coeff: f.coeff, ...flattened };
-    if (f.complex) result.complex = { ...complexOf(raw.simplices, 'squaredRadius'), ...flattened };
+    const projectionInfo = projectionInfoOf(raw);
+    const result: AlphaPersistence = { pairs: raw.groupedPairs, scale: 'squaredRadius', coeff: f.coeff, ...projectionInfo };
+    if (f.complex) result.complex = { ...complexOf(raw.simplices, 'squaredRadius'), ...projectionInfo };
     return result;
   });
 }
@@ -438,32 +439,38 @@ export interface ChromaticAlphaComplexOptions {
   maxSimplexDim?: number;
 }
 
-/** Options of {@link nestedAlphaComplex}. */
-export interface NestedAlphaComplexOptions extends ChromaticAlphaComplexOptions {
-  /** Number of layers, including empty layer differences. */
-  layerCount: number;
+/** Options for the initial-colour subcomplexes of {@link chromaticAlphaComplex}. */
+export interface ChromaticAlphaLayersOptions extends ChromaticAlphaComplexOptions {
+  /** Number of layers, including layers with no new points. Each colour is the first layer containing its point, starting at zero. */
+  layers: number;
 }
 
-/** Options of {@link coupledAlphaComplex}. Colours are 0 for survivors and 1 for their complement. */
+/** The shared chromatic alpha complex and its initial-colour subcomplexes. */
+export interface ChromaticAlphaLayers {
+  /** The complex on all colours. */
+  complex: Complex;
+  /** Row j contains the global simplex indices on colours 0 through j in filtration order. */
+  rows: Uint32Array[];
+}
+
+/** Options of {@link coupledAlphaComplex}. Colour 0 selects subset X and 1 selects its complement. */
 export interface CoupledAlphaComplexOptions extends ChromaticAlphaComplexOptions {
-  /** By default, survivors and complement keep their input indices. With survivors and all points, survivor vertices precede the entire input cloud. */
-  encoding?: 'survivors-and-complement' | 'survivors-and-all-points';
+  /** Use X and its complement in input order (default), or list X first and then the entire input cloud. */
+  encoding?: 'subset-x-and-complement' | 'subset-x-and-all-points';
 }
 
 const CHROMATIC_KEYS: Keys<ChromaticAlphaComplexOptions> = { colors: true, maxSquaredRadius: true, maxSimplexDim: true };
-
-const NESTED_KEYS: Keys<NestedAlphaComplexOptions> = { ...CHROMATIC_KEYS, layerCount: true };
-
+const LAYER_KEYS: Keys<ChromaticAlphaLayersOptions> = { ...CHROMATIC_KEYS, layers: true };
 const COUPLED_KEYS: Keys<CoupledAlphaComplexOptions> = { ...CHROMATIC_KEYS, encoding: true };
 
 function buildChromatic(
   points: PointCloud,
   o: Partial<CoupledAlphaComplexOptions>,
   coupled: boolean,
-  layerCount?: number
+  layers?: number
 ): { complex: Complex; colors: Float64Array } {
   const name = coupled ? 'coupledAlphaComplex' : 'chromaticAlphaComplex';
-  const encoding = !coupled || o.encoding === undefined ? 'survivors-and-complement' : oneOf(o.encoding, 'encoding', ['survivors-and-complement', 'survivors-and-all-points']);
+  const encoding = !coupled || o.encoding === undefined ? 'subset-x-and-complement' : oneOf(o.encoding, 'encoding', ['subset-x-and-complement', 'subset-x-and-all-points']);
   const n = checkPoints(points, 'points', { dims: [2, 3] });
   const labels = o.colors;
   if (labels === null || typeof labels !== 'object' || typeof labels.length !== 'number') {
@@ -476,32 +483,63 @@ function buildChromatic(
     if (typeof x !== 'number') throw new TypeError(`colors[${i}] must be a number, got ${kind(x)}`);
     if (coupled && x !== 0 && x !== 1) throw new RangeError(`colors[${i}] must be 0 or 1, got ${x}`);
     c[i] = u32(x, `colors[${i}]`, 0);
-    if (layerCount !== undefined && c[i]! >= layerCount) throw new RangeError('layer index outside layer count');
+    if (layers !== undefined && c[i]! >= layers) throw new RangeError('layer index outside layer count');
   }
   const cutoff = o.maxSquaredRadius === undefined ? Infinity : nonNegative(o.maxSquaredRadius, 'maxSquaredRadius');
   const limit = coupled ? points.d + 1 : 5;
   const cap = maxSimplexDim(o.maxSimplexDim, limit, limit);
   const complex = call(name, (m) => complexOf(
-    m.chromaticAlphaComplexFlat(points.coords, points.d, c, cutoff, cap, encoding === 'survivors-and-all-points'),
+    m.chromaticAlphaComplexFlat(points.coords, points.d, c, cutoff, cap, encoding === 'subset-x-and-all-points'),
     'squaredRadius'
   ));
   return { complex, colors: c };
 }
 
-/** The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [10](https://topolab.ai/tda/docs/references/#cultrera-di-montesano-et-al). */
-export function chromaticAlphaComplex(points: PointCloud, opts: ChromaticAlphaComplexOptions): Complex {
+/**
+ * The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius
+ * [10](https://topolab.ai/tda/docs/references/#cultrera-di-montesano-et-al).
+ * Omit `maxSimplexDim` for the full complex. With `layers: n`, each colour gives the first
+ * layer containing its point. The result includes the complex and n rows of
+ * simplex indices. Row j uses colours 0 through j. Inclusions preserve indices.
+ *
+ * Throws `RangeError` unless there is one unsigned integer colour per point,
+ * with at most four nonempty colours in 2D or three in 3D. When supplied,
+ * `layers` must be a positive integer and every label must be less than `layers`.
+ * Non-numeric labels raise `TypeError`.
+ */
+export function chromaticAlphaComplex(points: PointCloud, opts: ChromaticAlphaLayersOptions): ChromaticAlphaLayers;
+export function chromaticAlphaComplex(points: PointCloud, opts: ChromaticAlphaComplexOptions): Complex;
+export function chromaticAlphaComplex(points: PointCloud, opts: ChromaticAlphaComplexOptions): Complex | ChromaticAlphaLayers {
   module();
-  return buildChromatic(points, options(opts, 'chromaticAlphaComplex', CHROMATIC_KEYS), false).complex;
+  const o = options<ChromaticAlphaLayersOptions>(opts, 'chromaticAlphaComplex', LAYER_KEYS);
+  const { layers } = o;
+  const count = layers === undefined ? undefined : u32(layers, 'layers', 1);
+  const { complex, colors } = buildChromatic(points, o, false, count);
+  if (count === undefined) return complex;
+  const rows: number[][] = Array.from({ length: count }, () => []);
+  for (let i = 0; i < complex.filtrations.length; i++) {
+    let first = 0;
+    for (let j = complex.offsets[i]!; j < complex.offsets[i + 1]!; j++) first = Math.max(first, colors[complex.vertices[j]!]!);
+    for (let layer = first; layer < count; layer++) rows[layer]!.push(i);
+  }
+  return { complex, rows: rows.map((ids) => Uint32Array.from(ids)) };
 }
 
-/** Construct coupled alpha in 2D or 3D for survivors (label 0) and their complement (label 1), or for survivors and all points [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021). */
+/**
+ * Construct coupled alpha in 2D or 3D for subset X and its complement or for X
+ * and the entire cloud [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021).
+ * The default is the full complex. Supply one label per point, 0 for X and
+ * 1 for its complement. A wrong label count or a value outside {0, 1}
+ * raises `RangeError`. Non-numeric labels raise `TypeError`.
+ */
 export function coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex {
   module();
   return buildChromatic(points, options(opts, 'coupledAlphaComplex', COUPLED_KEYS), true).complex;
 }
 
-/** Global simplex indices induced by the selected colours, in filtration order. */
-export function colorSubcomplex(complex: Complex, colors: ArrayLike<number>, subset: ArrayLike<number>): Uint32Array {
+/** Return global simplex indices of the chromatic subcomplex induced by the selected colours, in filtration order.
+ * Throws `RangeError` if any vertex lacks a colour. */
+export function chromaticSubcomplexIndices(complex: Complex, colors: ArrayLike<number>, subset: ArrayLike<number>): Uint32Array {
   const selected = new Set(Array.from(subset, (x) => u32(x, 'subset colour', 0)));
   const indices: number[] = [];
   for (let i = 0; i < complex.filtrations.length; i++) {
@@ -516,23 +554,6 @@ export function colorSubcomplex(complex: Complex, colors: ArrayLike<number>, sub
   return Uint32Array.from(indices);
 }
 
-/** Construct the shared chromatic alpha complex and the simplex indices of each nested layer.
- * Each input label is its first layer, starting at zero.
- * Every row contains indices into the shared complex. Inclusions preserve these indices. */
-export function nestedAlphaComplex(points: PointCloud, opts: NestedAlphaComplexOptions): { complex: Complex; rows: Uint32Array[] } {
-  module();
-  const o = options(opts, 'nestedAlphaComplex', NESTED_KEYS);
-  const count = u32(o.layerCount, 'layerCount', 1);
-  const { complex, colors } = buildChromatic(points, o, false, count);
-  const rows: number[][] = Array.from({ length: count }, () => []);
-  for (let i = 0; i < complex.filtrations.length; i++) {
-    let first = 0;
-    for (let j = complex.offsets[i]!; j < complex.offsets[i + 1]!; j++) first = Math.max(first, colors[complex.vertices[j]!]!);
-    for (let layer = first; layer < count; layer++) rows[layer]!.push(i);
-  }
-  return { complex, rows: rows.map((ids) => Uint32Array.from(ids)) };
-}
-
 // ---------------------------------------------------------------------------
 // Witness
 // ---------------------------------------------------------------------------
@@ -540,22 +561,22 @@ export function nestedAlphaComplex(points: PointCloud, opts: NestedAlphaComplexO
 /** Options of {@link witnessComplex}. */
 export interface WitnessComplexOptions {
   /** The number of landmarks, chosen by farthest-point sampling, a positive integer. Required. */
-  landmarks: number;
-  /** The largest relaxation `a` (a squared length), non-negative. Required. */
-  maxSquaredRelaxation: number;
+  numLandmarks: number;
+  /** The maximum α² (a squared length), non-negative. Required. */
+  maxAlphaSquare: number;
   /** Largest simplex dimension, a non-negative integer. Default 3. */
   maxSimplexDim?: number;
 }
 
-const WITNESS_KEYS: Keys<WitnessComplexOptions> = { landmarks: true, maxSquaredRelaxation: true, maxSimplexDim: true };
+const WITNESS_KEYS: Keys<WitnessComplexOptions> = { numLandmarks: true, maxAlphaSquare: true, maxSimplexDim: true };
 
 /**
  * The Euclidean (relaxed weak) witness complex of a point cloud ([11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)), on
  * squared distances: a set of landmarks is a simplex at the smallest
- * `a <= maxSquaredRelaxation` at which it and its faces are a-witnessed, a
+ * `a <= maxAlphaSquare` at which it and its faces are a-witnessed, a
  * witness w a-witnessing it when its squared distance to the farthest of
  * them is at most `a` more than its squared distance to the nearest other
- * landmark (scale `'squaredRelaxation'`). Landmarks are chosen by
+ * landmark (scale `'alphaSquare'`). Landmarks are chosen by
  * deterministic farthest-point sampling; vertex ids index the landmarks in
  * selection order, not the input points. The strong witness complex is not
  * implemented. A cloud with two points whose squared distance overflows
@@ -565,23 +586,23 @@ export function witnessComplex(points: PointCloud, opts: WitnessComplexOptions):
   module();
   const o = options<WitnessComplexOptions>(opts, 'witnessComplex', WITNESS_KEYS);
   checkPoints(points, 'points', { squaredDistances: true });
-  const landmarks = int(o.landmarks, 'landmarks', 1);
-  const relaxation = nonNegative(o.maxSquaredRelaxation, 'maxSquaredRelaxation');
+  const numLandmarks = int(o.numLandmarks, 'numLandmarks', 1);
+  const relaxation = nonNegative(o.maxAlphaSquare, 'maxAlphaSquare');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
   const { coords, d } = points;
-  return call('witnessComplex', (m) => complexOf(m.euclideanWitnessComplexFlat(coords, d, landmarks, relaxation, cap), 'squaredRelaxation'));
+  return call('witnessComplex', (m) => complexOf(m.euclideanWitnessComplexFlat(coords, d, numLandmarks, relaxation, cap), 'alphaSquare'));
 }
 
 // ---------------------------------------------------------------------------
-// k-fold cover
+// Order-k Delaunay mosaic
 // ---------------------------------------------------------------------------
 
 /**
- * Numerical diagnostics of the k-fold cover builder. `intervalAnomalies`
+ * Numerical diagnostics of the order-k Delaunay mosaic builder. `incompleteRhomboidIntervals`
  * must be 0; anything else means the rhomboid face poset came out
  * incomplete, which cannot happen for input in general position.
  */
-export interface KFoldCoverDiagnostics {
+export interface OrderKDelaunayMosaicDiagnostics {
   /** Cells of the order-k mosaic before octahedra are split into tetrahedra. */
   mosaicCells: number;
   /** Non-simplicial (generation-2) cells that had to be split. */
@@ -593,11 +614,11 @@ export interface KFoldCoverDiagnostics {
    * `Infinity` from overflow or dependent support, counted over all radii,
    * including cells removed by a cutoff. Finite radii are never clipped.
    */
-  clampedCells: number;
+  cellsWithNonfiniteSquaredRadius: number;
   /** Orientation tests that needed exact arithmetic to decide their sign. */
   exactSignFallbacks: number;
-  /** Must be 0. See above. */
-  intervalAnomalies: number;
+  /** Rhomboids missing a radius plus cells missing a vertex. Zero in general position. */
+  incompleteRhomboidIntervals: number;
   /**
    * True when the level sweep could not be certified and the top rhomboids
    * were found by the exact O(n^5) enumeration instead (a cloud on one
@@ -606,23 +627,23 @@ export interface KFoldCoverDiagnostics {
    * throws rather than run the exact path.
    */
   usedExactFallback: boolean;
-  /** 4 · (bounding-box diagonal)², a scale of the input; informational only (no radius is clipped to it). */
-  squaredRadiusBound: number;
+  /** Four times the squared bounding-box diagonal, or +∞ for a zero diagonal. Returned radii may exceed this reference. */
+  squaredRadiusReference: number;
 }
 
 /**
- * The k-fold cover complex: the complex, the k-subset of the input each
+ * The order-k Delaunay mosaic: the complex, the k-subset of the input each
  * vertex stands for, and the diagnostics. Vertex ids index `mosaicVertices`,
  * not the input points.
  */
-export interface KFoldCoverComplex extends Complex {
+export interface OrderKDelaunayMosaic extends Complex {
   /** `mosaicVertices[i]`: the sorted k-subset of input indices vertex `i` stands for. */
   mosaicVertices: number[][];
-  diagnostics: KFoldCoverDiagnostics;
+  diagnostics: OrderKDelaunayMosaicDiagnostics;
 }
 
-/** Options of {@link kFoldCoverComplex}. */
-export interface KFoldCoverComplexOptions {
+/** Options of {@link orderKDelaunayMosaic}. */
+export interface OrderKDelaunayMosaicOptions {
   /** The cover multiplicity, a positive integer (at least `k + 3` points are needed). Required. */
   k: number;
   /** Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`. */
@@ -631,9 +652,9 @@ export interface KFoldCoverComplexOptions {
   maxSimplexDim?: number;
 }
 
-const KFOLD_COMPLEX_KEYS: Keys<KFoldCoverComplexOptions> = { k: true, maxSquaredRadius: true, maxSimplexDim: true };
+const KFOLD_COMPLEX_KEYS: Keys<OrderKDelaunayMosaicOptions> = { k: true, maxSquaredRadius: true, maxSimplexDim: true };
 
-function kFoldArgs(points: PointCloud, o: Partial<KFoldCoverComplexOptions>): { k: number; cutoff: number; cap: number } {
+function kFoldArgs(points: PointCloud, o: Partial<OrderKDelaunayMosaicOptions>): { k: number; cutoff: number; cap: number } {
   const n = checkPoints(points, 'points', { dims: [3] });
   const k = int(o.k, 'k', 1);
   if (n < k + 3) throw new RangeError(`points must hold at least k + 3 points (k = ${k}), got ${n}`);
@@ -641,7 +662,7 @@ function kFoldArgs(points: PointCloud, o: Partial<KFoldCoverComplexOptions>): { 
   return { k, cutoff: Number.isFinite(max) ? max : 0, cap: maxSimplexDim(o.maxSimplexDim, 3) };
 }
 
-function kFoldOf(raw: Raw): KFoldCoverComplex {
+function kFoldOf(raw: Raw): OrderKDelaunayMosaic {
   const flat: Int32Array = raw.mosaicVertices;
   const width: number = raw.mosaicWidth;
   const count: number = raw.mosaicCount;
@@ -659,44 +680,43 @@ function kFoldOf(raw: Raw): KFoldCoverComplex {
       mosaicCells: raw.numMosaicCells,
       octahedra: raw.numOctahedra,
       topRhomboids: raw.numTopRhomboids,
-      clampedCells: raw.numClampedCells,
+      cellsWithNonfiniteSquaredRadius: raw.numCellsWithNonfiniteSquaredRadius,
       exactSignFallbacks: raw.numExactSignFallbacks,
-      intervalAnomalies: raw.numIntervalAnomalies,
+      incompleteRhomboidIntervals: raw.numIncompleteRhomboidIntervals,
       usedExactFallback: raw.usedExactFallback,
-      squaredRadiusBound: raw.squaredRadiusBound
+      squaredRadiusReference: raw.squaredRadiusReference
     }
   };
 }
 
 /**
- * The k-fold cover complex of unweighted points in three dimensions: the
- * order-k Delaunay mosaic filtered by the squared radius function (scale
- * `'squaredRadius'`), the exact nerve of the k-fold cover, so its
- * persistence is the k-fold cover's ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018)). `k = 1` is the
+ * The order-k Delaunay mosaic of unweighted points in three dimensions,
+ * filtered by the squared radius function (scale
+ * `'squaredRadius'`), homotopy equivalent at each radius to the k-fold cover ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018)). `k = 1` is the
  * alpha complex. The input must be genuinely three-dimensional and must not
  * repeat a point; exactly cospherical input that makes two order-k sites
  * coincide (an integer grid from `k = 2`) is refused: perturb it. The mosaic
  * is a pure function of the input.
  */
-export function kFoldCoverComplex(points: PointCloud, opts: KFoldCoverComplexOptions): KFoldCoverComplex {
+export function orderKDelaunayMosaic(points: PointCloud, opts: OrderKDelaunayMosaicOptions): OrderKDelaunayMosaic {
   module();
-  const { k, cutoff, cap } = kFoldArgs(points, options<KFoldCoverComplexOptions>(opts, 'kFoldCoverComplex', KFOLD_COMPLEX_KEYS));
-  return call('kFoldCoverComplex', (m) => kFoldOf(m.kFoldCoverComplexFlat(points.coords, k, cutoff, cap)));
+  const { k, cutoff, cap } = kFoldArgs(points, options<OrderKDelaunayMosaicOptions>(opts, 'orderKDelaunayMosaic', KFOLD_COMPLEX_KEYS));
+  return call('orderKDelaunayMosaic', (m) => kFoldOf(m.orderKDelaunayMosaicFlat(points.coords, k, cutoff, cap)));
 }
 
-/** Options of {@link kFoldCoverPersistence}. */
-export interface KFoldCoverPersistenceOptions extends KFoldCoverComplexOptions, BuilderPersistenceOptions {}
+/** Options of {@link orderKDelaunayMosaicPersistence}. */
+export interface OrderKDelaunayMosaicPersistenceOptions extends OrderKDelaunayMosaicOptions, BuilderPersistenceOptions {}
 
-const KFOLD_PERSISTENCE_KEYS: Keys<KFoldCoverPersistenceOptions> = { ...KFOLD_COMPLEX_KEYS, ...FUSED_KEYS };
+const KFOLD_PERSISTENCE_KEYS: Keys<OrderKDelaunayMosaicPersistenceOptions> = { ...KFOLD_COMPLEX_KEYS, ...FUSED_KEYS };
 
-/** The persistence of {@link kFoldCoverComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function kFoldCoverPersistence(points: PointCloud, opts: KFoldCoverPersistenceOptions): BuilderPersistence<KFoldCoverComplex> {
+/** The persistence of {@link orderKDelaunayMosaic}, built and reduced in one call: homology up to `maxSimplexDim`. */
+export function orderKDelaunayMosaicPersistence(points: PointCloud, opts: OrderKDelaunayMosaicPersistenceOptions): BuilderPersistence<OrderKDelaunayMosaic> {
   module();
-  const o = options<KFoldCoverPersistenceOptions>(opts, 'kFoldCoverPersistence', KFOLD_PERSISTENCE_KEYS);
+  const o = options<OrderKDelaunayMosaicPersistenceOptions>(opts, 'orderKDelaunayMosaicPersistence', KFOLD_PERSISTENCE_KEYS);
   const { k, cutoff, cap } = kFoldArgs(points, o);
   const f = fused(o);
-  return call('kFoldCoverPersistence', (m) =>
-    persistenceOf(m.kFoldCoverPipeline(points.coords, k, cutoff, cap, f.coeff, f.complex), 'squaredRadius', f, cap,
+  return call('orderKDelaunayMosaicPersistence', (m) =>
+    persistenceOf('orderKDelaunayMosaicPersistence', m.orderKDelaunayMosaicPipeline(points.coords, k, cutoff, cap, f.coeff, f.complex), 'squaredRadius', f, cap,
       f.complex, kFoldOf)
   );
 }
@@ -707,15 +727,14 @@ export function kFoldCoverPersistence(points: PointCloud, opts: KFoldCoverPersis
 
 /**
  * The semi-axes of the ellipsoids: a tangent-to-normal ratio `q >= 1`
- * ([7](https://topolab.ai/tda/docs/references/#canova-et-al), §2.1; the `d − 1` tangent semi-axes have length 1, the
- * normal one `1/q`), or `'pca'`, the semi-axes from the normalized local
+ * ([7](https://topolab.ai/tda/docs/references/#canova-et-al), §2.1), where the `d − 1` tangent semi-axes have length 1 and the normal one `1/q`, or `'pca'`, the semi-axes from the normalized local
  * singular values with a 1e-4 floor (the paper's Appendix 8.1).
  */
 export type EllipsoidAxes = number | 'pca';
 
 /** Options of {@link ellipsoids}, shared by the ellipsoid complexes. */
 export interface EllipsoidOptions {
-  /** The local PCA neighbourhood size, an integer `>= 2` (it counts the point itself and is clamped to the number of points). Required. */
+  /** Use the k nearest points including the centre, capped at the sample size. Choose a fixed tangent-to-normal axis ratio q ≥ 1 or estimate relative axis lengths by PCA. Rust calls neighbors neighborhood_size and uses axes_mode with axes_ratio for a fixed ratio. */
   neighbors: number;
   /** The semi-axes: a ratio `>= 1` or `'pca'`. Required. */
   axes: EllipsoidAxes;
@@ -735,9 +754,9 @@ function ellipsoidArgs(points: PointCloud, o: Partial<EllipsoidOptions>): { neig
 
 /**
  * The ellipsoid fitted at one point, for drawing. At value `f` of
- * {@link ellipsoidRipsComplex} the ellipsoid has semi-axes
+ * {@link ripsTypeEllipsoidComplex} the ellipsoid has semi-axes
  * `(f / 2) · semiAxes` along the rows of `frame`; at value `r` of
- * {@link ellipsoidCechComplex}, `r · semiAxes`.
+ * {@link ellipsoidalCechComplex}, `r · semiAxes`.
  */
 export interface EllipsoidGeometry {
   /** The centre: the input point itself, not the neighbourhood mean. */
@@ -776,15 +795,15 @@ export function ellipsoids(points: PointCloud, opts: EllipsoidOptions): Ellipsoi
   return out;
 }
 
-/** Options of {@link ellipsoidRipsComplex}. */
-export interface EllipsoidRipsComplexOptions extends EllipsoidOptions {
-  /** Drop the simplices valued above this edge length, positive (`Infinity` keeps all). Default `Infinity`. */
-  maxEdgeLength?: number;
+/** Options of {@link ripsTypeEllipsoidComplex}. */
+export interface RipsTypeEllipsoidComplexOptions extends EllipsoidOptions {
+  /** Drop the simplices valued above this value of 2r (inclusive cutoff), positive (`Infinity` keeps all). Default `Infinity`. */
+  maxFiltration?: number;
   /** Largest simplex dimension, a non-negative integer. Default 2. */
   maxSimplexDim?: number;
 }
 
-const ELLIPSOID_RIPS_COMPLEX_KEYS: Keys<EllipsoidRipsComplexOptions> = { ...ELLIPSOID_KEYS, maxEdgeLength: true, maxSimplexDim: true };
+const ELLIPSOID_RIPS_COMPLEX_KEYS: Keys<RipsTypeEllipsoidComplexOptions> = { ...ELLIPSOID_KEYS, maxFiltration: true, maxSimplexDim: true };
 
 /**
  * The Rips-type ellipsoid complex of points in two or three dimensions
@@ -792,11 +811,11 @@ const ELLIPSOID_RIPS_COMPLEX_KEYS: Keys<EllipsoidRipsComplexOptions> = { ...ELLI
  * gets an ellipsoid from a local PCA frame, an edge appears when two
  * ellipsoids first touch, and higher simplices come from flag expansion. A
  * flag complex, as the paper builds it (Definition 2.2), not a nerve. Values
- * are twice the birth radius, on the Rips scale (`'edgeLength'`), so
+ * are twice the birth radius, on the 2r scale (`'twiceRadius'`), so
  * `axes: 1` (balls) reproduces {@link ripsComplex}.
  *
  * Complexes above 2^25 simplices are refused with a `RangeError` whose
- * message starts with `input too large:`. Without `maxEdgeLength`, or with
+ * message starts with `input too large:`. Without `maxFiltration`, or with
  * one at which the centroid of the points lies in every ellipsoid (every
  * pair is then an edge), the count of every set of at most
  * `maxSimplexDim + 1` points is checked before any pair is solved.
@@ -808,53 +827,53 @@ const ELLIPSOID_RIPS_COMPLEX_KEYS: Keys<EllipsoidRipsComplexOptions> = { ...ELLI
  * `RangeError` is raised. Rescale the points and the cutoff by the same
  * factor.
  */
-export function ellipsoidRipsComplex(points: PointCloud, opts: EllipsoidRipsComplexOptions): Complex {
+export function ripsTypeEllipsoidComplex(points: PointCloud, opts: RipsTypeEllipsoidComplexOptions): Complex {
   module();
-  const o = options<EllipsoidRipsComplexOptions>(opts, 'ellipsoidRipsComplex', ELLIPSOID_RIPS_COMPLEX_KEYS);
+  const o = options<RipsTypeEllipsoidComplexOptions>(opts, 'ripsTypeEllipsoidComplex', ELLIPSOID_RIPS_COMPLEX_KEYS);
   const { neighbors, ratio } = ellipsoidArgs(points, o);
-  const cutoff = o.maxEdgeLength === undefined ? 0 : positive(o.maxEdgeLength, 'maxEdgeLength');
+  const cutoff = o.maxFiltration === undefined ? 0 : positive(o.maxFiltration, 'maxFiltration');
   const cap = maxSimplexDim(o.maxSimplexDim, 2);
   const { coords, d } = points;
-  return call('ellipsoidRipsComplex', (m) => complexOf(m.ellipsoidRipsComplexFlat(coords, d, neighbors, ratio, cap, cutoff), 'edgeLength'));
+  return call('ripsTypeEllipsoidComplex', (m) => complexOf(m.ripsTypeEllipsoidComplexFlat(coords, d, neighbors, ratio, cap, cutoff), 'twiceRadius'));
 }
 
-/** Options of {@link ellipsoidRipsPersistence}. */
-export interface EllipsoidRipsPersistenceOptions extends EllipsoidRipsComplexOptions, BuilderPersistenceOptions {}
+/** Options of {@link ripsTypeEllipsoidPersistence}. */
+export interface RipsTypeEllipsoidPersistenceOptions extends RipsTypeEllipsoidComplexOptions, BuilderPersistenceOptions {}
 
-const ELLIPSOID_RIPS_PERSISTENCE_KEYS: Keys<EllipsoidRipsPersistenceOptions> = { ...ELLIPSOID_RIPS_COMPLEX_KEYS, ...FUSED_KEYS };
+const ELLIPSOID_RIPS_PERSISTENCE_KEYS: Keys<RipsTypeEllipsoidPersistenceOptions> = { ...ELLIPSOID_RIPS_COMPLEX_KEYS, ...FUSED_KEYS };
 
-/** The persistence of {@link ellipsoidRipsComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function ellipsoidRipsPersistence(points: PointCloud, opts: EllipsoidRipsPersistenceOptions): BuilderPersistence {
+/** The persistence of {@link ripsTypeEllipsoidComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
+export function ripsTypeEllipsoidPersistence(points: PointCloud, opts: RipsTypeEllipsoidPersistenceOptions): BuilderPersistence {
   module();
-  const o = options<EllipsoidRipsPersistenceOptions>(opts, 'ellipsoidRipsPersistence', ELLIPSOID_RIPS_PERSISTENCE_KEYS);
+  const o = options<RipsTypeEllipsoidPersistenceOptions>(opts, 'ripsTypeEllipsoidPersistence', ELLIPSOID_RIPS_PERSISTENCE_KEYS);
   const { neighbors, ratio } = ellipsoidArgs(points, o);
-  const cutoff = o.maxEdgeLength === undefined ? 0 : positive(o.maxEdgeLength, 'maxEdgeLength');
+  const cutoff = o.maxFiltration === undefined ? 0 : positive(o.maxFiltration, 'maxFiltration');
   const cap = maxSimplexDim(o.maxSimplexDim, 2);
   const f = fused(o);
   const { coords, d } = points;
-  return call('ellipsoidRipsPersistence', (m) =>
-    persistenceOf(m.ellipsoidRipsPipeline(coords, d, neighbors, ratio, cap, cutoff, f.coeff, f.complex), 'edgeLength',
-      f, cap, f.complex, (raw) => complexOf(raw, 'edgeLength'))
+  return call('ripsTypeEllipsoidPersistence', (m) =>
+    persistenceOf('ripsTypeEllipsoidPersistence', m.ripsTypeEllipsoidPipeline(coords, d, neighbors, ratio, cap, cutoff, f.coeff, f.complex), 'twiceRadius',
+      f, cap, f.complex, (raw) => complexOf(raw, 'twiceRadius'))
   );
 }
 
-/** Options of {@link ellipsoidCechComplex}. */
-export interface EllipsoidCechComplexOptions extends EllipsoidOptions {
+/** Options of {@link ellipsoidalCechComplex}. */
+export interface EllipsoidalCechComplexOptions extends EllipsoidOptions {
   /** Drop the simplices valued above this radius, positive (`Infinity` keeps all). Default `Infinity`; without one every triple reaches the solver, so pass one. */
   maxRadius?: number;
   /** Largest simplex dimension, a non-negative integer. Default 2. */
   maxSimplexDim?: number;
 }
 
-const ELLIPSOID_CECH_COMPLEX_KEYS: Keys<EllipsoidCechComplexOptions> = { ...ELLIPSOID_KEYS, maxRadius: true, maxSimplexDim: true };
+const ELLIPSOID_CECH_COMPLEX_KEYS: Keys<EllipsoidalCechComplexOptions> = { ...ELLIPSOID_KEYS, maxRadius: true, maxSimplexDim: true };
 
 /**
- * The ellipsoidal Čech complex, a nerve ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): the ellipsoids of {@link ellipsoidRipsComplex}, but a simplex enters
+ * The ellipsoidal Čech complex, a nerve ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): the ellipsoids of {@link ripsTypeEllipsoidComplex}, but a simplex enters
  * only when the ellipsoids of all its vertices share a point, at the
  * smallest radius at which they do (scale `'radius'`). The ellipsoids are
  * convex, so the cover is good and the nerve lemma applies: its persistence
  * is the persistence of the growing union of ellipsoids. It is a subcomplex
- * of {@link ellipsoidRipsComplex} on the same input, each shared simplex
+ * of {@link ripsTypeEllipsoidComplex} on the same input, each shared simplex
  * entering no earlier here (at half the value, on the radius scale), and
  * `axes: 1` reproduces {@link cechComplex}, simplex for simplex, with
  * values equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16
@@ -869,32 +888,32 @@ const ELLIPSOID_CECH_COMPLEX_KEYS: Keys<EllipsoidCechComplexOptions> = { ...ELLI
  * If a nonzero radius rounds to zero or a radius overflows, a `RangeError` is
  * raised. Rescale the points and the cutoff by the same factor.
  */
-export function ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex {
+export function ellipsoidalCechComplex(points: PointCloud, opts: EllipsoidalCechComplexOptions): Complex {
   module();
-  const o = options<EllipsoidCechComplexOptions>(opts, 'ellipsoidCechComplex', ELLIPSOID_CECH_COMPLEX_KEYS);
+  const o = options<EllipsoidalCechComplexOptions>(opts, 'ellipsoidalCechComplex', ELLIPSOID_CECH_COMPLEX_KEYS);
   const { neighbors, ratio } = ellipsoidArgs(points, o);
   const cutoff = o.maxRadius === undefined ? 0 : positive(o.maxRadius, 'maxRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 2);
   const { coords, d } = points;
-  return call('ellipsoidCechComplex', (m) => complexOf(m.ellipsoidCechComplexFlat(coords, d, neighbors, ratio, cap, cutoff), 'radius'));
+  return call('ellipsoidalCechComplex', (m) => complexOf(m.ellipsoidalCechComplexFlat(coords, d, neighbors, ratio, cap, cutoff), 'radius'));
 }
 
-/** Options of {@link ellipsoidCechPersistence}. */
-export interface EllipsoidCechPersistenceOptions extends EllipsoidCechComplexOptions, BuilderPersistenceOptions {}
+/** Options of {@link ellipsoidalCechPersistence}. */
+export interface EllipsoidalCechPersistenceOptions extends EllipsoidalCechComplexOptions, BuilderPersistenceOptions {}
 
-const ELLIPSOID_CECH_PERSISTENCE_KEYS: Keys<EllipsoidCechPersistenceOptions> = { ...ELLIPSOID_CECH_COMPLEX_KEYS, ...FUSED_KEYS };
+const ELLIPSOID_CECH_PERSISTENCE_KEYS: Keys<EllipsoidalCechPersistenceOptions> = { ...ELLIPSOID_CECH_COMPLEX_KEYS, ...FUSED_KEYS };
 
-/** The persistence of {@link ellipsoidCechComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function ellipsoidCechPersistence(points: PointCloud, opts: EllipsoidCechPersistenceOptions): BuilderPersistence {
+/** The persistence of {@link ellipsoidalCechComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
+export function ellipsoidalCechPersistence(points: PointCloud, opts: EllipsoidalCechPersistenceOptions): BuilderPersistence {
   module();
-  const o = options<EllipsoidCechPersistenceOptions>(opts, 'ellipsoidCechPersistence', ELLIPSOID_CECH_PERSISTENCE_KEYS);
+  const o = options<EllipsoidalCechPersistenceOptions>(opts, 'ellipsoidalCechPersistence', ELLIPSOID_CECH_PERSISTENCE_KEYS);
   const { neighbors, ratio } = ellipsoidArgs(points, o);
   const cutoff = o.maxRadius === undefined ? 0 : positive(o.maxRadius, 'maxRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 2);
   const f = fused(o);
   const { coords, d } = points;
-  return call('ellipsoidCechPersistence', (m) =>
-    persistenceOf(m.ellipsoidCechPipeline(coords, d, neighbors, ratio, cap, cutoff, f.coeff, f.complex), 'radius', f,
+  return call('ellipsoidalCechPersistence', (m) =>
+    persistenceOf('ellipsoidalCechPersistence', m.ellipsoidalCechPipeline(coords, d, neighbors, ratio, cap, cutoff, f.coeff, f.complex), 'radius', f,
       cap, f.complex, (raw) => complexOf(raw, 'radius'))
   );
 }
@@ -905,9 +924,9 @@ export function ellipsoidCechPersistence(points: PointCloud, opts: EllipsoidCech
 
 /** Options of {@link wings}, shared by the wing complex. */
 export interface WingOptions {
-  /** The spine ratio q (spine half-length over wing length), in [0, 1]. Required. */
+  /** Ratio of the shared half-segment to ε, in [0, 1]. Required. */
   q: number;
-  /** The wing angle θ, in (0, π/2]. Required. */
+  /** The wing angle θ in radians, in (0, π/2]. Required. */
   theta: number;
   /**
    * The unit normal at every point, `[x0, y0, x1, y1, …]`, or the number of
@@ -962,7 +981,7 @@ export interface WingGeometry {
   normalSource: WingNormalSource;
   /** Radius of the fitted osculating circle, `1/|κ|`; `Infinity` for supplied normals or a singular fit. */
   curvatureRadius: number;
-  /** Mean distance to the k nearest neighbours, the scale the curvature clamp compares against; `Infinity` for supplied normals. */
+  /** For fitted normals use the mean distance to the available k nearest other points plus 10⁻¹⁸. Use +∞ for supplied normals or an isolated point. See [39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026), Eq. 3.1 for normal input. */
   neighborhoodScale: number;
   /**
    * The wing polygon at unit scale: six offsets from `point`, in the order
@@ -1007,10 +1026,10 @@ export interface WingComplexOptions extends WingOptions {
 const WING_COMPLEX_KEYS: Keys<WingComplexOptions> = { ...WING_KEYS, maxEpsilon: true, maxSimplexDim: true };
 
 /**
- * The curvature-adaptive wing complex of a planar point cloud, a flag
+ * The (q, θ)-wing complex at scale ε of a planar point cloud, a flag
  * complex (not a nerve) ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)). Pair
  * births are analytic; the 1-skeleton is expanded to a flag complex by the
- * Rust core. Values on the wing scale ε (`'epsilon'`).
+ * Rust core. The (q, θ)-wing at scale ε has a shared half-segment of length qε and wing edges of length ε at angle θ. Values on the wing scale ε (`'epsilon'`).
  */
 export function wingComplex(points: PointCloud, opts: WingComplexOptions): Complex {
   module();
@@ -1035,7 +1054,7 @@ export function wingPersistence(points: PointCloud, opts: WingPersistenceOptions
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
   const f = fused(o);
   return call('wingPersistence', (m) =>
-    persistenceOf(m.wingPipeline(points.coords, q, theta, normals, cap, maxEpsilon, f.coeff, f.complex), 'epsilon',
+    persistenceOf('wingPersistence', m.wingPipeline(points.coords, q, theta, normals, cap, maxEpsilon, f.coeff, f.complex), 'epsilon',
       f, cap, f.complex, (raw) => complexOf(raw, 'epsilon'))
   );
 }
@@ -1044,9 +1063,9 @@ export function wingPersistence(points: PointCloud, opts: WingPersistenceOptions
 // Box filtration
 // ---------------------------------------------------------------------------
 
-/** Numerical diagnostics of the box filtration's growth engine. `iterationCapHits` must be 0. */
+/** Numerical diagnostics of the box filtration's expansion engine. `iterationCapHits` must be 0. */
 export interface BoxFiltrationDiagnostics {
-  /** Growth subproblems solved: `numBoxes · numSteps`. */
+  /** Box expansion subproblems solved: `numBoxes · numSteps`. */
   expansions: number;
   /** Steepest-descent moves summed over all of them; a cost measure. */
   descentSteps: number;
@@ -1068,12 +1087,12 @@ export interface BoxExtent {
  * the grid, the diagnostics and, on request, the grown boxes.
  */
 export interface BoxFiltration extends Complex {
-  /** m: the number of growth steps taken. */
+  /** m: the number of expansion steps taken. */
   numSteps: number;
-  /** π: the growth increment and the grid spacing. */
+  /** π: the step length and the grid spacing. */
   stepSize: number;
-  /** The growth aggressiveness the boxes were grown with. */
-  growth: number;
+  /** The weight α used in the box objective. */
+  weight: number;
   /** The last step at which an edge entered: the last interesting scale. */
   maxBirthStep: number;
   /** Edges of the 1-skeleton, before the dimension cap. */
@@ -1085,14 +1104,14 @@ export interface BoxFiltration extends Complex {
 
 /** Options of {@link boxFiltration}. */
 export interface BoxFiltrationOptions {
-  /** π > 0, finite: the growth increment and the grid of values. Required. */
+  /** π > 0, finite: the step length and grid spacing. Required. */
   stepSize: number;
   /**
-   * The growth aggressiveness, in [0, 1]: 0 never grows (the discrete
+   * The weight α, in [0, 1]: 0 never grows (the discrete
    * complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips
    * filtration on the grid). The paper's experiments use about 0.5. Required.
    */
-  growth: number;
+  weight: number;
   /** Stop after this many steps, a positive integer. Default: the paper's m, the first step whose neighbourhood covers the whole cloud. */
   maxSteps?: number;
   /** Largest simplex dimension, a non-negative integer. Default 3. */
@@ -1105,17 +1124,17 @@ export interface BoxFiltrationOptions {
   boxes?: boolean;
 }
 
-const BOX_KEYS: Keys<BoxFiltrationOptions> = { stepSize: true, growth: true, maxSteps: true, maxSimplexDim: true, boxes: true };
+const BOX_KEYS: Keys<BoxFiltrationOptions> = { stepSize: true, weight: true, maxSteps: true, maxSimplexDim: true, boxes: true };
 
 function boxArgs(points: PointCloud, o: Partial<BoxFiltrationOptions>) {
   checkPoints(points, 'points', { dims: [2, 3] });
   const stepSize = finite(o.stepSize, 'stepSize');
   if (!(stepSize > 0)) throw new RangeError(`stepSize must be positive, got ${stepSize}`);
-  const growth = num(o.growth, 'growth');
-  if (!(growth >= 0 && growth <= 1)) throw new RangeError(`growth must lie in [0, 1], got ${growth}`);
+  const weight = num(o.weight, 'weight');
+  if (!(weight >= 0 && weight <= 1)) throw new RangeError(`weight must lie in [0, 1], got ${weight}`);
   // 0 is the engine's "the paper's m"
   const maxSteps = o.maxSteps === undefined ? 0 : int(o.maxSteps, 'maxSteps', 1);
-  return { stepSize, growth, maxSteps, cap: maxSimplexDim(o.maxSimplexDim, 3), boxes: boolOption(o.boxes, 'boxes', false) };
+  return { stepSize, weight, maxSteps, cap: maxSimplexDim(o.maxSimplexDim, 3), boxes: boolOption(o.boxes, 'boxes', false) };
 }
 
 function boxOf(d: number, withBoxes: boolean): (raw: Raw) => BoxFiltration {
@@ -1137,10 +1156,10 @@ function boxOf(d: number, withBoxes: boolean): (raw: Raw) => BoxFiltration {
       }
     }
     return {
-      ...complexOf(raw, 'growthRadius'),
+      ...complexOf(raw, 'stepLength'),
       numSteps: raw.numSteps,
       stepSize: raw.stepSize,
-      growth: raw.alpha,
+      weight: raw.alpha,
       maxBirthStep: raw.maxBirthStep,
       numEdges: raw.numEdges,
       ...(boxes !== undefined ? { boxes } : {}),
@@ -1154,13 +1173,14 @@ function boxOf(d: number, withBoxes: boolean): (raw: Raw) => BoxFiltration {
 }
 
 /**
- * The box filtration of points in two or three dimensions, a nerve
+ * Box filtration with the point cover, starting with one box per input point.
+ * For points in two or three dimensions this is a nerve
  * ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts
  * as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of
- * radius `j · stepSize` around itself (scale `'growthRadius'`), following
- * the paper's rule: growth is worth taking when it covers other points (each
- * worth `growth`) for less than it costs in added width (each unit worth
- * `1 − growth`). Simplices enter when their boxes first intersect; boxes
+ * radius `j · stepSize` around itself (scale `'stepLength'`), following
+ * the paper's rule: expansion is worth taking when it covers other points (each
+ * worth `weight`) for less than it costs in added width (each unit worth
+ * `1 − weight`). Simplices enter when their boxes first intersect; boxes
  * have the Helly property, so the flag complex of the intersection graph is
  * the nerve and the nerve theorem applies.
  *
@@ -1179,7 +1199,7 @@ export function boxFiltration(points: PointCloud, opts: BoxFiltrationOptions): B
   module();
   const a = boxArgs(points, options<BoxFiltrationOptions>(opts, 'boxFiltration', BOX_KEYS));
   const { coords, d } = points;
-  return call('boxFiltration', (m) => boxOf(d, a.boxes)(m.boxFiltrationFlat(coords, d, a.stepSize, a.growth, a.maxSteps, a.cap, a.boxes)));
+  return call('boxFiltration', (m) => boxOf(d, a.boxes)(m.boxFiltrationFlat(coords, d, a.stepSize, a.weight, a.maxSteps, a.cap, a.boxes)));
 }
 
 /** Options of {@link boxFiltrationPersistence}. */
@@ -1199,8 +1219,8 @@ export function boxFiltrationPersistence(points: PointCloud, opts: BoxFiltration
   const f = fused(o);
   const { coords, d } = points;
   return call('boxFiltrationPersistence', (m) =>
-    persistenceOf(m.boxFiltrationPipeline(coords, d, a.stepSize, a.growth, a.maxSteps, a.cap, a.boxes, f.coeff, f.complex),
-      'growthRadius', f, a.cap, f.complex, boxOf(d, a.boxes))
+    persistenceOf('boxFiltrationPersistence', m.boxFiltrationPipeline(coords, d, a.stepSize, a.weight, a.maxSteps, a.cap, a.boxes, f.coeff, f.complex),
+      'stepLength', f, a.cap, f.complex, boxOf(d, a.boxes))
   );
 }
 

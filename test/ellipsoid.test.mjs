@@ -9,7 +9,7 @@
  *
  * Note on labelling: this is a FLAG complex, which is what the paper builds and
  * says it builds. It is not a nerve. The nerve over the same ellipsoids is
- * `ellipsoidCechComplex` (test/ellipsoid_cech.test.mjs).
+ * `ellipsoidalCechComplex` (test/ellipsoidal_cech.test.mjs).
  */
 
 import { test } from 'node:test';
@@ -65,7 +65,7 @@ function dimensionCounts(complex) {
 /** Distinct vertex ids of a complex (was flatComplexStats(c).vertices). */
 const vertexCount = (complex) => new Set(complex.vertices).size;
 
-test('ellipsoidRipsComplex - builds a filtered complex on a noisy circle', () => {
+test('ripsTypeEllipsoidComplex - builds a filtered complex on a noisy circle', () => {
   const rng = makeRng(0xC1C1E);
   const rows = [];
   const n = 30;
@@ -74,10 +74,10 @@ test('ellipsoidRipsComplex - builds a filtered complex on a noisy circle', () =>
     rows.push([Math.cos(t) + 0.04 * rng(), Math.sin(t) + 0.04 * rng()]);
   }
 
-  const result = tda.ellipsoidRipsComplex(tda.pointCloud(rows), { neighbors: 8, axes: 2, maxSimplexDim: 2 });
+  const result = tda.ripsTypeEllipsoidComplex(tda.pointCloud(rows), { neighbors: 8, axes: 2, maxSimplexDim: 2 });
   const counts = dimensionCounts(result);
 
-  assert.strictEqual(result.scale, 'edgeLength');
+  assert.strictEqual(result.scale, 'twiceRadius');
   assert.strictEqual(vertexCount(result), n);
   assert.strictEqual(counts[0], n);
   assert.ok(counts[1] > 0, 'expected edges');
@@ -88,12 +88,12 @@ test('ellipsoidRipsComplex - builds a filtered complex on a noisy circle', () =>
   }
 });
 
-test('ellipsoidRipsComplex - output is a flag complex with max-of-edges filtration', () => {
+test('ripsTypeEllipsoidComplex - output is a flag complex with max-of-edges filtration', () => {
   // The defining property: a simplex is present exactly when all its edges are,
   // and its filtration is the largest of those edge values.
   const points = randomCloud(22, 2, 0xF1A6);
   const result = tda.materialize(
-    tda.ellipsoidRipsComplex(points, { neighbors: 7, axes: 2.5, maxSimplexDim: 3, maxEdgeLength: 1.4 }));
+    tda.ripsTypeEllipsoidComplex(points, { neighbors: 7, axes: 2.5, maxSimplexDim: 3, maxFiltration: 1.4 }));
 
   const filtration = new Map();
   for (const s of result) filtration.set(key(s.vertices), s.filtration);
@@ -118,15 +118,16 @@ test('ellipsoidRipsComplex - output is a flag complex with max-of-edges filtrati
   assert.ok(checkedEdges > 0, 'expected higher simplices to check');
 });
 
-test('ellipsoidRipsComplex - isotropic limit reproduces the Rips filtration', () => {
+test('ripsTypeEllipsoidComplex - isotropic limit reproduces the Rips filtration', () => {
   // Ratio 1 makes every ellipsoid a ball, so the complex must coincide with the
   // Rips complex, values included. This is the convention check on the emitted
-  // filtration (twice the birth radius, the 'edgeLength' scale of ripsComplex).
+  // filtration (twice the birth radius, also the edge length for ordinary Rips).
   for (const d of [2, 3]) {
     const points = randomCloud(18, d, 0x1507 + d);
-    const ellipsoidComplex = tda.ellipsoidRipsComplex(points, { neighbors: 6, axes: 1, maxSimplexDim: 2 });
+    const ellipsoidComplex = tda.ripsTypeEllipsoidComplex(points, { neighbors: 6, axes: 1, maxSimplexDim: 2 });
     const ripsComplex = tda.ripsComplex(points, { maxEdgeLength: 1e9, maxSimplexDim: 2 });
-    assert.strictEqual(ellipsoidComplex.scale, ripsComplex.scale, `d ${d}: the two scales differ`);
+    assert.strictEqual(ellipsoidComplex.scale, 'twiceRadius');
+    assert.strictEqual(ripsComplex.scale, 'edgeLength');
     const ellipsoid = tda.materialize(ellipsoidComplex);
     const rips = tda.materialize(ripsComplex);
 
@@ -144,13 +145,13 @@ test('ellipsoidRipsComplex - isotropic limit reproduces the Rips filtration', ()
   }
 });
 
-test('ellipsoidRipsComplex - edges obey the Rips sandwich of Prop. 2.5', () => {
+test('ripsTypeEllipsoidComplex - edges obey the Rips sandwich of Prop. 2.5', () => {
   // R_{eps/q} subset E_eps^q subset R_eps, i.e. dist <= filtration <= q * dist
   // in the emitted units.
   for (const q of [1.5, 3, 8]) {
     for (const d of [2, 3]) {
       const points = randomCloud(16, d, 0x5A4D + d);
-      const result = tda.ellipsoidRipsComplex(points, { neighbors: 6, axes: q, maxSimplexDim: 1 });
+      const result = tda.ripsTypeEllipsoidComplex(points, { neighbors: 6, axes: q, maxSimplexDim: 1 });
       let edges = 0;
       for (const s of tda.materialize(result)) {
         if (s.vertices.length !== 2) continue;
@@ -167,10 +168,10 @@ test('ellipsoidRipsComplex - edges obey the Rips sandwich of Prop. 2.5', () => {
   }
 });
 
-test("ellipsoidRipsComplex - 'pca' axes are accepted and differ from a fixed ratio", () => {
+test("ripsTypeEllipsoidComplex - 'pca' axes are accepted and differ from a fixed ratio", () => {
   const points = randomCloud(20, 3, 0xBEEF);
-  const pca = tda.ellipsoidRipsComplex(points, { neighbors: 8, axes: 'pca', maxSimplexDim: 1 });
-  const fixed = tda.ellipsoidRipsComplex(points, { neighbors: 8, axes: 2, maxSimplexDim: 1 });
+  const pca = tda.ripsTypeEllipsoidComplex(points, { neighbors: 8, axes: 'pca', maxSimplexDim: 1 });
+  const fixed = tda.ripsTypeEllipsoidComplex(points, { neighbors: 8, axes: 2, maxSimplexDim: 1 });
 
   assert.ok(pca.filtrations.length > 0);
   const pcaEdges = tda.materialize(pca).filter((s) => s.vertices.length === 2);
@@ -185,12 +186,12 @@ test("ellipsoidRipsComplex - 'pca' axes are accepted and differ from a fixed rat
   assert.ok(differing > 0, 'pca and fixed-ratio axes produced identical births');
 });
 
-test('ellipsoidRipsComplex - maxEdgeLength caps the emitted values', () => {
+test('ripsTypeEllipsoidComplex - maxFiltration caps the emitted values', () => {
   const points = randomCloud(24, 2, 0xCA9);
   const cap = 0.9;
   const capped = tda.materialize(
-    tda.ellipsoidRipsComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2, maxEdgeLength: cap }));
-  const full = tda.materialize(tda.ellipsoidRipsComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 }));
+    tda.ripsTypeEllipsoidComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2, maxFiltration: cap }));
+  const full = tda.materialize(tda.ripsTypeEllipsoidComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 }));
 
   assert.ok(capped.length < full.length);
   for (const s of capped) {
@@ -208,9 +209,9 @@ test('ellipsoidRipsComplex - maxEdgeLength caps the emitted values', () => {
   }
 });
 
-test('ellipsoidRipsComplex - maxSimplexDim 0 yields vertices only', () => {
+test('ripsTypeEllipsoidComplex - maxSimplexDim 0 yields vertices only', () => {
   const points = randomCloud(10, 2, 0xD100);
-  const result = tda.materialize(tda.ellipsoidRipsComplex(points, { neighbors: 5, axes: 2, maxSimplexDim: 0 }));
+  const result = tda.materialize(tda.ripsTypeEllipsoidComplex(points, { neighbors: 5, axes: 2, maxSimplexDim: 0 }));
   assert.strictEqual(result.length, 10);
   for (const s of result) {
     assert.strictEqual(s.vertices.length, 1);
@@ -218,18 +219,18 @@ test('ellipsoidRipsComplex - maxSimplexDim 0 yields vertices only', () => {
   }
 });
 
-test('ellipsoidRipsComplex - duplicate points give a zero-filtration edge', () => {
+test('ripsTypeEllipsoidComplex - duplicate points give a zero-filtration edge', () => {
   const points = { coords: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 1, 1, 1), d: 2 };
-  const result = tda.ellipsoidRipsComplex(points, { neighbors: 3, axes: 2, maxSimplexDim: 1 });
+  const result = tda.ripsTypeEllipsoidComplex(points, { neighbors: 3, axes: 2, maxSimplexDim: 1 });
   const edge = tda.materialize(result).find((s) => key(s.vertices) === '0,1');
   assert.ok(edge !== undefined);
   assert.strictEqual(edge.filtration, 0);
 });
 
-test('ellipsoidRipsComplex - is deterministic across repeated calls', () => {
+test('ripsTypeEllipsoidComplex - is deterministic across repeated calls', () => {
   const points = randomCloud(18, 3, 0xDE7);
-  const a = tda.materialize(tda.ellipsoidRipsComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 }));
-  const b = tda.materialize(tda.ellipsoidRipsComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 }));
+  const a = tda.materialize(tda.ripsTypeEllipsoidComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 }));
+  const b = tda.materialize(tda.ripsTypeEllipsoidComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 }));
   assert.strictEqual(a.length, b.length);
   for (let i = 0; i < a.length; i++) {
     assert.deepStrictEqual(a[i].vertices, b[i].vertices);
@@ -301,7 +302,7 @@ test('ellipsoids - matches the complex it is drawn alongside', () => {
   for (const g of geometry) {
     assert.deepStrictEqual(g.semiAxes, [1, 1]);
   }
-  const complex = tda.ellipsoidRipsComplex(points, { neighbors: 5, axes: 1, maxSimplexDim: 1 });
+  const complex = tda.ripsTypeEllipsoidComplex(points, { neighbors: 5, axes: 1, maxSimplexDim: 1 });
   for (const s of tda.materialize(complex)) {
     if (s.vertices.length !== 2) continue;
     const [i, j] = s.vertices;
@@ -314,44 +315,44 @@ test('ellipsoid functions reject invalid arguments', () => {
   const range = (message) => ({ name: 'RangeError', message });
 
   // Ambient dimension is 2 or 3 only; higher is explicitly out of scope.
-  assert.throws(() => tda.ellipsoidRipsComplex({ coords: points.coords, d: 4 }, { neighbors: 5, axes: 2 }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex({ coords: points.coords, d: 4 }, { neighbors: 5, axes: 2 }),
     range(/^points\.d must be 2 or 3, got 4$/));
-  assert.throws(() => tda.ellipsoidRipsComplex({ coords: points.coords, d: 1 }, { neighbors: 5, axes: 2 }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex({ coords: points.coords, d: 1 }, { neighbors: 5, axes: 2 }),
     range(/^points\.d must be 2 or 3, got 1$/));
   assert.throws(() => tda.ellipsoids({ coords: points.coords, d: 4 }, { neighbors: 5, axes: 2 }),
     range(/^points\.d must be 2 or 3, got 4$/));
 
   // Ragged coordinate array; plain arrays are not a point cloud.
-  assert.throws(() => tda.ellipsoidRipsComplex({ coords: Float64Array.of(0, 1, 2), d: 2 }, { neighbors: 5, axes: 2 }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex({ coords: Float64Array.of(0, 1, 2), d: 2 }, { neighbors: 5, axes: 2 }),
     range(/^points\.coords must hold a positive whole number of points of 2 coordinates, got length 3$/));
-  assert.throws(() => tda.ellipsoidRipsComplex({ coords: [0, 0, 1, 1], d: 2 }, { neighbors: 5, axes: 2 }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex({ coords: [0, 0, 1, 1], d: 2 }, { neighbors: 5, axes: 2 }),
     { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ });
 
   // Too few points.
-  assert.throws(() => tda.ellipsoidRipsComplex({ coords: Float64Array.of(0, 1), d: 2 }, { neighbors: 5, axes: 2 }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex({ coords: Float64Array.of(0, 1), d: 2 }, { neighbors: 5, axes: 2 }),
     range(/^points must hold at least 2 points, got 1$/));
 
   // Neighbourhood size.
-  assert.throws(() => tda.ellipsoidRipsComplex(points, { neighbors: 1, axes: 2 }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex(points, { neighbors: 1, axes: 2 }),
     range(/^neighbors must be an integer from 2 to 2147483647, got 1$/));
-  assert.throws(() => tda.ellipsoidRipsComplex(points, { neighbors: 5.5, axes: 2 }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex(points, { neighbors: 5.5, axes: 2 }),
     range(/^neighbors must be an integer from 2 to 2147483647, got 5\.5$/));
 
   // Axes: a ratio below 1 is meaningless (the long axis is normalized to 1).
-  assert.throws(() => tda.ellipsoidRipsComplex(points, { neighbors: 5, axes: 0.5 }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex(points, { neighbors: 5, axes: 0.5 }),
     range(/^axes must be a finite ratio >= 1 or 'pca', got 0\.5$/));
-  assert.throws(() => tda.ellipsoidRipsComplex(points, { neighbors: 5, axes: 'ratio' }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex(points, { neighbors: 5, axes: 'ratio' }),
     { name: 'TypeError', message: /^axes must be a number or 'pca', got string ratio$/ });
-  assert.throws(() => tda.ellipsoidRipsComplex(points, { neighbors: 5, axes: Infinity }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex(points, { neighbors: 5, axes: Infinity }),
     range(/^axes must be a finite ratio >= 1 or 'pca', got Infinity$/));
 
   // Simplex dimension and cutoff.
-  assert.throws(() => tda.ellipsoidRipsComplex(points, { neighbors: 5, axes: 2, maxSimplexDim: -1 }),
+  assert.throws(() => tda.ripsTypeEllipsoidComplex(points, { neighbors: 5, axes: 2, maxSimplexDim: -1 }),
     range(/^maxSimplexDim must be an integer from 0 to 2147483647, got -1$/));
-  assert.throws(() => tda.ellipsoidRipsComplex(points, { neighbors: 5, axes: 2, maxEdgeLength: 0 }),
-    range(/^maxEdgeLength must be positive, got 0$/));
-  assert.throws(() => tda.ellipsoidRipsComplex(points, { neighbors: 5, axes: 2, maxEdgeLength: -3 }),
-    range(/^maxEdgeLength must be positive, got -3$/));
+  assert.throws(() => tda.ripsTypeEllipsoidComplex(points, { neighbors: 5, axes: 2, maxFiltration: 0 }),
+    range(/^maxFiltration must be positive, got 0$/));
+  assert.throws(() => tda.ripsTypeEllipsoidComplex(points, { neighbors: 5, axes: 2, maxFiltration: -3 }),
+    range(/^maxFiltration must be positive, got -3$/));
 });
 
 test('ellipsoid functions require the module to be loaded', async () => {
@@ -359,15 +360,15 @@ test('ellipsoid functions require the module to be loaded', async () => {
   const notLoaded = { name: 'Error', message: '@topolab/tda is not loaded: await load() first' };
   tda.unload();
   try {
-    assert.throws(() => tda.ellipsoidRipsComplex(points, { neighbors: 2, axes: 2, maxSimplexDim: 1 }), notLoaded);
+    assert.throws(() => tda.ripsTypeEllipsoidComplex(points, { neighbors: 2, axes: 2, maxSimplexDim: 1 }), notLoaded);
     assert.throws(() => tda.ellipsoids(points, { neighbors: 2, axes: 2 }), notLoaded);
   } finally {
     await tda.load();
   }
-  assert.ok(tda.ellipsoidRipsComplex(points, { neighbors: 2, axes: 2, maxSimplexDim: 1 }).filtrations.length > 0);
+  assert.ok(tda.ripsTypeEllipsoidComplex(points, { neighbors: 2, axes: 2, maxSimplexDim: 1 }).filtrations.length > 0);
 });
 
-test('ellipsoidRipsComplex - feeds persistence', () => {
+test('ripsTypeEllipsoidComplex - feeds persistence', () => {
   // End-to-end: a noisy circle should show one long-lived H1 class, which is the
   // whole point of the construction (the paper's Fig. 1 argument).
   const rng = makeRng(0x5EED);
@@ -379,11 +380,14 @@ test('ellipsoidRipsComplex - feeds persistence', () => {
   }
   const points = tda.pointCloud(rows);
   const options = { neighbors: 10, axes: 3, maxSimplexDim: 2 };
-  const complex = tda.ellipsoidRipsComplex(points, options);
+  const complex = tda.ripsTypeEllipsoidComplex(points, options);
   const diagram = tda.persistence(complex, { coeff: 2 });
-  assert.strictEqual(diagram.scale, 'edgeLength');
+  assert.strictEqual(diagram.scale, 'twiceRadius');
+  const withComplex = tda.ripsTypeEllipsoidPersistence(points, { ...options, complex: true });
+  assert.strictEqual(withComplex.scale, 'twiceRadius');
+  assert.strictEqual(withComplex.complex.scale, 'twiceRadius');
   // The one-call form reduces the same complex: the same diagram, pair for pair.
-  assert.deepStrictEqual(tda.ellipsoidRipsPersistence(points, { ...options, coeff: 2 }), diagram);
+  assert.deepStrictEqual(tda.ripsTypeEllipsoidPersistence(points, { ...options, coeff: 2 }), diagram);
 
   const h1 = diagram.pairs[1];
   const loops = [];

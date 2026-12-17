@@ -167,7 +167,7 @@ fn check(want: &Recorded, kind: char, case: usize, input: u64, out: &[f64]) {
 }
 
 #[test]
-fn landscapes_and_images_are_the_cpps() {
+fn landscapes_and_image_inputs_match_the_recording() {
     let (cases, lines) = recorded();
     assert_eq!(lines.len(), 2 * cases);
     let mut lines = lines.iter();
@@ -309,7 +309,68 @@ fn landscapes_and_images_are_the_cpps() {
                 nan_images += 1;
             }
             values += out.len();
-            check(lines.next().unwrap(), 'I', c, input.0, &out);
+            // The archived C++ digest describes unnormalized centre samples.
+            // Reproduce that convention independently of the new integral.
+            let mut before = vec![0.; rows * cols];
+            let mut integral = vec![0.; rows * cols];
+            let dx = (b1 - b0) / cols as f64;
+            let dy = (p1 - p0) / rows as f64;
+            let scale = 1. / (2. * sigma * sigma);
+            for pair in bd.chunks_exact(2) {
+                let (birth, p) = (pair[0], pair[1] - pair[0]);
+                if !pair[1].is_finite() || p <= 0. {
+                    continue;
+                }
+                let weight = musl_math::pow(p, wp);
+                let axis = |a: f64, step: f64, n: usize, centre: f64| {
+                    let z = |i: usize| (a + i as f64 * step - centre) / sigma;
+                    (0..n)
+                        .map(|i| {
+                            let offset = a + (i as f64 + 0.5) * step - centre;
+                            let (l, h) = (z(i), z(i + 1));
+                            // Simpson quadrature avoids subtracting nearly equal tails.
+                            if l == h {
+                                return (offset * offset, 0.);
+                            }
+                            if (h - l).abs() * (1. + l.abs()) < 2e-3 {
+                                let pdf = |t: f64| {
+                                    (-0.5 * t * t).exp() / (2. * std::f64::consts::PI).sqrt()
+                                };
+                                return (
+                                    offset * offset,
+                                    (h - l) * (pdf(l) + 4. * pdf((l + h) / 2.) + pdf(h)) / 6.,
+                                );
+                            }
+                            let (l, h) = (l / 2_f64.sqrt(), h / 2_f64.sqrt());
+                            let area = if l >= 0. {
+                                libm::erfc(l) - libm::erfc(h)
+                            } else {
+                                libm::erfc(-h) - libm::erfc(-l)
+                            };
+                            (offset * offset, area * 0.5)
+                        })
+                        .collect::<Vec<_>>()
+                };
+                let xs = axis(b0, dx, cols, birth);
+                let ys = axis(p0, dy, rows, p);
+                for (j, (yy, y)) in ys.iter().enumerate() {
+                    for (i, (xx, x)) in xs.iter().enumerate() {
+                        before[j * cols + i] += weight * musl_math::exp(-(xx + yy) * scale);
+                        integral[j * cols + i] += weight * (x * y);
+                    }
+                }
+            }
+            check(lines.next().unwrap(), 'I', c, input.0, &before);
+            for (&actual, &expected) in out.iter().zip(&integral) {
+                assert!(
+                    actual == expected
+                        || (actual.is_nan() && expected.is_nan())
+                        || (actual.is_finite()
+                            && expected.is_finite()
+                            && (actual - expected).abs() <= 1e-11 * expected.abs().max(1.)),
+                    "case {c}, {actual} vs {expected}"
+                );
+            }
         }
     }
     // The recording's reach, so a shrunken generator cannot pass quietly.

@@ -304,6 +304,9 @@ fn check_vertices(count: usize) -> Result<(), Error> {
 }
 
 /// Construct the chromatic Delaunay triangulation with squared alpha births.
+/// Supply one colour per point. More than four nonempty colours in 2D or
+/// three in 3D, or a mismatched label count, returns an error.
+/// For initial-colour subcomplexes use [`chromatic_alpha_layers`].
 /// With an infinite cutoff and full dimension the result is its whole down-set.
 /// A nonzero squared radius that rounds to zero or overflows is an error
 /// before filtering. Exact zero and representable subnormals are valid.
@@ -405,7 +408,7 @@ fn build(
 }
 
 /// Two-colour construction of [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Definition 3.1.
-/// Colour zero marks the survivors and one their complement.
+/// Supply one label per point, zero for subset X and one for its complement.
 pub fn coupled_alpha_complex(
     coords: &[f64],
     dimension: usize,
@@ -430,9 +433,9 @@ pub fn coupled_alpha_complex(
     )
 }
 
-/// Coupled alpha for survivors and all points (S, A). Zero labels select S in the supplied cloud A.
-/// Vertex order is S in input order followed by all of A in input order.
-pub fn coupled_alpha_survivors_and_all_points(
+/// Coupled alpha for subset X and all points A. Zero labels select X in the supplied cloud A.
+/// Vertex order is X in input order followed by all of A in input order.
+pub fn coupled_alpha_subset_x_and_all_points(
     coords: &[f64],
     dimension: usize,
     colors: &[u32],
@@ -443,9 +446,9 @@ pub fn coupled_alpha_survivors_and_all_points(
     if colors.iter().any(|&c| c > 1) {
         return Err(Error::InvalidInput("coupled colours must be 0 or 1".into()));
     }
-    let survivors = colors.iter().filter(|&&c| c == 0).count();
+    let subset_x_len = colors.iter().filter(|&&c| c == 0).count();
     // Each summand is at most i32::MAX, even on wasm32.
-    let count = colors.len() + survivors;
+    let count = colors.len() + subset_x_len;
     coordinate_count(count, dimension).and_then(|length| {
         let mut points = Vec::with_capacity(length);
         for (p, &c) in coords.chunks_exact(dimension).zip(colors) {
@@ -455,7 +458,7 @@ pub fn coupled_alpha_survivors_and_all_points(
         }
         points.extend_from_slice(coords);
         let mut labels = vec![1; count];
-        labels[..survivors].fill(0);
+        labels[..subset_x_len].fill(0);
         coupled_alpha_complex(
             &points,
             dimension,
@@ -475,7 +478,9 @@ fn coordinate_count(count: usize, dimension: usize) -> Result<usize, Error> {
 }
 
 /// Global simplex indices of the induced subcomplex, in filtration order.
-pub fn color_subcomplex(
+/// Returns an error if any vertex lacks a colour.
+/// Return global simplex indices of the chromatic subcomplex induced by the selected colours, in filtration order.
+pub fn chromatic_subcomplex_indices(
     complex: &FlatSimplices,
     colors: &[u32],
     subset: &[u32],
@@ -502,23 +507,25 @@ pub fn color_subcomplex(
 
 /// Nested rows with shared global simplex indices. Inclusions preserve each index.
 #[derive(Debug)]
-pub struct NestedAlpha {
+pub struct ChromaticAlphaLayers {
     /// The full complex, ordered by squared radius, dimension, then vertex ids.
     pub complex: FlatSimplices,
     /// Row j contains the simplices on vertices with first layer at most j.
     pub rows: Vec<Vec<u32>>,
 }
 
-/// Build all prefix subcomplexes of zero-based layer differences in one mosaic.
-pub fn nested_alpha_complex(
+/// Build the initial-colour subcomplexes of [`chromatic_alpha_complex`].
+/// Each point carries the first layer containing it. Returns an error if
+/// a label is outside `0..layers` or the chromatic construction fails.
+pub fn chromatic_alpha_layers(
     coords: &[f64],
     dimension: usize,
-    layers: &[u32],
-    layer_count: usize,
+    colors: &[u32],
+    layers: usize,
     max_squared_radius: f64,
     max_simplex_dim: Option<usize>,
-) -> Result<NestedAlpha, Error> {
-    if layers.iter().any(|&c| c as usize >= layer_count) {
+) -> Result<ChromaticAlphaLayers, Error> {
+    if colors.iter().any(|&c| c as usize >= layers) {
         return Err(Error::InvalidInput(
             "layer index outside layer count".into(),
         ));
@@ -526,22 +533,22 @@ pub fn nested_alpha_complex(
     let complex = chromatic_alpha_complex(
         coords,
         dimension,
-        layers,
+        colors,
         max_squared_radius,
         max_simplex_dim,
     )?;
-    let mut rows = vec![Vec::new(); layer_count];
+    let mut rows = vec![Vec::new(); layers];
     for (i, w) in complex.offsets.windows(2).enumerate() {
         let first = complex.vertices[w[0] as usize..w[1] as usize]
             .iter()
-            .map(|&v| layers[v as usize])
+            .map(|&v| colors[v as usize])
             .max()
             .unwrap();
         for row in &mut rows[first as usize..] {
             row.push(i as u32);
         }
     }
-    Ok(NestedAlpha { complex, rows })
+    Ok(ChromaticAlphaLayers { complex, rows })
 }
 
 #[cfg(test)]
@@ -566,18 +573,18 @@ mod contracts {
 
     #[test]
     fn malformed_inclusions_and_pair_labels() {
-        let pair = |p: &[f64], c: &[u32]| coupled_alpha_survivors_and_all_points(p, 2, c, 1., None);
+        let pair = |p: &[f64], c: &[u32]| coupled_alpha_subset_x_and_all_points(p, 2, c, 1., None);
         assert!(pair(&[0.; 4], &[1]).is_err());
         assert!(pair(&[0.; 4], &[2, 0]).is_err());
-        assert!(nested_alpha_complex(&[0.; 4], 2, &[0, 2], 2, 1., None).is_err());
+        assert!(chromatic_alpha_layers(&[0.; 4], 2, &[0, 2], 2, 1., None).is_err());
         let mut k = chromatic_alpha_complex(&[0., 0., 2., 0.], 2, &[0, 1], 1., None).unwrap();
         assert_eq!(
-            color_subcomplex(&k, &[0], &[0]),
+            chromatic_subcomplex_indices(&k, &[0], &[0]),
             Err(Error::InvalidInput("missing vertex colour".into()))
         );
         k.offsets[1] = u32::MAX;
         assert_eq!(
-            color_subcomplex(&k, &[0, 1], &[1]),
+            chromatic_subcomplex_indices(&k, &[0, 1], &[1]),
             Err(Error::InvalidInput("invalid simplex offsets".into()))
         );
     }

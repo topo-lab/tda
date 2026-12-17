@@ -192,7 +192,8 @@ function buildPanel(spec, computed, persistence) {
     barcode.setCursor(lastF);
     section.dataset.visibleEdges = String(counts.edges);
     section.dataset.visibleSimplices = String(counts.simplices);
-    params.textContent = `${spec.params} | f = ${lastF.toPrecision(3)}`;
+    const label = spec.complex === 'wing' ? 'at scale ε' : 'f';
+    params.textContent = `${spec.params} | ${label} = ${lastF.toPrecision(3)}`;
   };
   refresh = () => renderer.update(lastF);
   return { section, update };

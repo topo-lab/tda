@@ -10,13 +10,13 @@
  *
  * Checks (the case groups of record.mjs):
  *  B1  the step count m (the open neighbourhood: floor + 1), the cap
- *  B2  the growth subproblem: excess and caps, the line search (breakpoint
- *      snap, the slope guard at growth 1/3, 0.6, 2/3), the descent order
+ *  B2  the expansion subproblem: excess and caps, the line search (breakpoint
+ *      snap, the slope guard at weight 1/3, 0.6, 2/3), the descent order
  *      (ties to the lowest mask, +1 before -1), the widening phase, the face
  *      snaps; the boxes at every step show any change
  *  B3  edge births (first step where every axis overlaps), the flag
  *      expansion up to maxSimplexDim, its order
- *  B4  numSteps, stepSize, growth, maxBirthStep, numEdges, diagnostics
+ *  B4  numSteps, stepSize, weight, maxBirthStep, numEdges, diagnostics
  *  B5  degenerate clouds: duplicates, collinear, coincident, 0/1/2 points,
  *      far from the origin, 1e-200 and 1e150 scales
  *  B6  the persistence entry point, with complex, boxes, coeff and

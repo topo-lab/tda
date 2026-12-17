@@ -14,7 +14,7 @@
 //! (wasm32 has no hardware FMA; `f64::mul_add` there is a software call).
 //!
 //! [`Expansion`] is the allocating form, for code outside the hot paths (the
-//! k-fold cover's side tests, the tests' references). The `fixed` module
+//! order-k mosaic's side tests, the tests' references). The `fixed` module
 //! holds the same operations on caller-supplied buffers, used by the
 //! predicates on every exact call.
 

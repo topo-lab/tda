@@ -59,7 +59,7 @@ pub struct NormalFit {
     pub source: u8,
     /// `1 / |kappa|` of the fit; infinite without a usable fit.
     pub curvature_radius: f64,
-    /// Mean distance to the k nearest neighbours; infinite when supplied.
+    /// For fitted normals use the mean distance to the available k nearest other points plus 10⁻¹⁸. Use +∞ for supplied normals or an isolated point.
     pub neighborhood_scale: f64,
 }
 
@@ -649,6 +649,7 @@ fn check_pairs(fits: &[NormalFit], q: f64, theta: f64) -> Result<(), Error> {
     Ok(())
 }
 
+/// Maximum wing scale ε, inclusive.
 /// `wing_edge_births`: every pair `i < j` with a finite birth `<= max_eps`,
 /// in that order.
 pub fn edge_births(
@@ -676,7 +677,7 @@ pub fn edge_births(
     Ok(edges)
 }
 
-/// Room for `additional` more edges (amortised growth), or
+/// Room for `additional` more edges (amortised expansion), or
 /// [`Error::TooLarge`] when the memory is not there; an infallible `Vec`
 /// would abort the module.
 pub(crate) fn reserve_edges(
@@ -756,9 +757,9 @@ pub fn complex(
 ///
 /// The npm options: `q` and `theta` (required); `normals_or_k` is `[k]` or
 /// the normals, as for [`resolve_normals`] (one of the two required);
-/// `maxEps` is `max_eps` (default `f64::INFINITY`); `maxSimplexDim` is
+/// `maxEpsilon` is `max_eps` (default `f64::INFINITY`); `maxSimplexDim` is
 /// `max_simplex_dim` (default 3); `coeff` is `coeff_field` (default 2);
-/// `minPersistence` (default 0) is [`crate::min_persistence::is_long`]
+/// `minPersistence` (default 0) is [`crate::min_persistence::keeps_pair`]
 /// applied to the pairs; `complex: true` is the two steps called apart.
 ///
 /// # Errors

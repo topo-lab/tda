@@ -14,9 +14,9 @@
 // Every case is called twice; a case whose two outputs differ is recorded as
 // unstable.
 //
-// Per API case: the complex of kFoldCoverComplex (sha256 of the flat
+// Per API case: the complex of orderKDelaunayMosaic (sha256 of the flat
 // simplices, every value bit; the mosaic's k-subsets; the diagnostics), the
-// complex kFoldCoverPersistence returns with `complex: true`, and the diagram
+// complex orderKDelaunayMosaicPersistence returns with `complex: true`, and the diagram
 // over Z/2 (and Z/3 where the case asks), or the error class and text. Small
 // complexes also keep every simplex and value bit in the clear. Raw cases
 // record every field the module's entry point returns.
@@ -93,12 +93,12 @@ export function run(api, call, c) {
   const { coeff3, ...opts } = c.opts;
   const out = {};
   try {
-    out.complex = complexSummary(api.kFoldCoverComplex(pc, opts));
+    out.complex = complexSummary(api.orderKDelaunayMosaic(pc, opts));
   } catch (e) {
     out.complex = failure(e);
   }
   try {
-    const D = api.kFoldCoverPersistence(pc, { ...opts, complex: true });
+    const D = api.orderKDelaunayMosaicPersistence(pc, { ...opts, complex: true });
     const t = triplets(D);
     out.pairs = { sha256: pairsDigest(t), count: t.length / 3, complexSha256: complexDigest(D.complex) };
     if (t.length <= 3 * 40) out.pairs.triplets = hexBits(t);
@@ -107,7 +107,7 @@ export function run(api, call, c) {
   }
   if (coeff3) {
     try {
-      const t = triplets(api.kFoldCoverPersistence(pc, { ...opts, coeff: 3 }));
+      const t = triplets(api.orderKDelaunayMosaicPersistence(pc, { ...opts, coeff: 3 }));
       out.pairs3 = { sha256: pairsDigest(t), count: t.length / 3 };
     } catch (e) {
       out.pairs3 = failure(e);

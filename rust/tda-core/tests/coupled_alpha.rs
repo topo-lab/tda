@@ -2,7 +2,7 @@ use topolab_tda::chromatic_alpha::coupled_alpha_complex;
 
 #[test]
 fn square_closed_forms() {
-    // Four survivors on a square around one deleted centre point.
+    // Four points of X on a square around a centre point outside X.
     let coords = [1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, -1.0, 0.0, 0.0];
     let s = coupled_alpha_complex(&coords, 2, &[0, 0, 0, 0, 1], f64::INFINITY, Some(2)).unwrap();
     let value = |v: &[i32]| {

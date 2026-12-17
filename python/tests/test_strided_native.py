@@ -9,7 +9,7 @@ from topolab_tda import _native as native
 DTYPES = dict(D=np.float64, U=np.uint32, I=np.int32, B=np.uint8)
 SCALARS = dict(d=1.0, i=1, u=1, b=False)
 SIGNATURES = [
-    ("long_pairs", "Dd"),
+    ("filter_pairs", "Dd"),
     ("rips_complex", "Didi"),
     ("rips_complex_from_matrix", "Didi"),
     ("cubical_complex", "UD"),
@@ -35,12 +35,12 @@ SIGNATURES = [
     ("weighted_alpha_complex", "Ddd"),
     ("weighted_alpha_pipeline", "Ddibd"),
     ("delaunay_cech_complex", "Didid"),
-    ("kfold_cover_complex", "Didi"),
-    ("kfold_cover_pipeline", "Didiib"),
-    ("ellipsoid_rips_complex", "Diidid"),
-    ("ellipsoid_rips_pipeline", "Diididib"),
-    ("ellipsoid_cech_complex", "Diidid"),
-    ("ellipsoid_cech_pipeline", "Diididib"),
+    ("order_k_delaunay_mosaic", "Didi"),
+    ("order_k_delaunay_mosaic_pipeline", "Didiib"),
+    ("rips_type_ellipsoid_complex", "Diidid"),
+    ("rips_type_ellipsoid_pipeline", "Diididib"),
+    ("ellipsoidal_cech_complex", "Diidid"),
+    ("ellipsoidal_cech_pipeline", "Diididib"),
     ("ellipsoid_geometry", "Diid"),
     ("wing_complex", "DddDid"),
     ("wing_pipeline", "DddDidib"),
@@ -91,4 +91,4 @@ def test_reject_a_strided_view_before_reading_the_complex(name, signature, index
         assert not handle.disposed
         handle.dispose()
     # An independent control also checks that no pending Python error leaked.
-    np.testing.assert_array_equal(native.long_pairs(np.array([0., 0., 2.]), 0.), [0., 0., 2.])
+    np.testing.assert_array_equal(native.filter_pairs(np.array([0., 0., 2.]), 0.), [0., 0., 2.])

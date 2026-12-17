@@ -18,7 +18,7 @@ const key = (v) => v.slice().sort((a, b) => a - b).join(',');
 test('rhomboidtiling upstream - 3D toy example order k=1', () => {
   const cases = readFixture('kfold_cases.json');
   const c = cases.toy_example_k1;
-  const res = tda.kFoldCoverComplex(
+  const res = tda.orderKDelaunayMosaic(
     { coords: Float64Array.from(c.points), d: 3 },
     { k: c.k }
   );
@@ -53,7 +53,7 @@ test('rhomboidtiling upstream - 3D toy example order k=1', () => {
 test('rhomboidtiling upstream - 3D toy example order k=2', () => {
   const cases = readFixture('kfold_cases.json');
   const c = cases.toy_example_k2;
-  const res = tda.kFoldCoverComplex(
+  const res = tda.orderKDelaunayMosaic(
     { coords: Float64Array.from(c.points), d: 3 },
     { k: c.k }
   );
@@ -108,7 +108,7 @@ test('rhomboidtiling upstream - 3D toy example order k=2', () => {
 test('rhomboidtiling upstream - minimal noncritical 3D example order k=1', () => {
   const cases = readFixture('kfold_cases.json');
   const c = cases.noncritical_minimal_k1;
-  const res = tda.kFoldCoverComplex(
+  const res = tda.orderKDelaunayMosaic(
     { coords: Float64Array.from(c.points), d: 3 },
     { k: c.k }
   );
@@ -131,7 +131,7 @@ test('rhomboidtiling upstream - minimal noncritical 3D example order k=1', () =>
 test('rhomboidtiling upstream - non-convex cluster order k=2', () => {
   const cases = readFixture('kfold_cases.json');
   const c = cases.non_convex_cluster_k2;
-  const res = tda.kFoldCoverComplex(
+  const res = tda.orderKDelaunayMosaic(
     { coords: Float64Array.from(c.points), d: 3 },
     { k: c.k }
   );

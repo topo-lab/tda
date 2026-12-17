@@ -77,8 +77,8 @@ export function createSvgPanel(computed, width, height) {
   const sorted = sortedFiniteSimplices(computed.simplices);
   const byDim = splitByDimension(sorted, 2);
   // The ellipsoid at value f: semi-axes radiusAt(f) * semiAxes, the radius
-  // being f itself on the Čech scale ('radius') and f / 2 on the Rips scale
-  // ('edgeLength').
+  // being f itself on the Čech scale ('radius') and f / 2 on the Rips-type ellipsoid scale
+  // ('twiceRadius').
   const radiusAt = computed.result.scale === 'radius' ? (f) => f : (f) => f / 2;
 
   // Ellipsoid glyphs sit under the complex so edges stay readable.

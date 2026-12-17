@@ -11,9 +11,9 @@
  *     realized as filtrations and decomposed back),
  *   - arXiv:2310.03649 Example 4.10 (coupled vs. uncoupled H_1 classes),
  *   - Rips persistence (the Rust core of the main module) for the row diagrams of
- *     a Rips thinning ladder (Proposition 4.6: δ̃ on a row is that row's
+ *     a Rips thinning model (Proposition 4.6: δ̃ on a row is that row's
  *     persistence diagram),
- *   - the topolab.cpd.v1 rules of the TDA Explorer's record parser (parseCpdRecord);
+ *   - the topolab.cpd.v2 record format;
  * and the module's lifecycle (load, unload, isLoaded, version) and refusals
  * (TypeError for a wrong type, RangeError for a value out of range or input
  * the engine refuses as "invalid input: …").
@@ -32,7 +32,7 @@ import {
   decomposeCL4,
   courseRank,
   cl4Catalogue,
-  ripsThinningLadder,
+  ripsThinningModel,
   flattenLadderFiltration,
   intervalName,
   clnCatalogue,
@@ -69,7 +69,7 @@ const ENGINE_CALLS = {
   intervalApproximation: () => intervalApproximation(exampleXa(), { dim: 1 }),
   decomposeCL4: () => decomposeCL4(exampleXa(), { dim: 1 }),
   courseRank: () => courseRank(exampleXa(), [[3, 1], [3, 2]], { dim: 1 }),
-  ripsThinningLadder: () => ripsThinningLadder(tda.pointCloud([[0, 0], [1, 0]]), { keep: [true, false], edgeLengths: [0.5, 2] }),
+  ripsThinningModel: () => ripsThinningModel(tda.pointCloud([[0, 0], [1, 0]]), { keep: [true, false], edgeLengths: [0.5, 2] }),
 };
 
 // The state a fresh import starts in, before anything in this file loads the engine.
@@ -85,12 +85,12 @@ before(async () => {
 
 /** The fields of a record, in their order. */
 const CPD_KEYS = ['schema', 'title', 'synthetic', 'provenance', 'generator', 'citation', 'ladder', 'homologyDimension',
-  'essentialAssignment', 'death', 'lifetime', 'multiplicity', 'upper', 'lower', 'couplings'];
+  'essentialAssignment', 'death', 'lifetime', 'multiplicity', 'upper', 'lower', 'lineSegments'];
 
 /** The checks of the TDA Explorer's parseCpdRecord. */
 function assertCpdRecord(r) {
   assert.deepEqual(Object.keys(r), CPD_KEYS);
-  assert.equal(r.schema, 'topolab.cpd.v1');
+  assert.equal(r.schema, 'topolab.cpd.v2');
   assert.equal(r.death.convention, 'exclusive');
   assert.equal(typeof r.synthetic, 'boolean');
   for (const k of ['title', 'provenance', 'generator', 'citation', 'essentialAssignment', 'lifetime', 'multiplicity']) {
@@ -111,7 +111,7 @@ function assertCpdRecord(r) {
     assert.ok(p.birth >= 1 && p.birth < p.death && p.death <= n + 1, `${p.id} outside the diagram`);
     assert.ok(Number.isInteger(p.multiplicity) && p.multiplicity !== 0);
   }
-  for (const c of r.couplings) {
+  for (const c of r.lineSegments) {
     assert.ok(!ids.has(c.id), `duplicate id ${c.id}`);
     ids.add(c.id);
     const [up, low] = [c.upper, c.lower];
@@ -135,7 +135,7 @@ test('a fresh import is not loaded, and every function that needs the engine say
 test('load, unload, isLoaded, version: a failed load is retryable, unload then load works', async () => {
   assert.equal(isLoaded(), true);
   assert.equal(version(), PACKAGE_VERSION);
-  assert.equal(PACKAGE_VERSION, '0.5.0');
+  assert.equal(PACKAGE_VERSION, '0.6.0');
   // While loaded, load() returns the settled load and ignores its source.
   await load(new Uint8Array([0, 1, 2, 3]));
   assert.equal(isLoaded(), true);
@@ -256,10 +256,10 @@ test('Example 4.10: coupled in X_a, not in X_b', () => {
       assert.deepEqual(r.upper.map(({ birth, death, multiplicity }) => [birth, death, multiplicity]), [[3, 4, 1]]);
       assert.deepEqual(r.lower.map(({ birth, death, multiplicity }) => [birth, death, multiplicity]), [[3, 4, 1]]);
     }
-    assert.deepEqual(ra.couplings.map(({ upper, lower, multiplicity }) => [upper, lower, multiplicity]), [
+    assert.deepEqual(ra.lineSegments.map(({ upper, lower, multiplicity }) => [upper, lower, multiplicity]), [
       [{ birth: 3, death: 4 }, { birth: 3, death: 4 }, 1],
     ]);
-    assert.deepEqual(rb.couplings, []);
+    assert.deepEqual(rb.lineSegments, []);
     // CL(4) exactly: X_a is the interval [3,3]_2 ⊔ [3,3]_1, X_b two one-row intervals.
     const da = decomposeCL4(exampleXa(), { dim: 1, coeff });
     const db = decomposeCL4(exampleXb(), { dim: 1, coeff });
@@ -363,11 +363,11 @@ test('CL(1)…CL(3) from data agree with the interval approximation on the same 
   for (const coeff of [2, 3, 2147483647]) {
     assert.deepEqual(decomposeCL4(hollow, { dim: 1, coeff }).summands.map((s) => [s.name, s.multiplicity]), [['[1,1]_2 ⊔ [1,1]_1', 1]]);
   }
-  // Rips thinning ladders on CL(2) and CL(3): interval-decomposable here, so
+  // Rips thinning models on CL(2) and CL(3): interval-decomposable here, so
   // the exact decomposition must equal δ computed on CL(n) itself.
   const { points, keep } = twoCircles();
   for (const edgeLengths of [[0.45, 1.1], [0.3, 0.75, 1.6]]) {
-    const f = ripsThinningLadder(tda.pointCloud(points), { keep, edgeLengths, maxSimplexDim: 2 });
+    const f = ripsThinningModel(tda.pointCloud(points), { keep, edgeLengths, maxSimplexDim: 2 });
     for (const coeff of [2, 3, 2147483647]) {
       for (const dim of [0, 1]) {
         const d = decomposeCL4(f, { dim, coeff });
@@ -400,7 +400,7 @@ function rowDiagram(points, edgeLengths, q) {
   return [...counts.entries()].map(([k, m]) => [...k.split(',').map(Number), m]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
 }
 
-test('Rips thinning ladder: the cPD rows are the Rips diagrams of the two clouds (Proposition 4.6)', () => {
+test('Rips thinning model: the cPD rows are the Rips diagrams of the two clouds (Proposition 4.6)', () => {
   const { points, keep } = twoCircles();
   const edgeLengths = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.1, 1.3, 1.6, 2.1];
   // No pairwise distance sits on an edge length (a margin against rounding).
@@ -409,13 +409,13 @@ test('Rips thinning ladder: the cPD rows are the Rips diagrams of the two clouds
       const dist = Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]);
       for (const t of edgeLengths) assert.ok(Math.abs(dist - t) > 1e-5);
     }
-  const f = ripsThinningLadder(tda.pointCloud(points), { keep, edgeLengths, maxSimplexDim: 2 });
+  const f = ripsThinningModel(tda.pointCloud(points), { keep, edgeLengths, maxSimplexDim: 2 });
   const flat = flattenLadderFiltration(f);
   assert.equal(flat.n, edgeLengths.length);
   for (const q of [0, 1]) {
     const a = intervalApproximation(f, { dim: q, coeff: 2 });
     const r = connectedPersistenceDiagram(a, {
-      title: `Rips thinning ladder, H_${q}`,
+      title: `Rips thinning model, H_${q}`,
       provenance: 'test/fixtures/ladder_filtrations.mjs twoCircles()',
       rows: { 1: 'the thinned cloud', 2: 'the full cloud' },
     });
@@ -425,9 +425,9 @@ test('Rips thinning ladder: the cPD rows are the Rips diagrams of the two clouds
     assert.deepEqual(rows('upper'), rowDiagram(points, edgeLengths, q), `upper row H_${q}`);
     assert.deepEqual(rows('lower'), rowDiagram(kept, edgeLengths, q), `lower row H_${q}`);
     if (q === 1) {
-      // The big circle survives the thinning: some coupling joins a long
+      // The big circle survives the thinning: some line segment joins a long
       // upper H_1 class to a long lower one.
-      assert.ok(r.couplings.some((c) => c.multiplicity > 0 && c.upper.death - c.upper.birth >= 3 && c.lower.death - c.lower.birth >= 2));
+      assert.ok(r.lineSegments.some((c) => c.multiplicity > 0 && c.upper.death - c.upper.birth >= 3 && c.lower.death - c.lower.birth >= 2));
     }
   }
 });
@@ -491,27 +491,27 @@ test('invalid input is refused with a message naming it', () => {
   assert.throws(() => courseRank(xa, [[3, 1], 3], { dim: 1 }), type(/^labels\[1\] must be a \[column, row\] pair, got number 3$/));
   assert.throws(() => courseRank(xa, [[3], [1, 3, 2]], { dim: 1 }), range(/^labels\[0\] must be a \[column, row\] pair, got length 1$/));
   assert.equal(courseRank(xa, [Uint32Array.of(3, 1), Uint32Array.of(3, 2)], { dim: 1 }), courseRank(xa, [[3, 1], [3, 2]], { dim: 1 }));
-  // ripsThinningLadder.
+  // ripsThinningModel.
   const { points, keep } = twoCircles();
   const cloud = tda.pointCloud(points);
-  assert.throws(() => ripsThinningLadder(points, { keep, edgeLengths: [0.45, 1.1] }), type(/^points must be a point cloud \{ coords: Float64Array, d: number \}, got an array$/));
-  assert.throws(() => ripsThinningLadder({ coords: Float64Array.of(0, NaN), d: 2 }, { keep: [true], edgeLengths: [1] }), range(/^points\.coords\[1\] must be finite, got NaN$/));
-  assert.throws(() => ripsThinningLadder(cloud, { keep: [true], edgeLengths: [0.45, 1.1] }), range(/^keep must have one entry per point \(38\), got length 1$/));
-  assert.throws(() => ripsThinningLadder(cloud, { edgeLengths: [0.45, 1.1] }), type(/^keep must be an array of booleans, got undefined$/));
-  assert.throws(() => ripsThinningLadder(cloud, { keep }), type(/^edgeLengths must be an array of numbers, got undefined$/));
+  assert.throws(() => ripsThinningModel(points, { keep, edgeLengths: [0.45, 1.1] }), type(/^points must be a point cloud \{ coords: Float64Array, d: number \}, got an array$/));
+  assert.throws(() => ripsThinningModel({ coords: Float64Array.of(0, NaN), d: 2 }, { keep: [true], edgeLengths: [1] }), range(/^points\.coords\[1\] must be finite, got NaN$/));
+  assert.throws(() => ripsThinningModel(cloud, { keep: [true], edgeLengths: [0.45, 1.1] }), range(/^keep must have one entry per point \(38\), got length 1$/));
+  assert.throws(() => ripsThinningModel(cloud, { edgeLengths: [0.45, 1.1] }), type(/^keep must be an array of booleans, got undefined$/));
+  assert.throws(() => ripsThinningModel(cloud, { keep }), type(/^edgeLengths must be an array of numbers, got undefined$/));
   // An option the function does not take (the 0.2 names) is refused, named.
-  assert.throws(() => ripsThinningLadder(cloud, { keep, thresholds: [0.45, 1.1], maxDim: 2 }), type(/^ripsThinningLadder: unknown option "thresholds"$/));
-  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [1], maxsimplexdim: 2 }), type(/^ripsThinningLadder: unknown option "maxsimplexdim" \(did you mean "maxSimplexDim"\?\)$/));
+  assert.throws(() => ripsThinningModel(cloud, { keep, thresholds: [0.45, 1.1], maxDim: 2 }), type(/^ripsThinningModel: unknown option "thresholds"$/));
+  assert.throws(() => ripsThinningModel(cloud, { keep, edgeLengths: [1], maxsimplexdim: 2 }), type(/^ripsThinningModel: unknown option "maxsimplexdim" \(did you mean "maxSimplexDim"\?\)$/));
   // Every entry is checked: a number for an edge length, a boolean or 0/1 for keep.
-  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: ['0.45', 1.1] }), type(/^edgeLengths\[0\] must be a number, got string 0\.45$/));
-  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [-1, 1.1] }), range(/^edgeLengths\[0\] must be non-negative, got -1$/));
-  assert.throws(() => ripsThinningLadder(cloud, { keep: keep.map((k, i) => (i === 3 ? 'yes' : k)), edgeLengths: [1] }), type(/^keep\[3\] must be a boolean \(or 0 or 1\), got string yes$/));
-  assert.equal(ripsThinningLadder(cloud, { keep: keep.map(Number), edgeLengths: [0.45, 1.1] }).n, 2);
-  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [1], maxSimplexDim: -1 }), range(/^maxSimplexDim must be an integer from 0 to 8, got -1$/));
+  assert.throws(() => ripsThinningModel(cloud, { keep, edgeLengths: ['0.45', 1.1] }), type(/^edgeLengths\[0\] must be a number, got string 0\.45$/));
+  assert.throws(() => ripsThinningModel(cloud, { keep, edgeLengths: [-1, 1.1] }), range(/^edgeLengths\[0\] must be non-negative, got -1$/));
+  assert.throws(() => ripsThinningModel(cloud, { keep: keep.map((k, i) => (i === 3 ? 'yes' : k)), edgeLengths: [1] }), type(/^keep\[3\] must be a boolean \(or 0 or 1\), got string yes$/));
+  assert.equal(ripsThinningModel(cloud, { keep: keep.map(Number), edgeLengths: [0.45, 1.1] }).n, 2);
+  assert.throws(() => ripsThinningModel(cloud, { keep, edgeLengths: [1], maxSimplexDim: -1 }), range(/^maxSimplexDim must be an integer from 0 to 8, got -1$/));
   // Refused by the engine (its message still says "thresholds" for the edge lengths).
-  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [1.1, 0.45] }), range(/^edgeLengths must be strictly increasing, but edgeLengths\[1\] = 0\.45 follows 1\.1$/));
-  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [] }), range(/^edgeLengths must hold at least one edge length$/));
-  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [NaN] }), range(/^edgeLengths\[0\] must be finite, got NaN$/));
+  assert.throws(() => ripsThinningModel(cloud, { keep, edgeLengths: [1.1, 0.45] }), range(/^edgeLengths must be strictly increasing, but edgeLengths\[1\] = 0\.45 follows 1\.1$/));
+  assert.throws(() => ripsThinningModel(cloud, { keep, edgeLengths: [] }), range(/^edgeLengths must hold at least one edge length$/));
+  assert.throws(() => ripsThinningModel(cloud, { keep, edgeLengths: [NaN] }), range(/^edgeLengths\[0\] must be finite, got NaN$/));
 });
 
 test('connectedPersistenceDiagram: the record and its meta are checked; synthetic can be set', () => {

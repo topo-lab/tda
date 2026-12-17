@@ -38,14 +38,14 @@ fn with_function(mut complex: Complex, function: &[f64]) -> Result<Bifiltration,
 
 /// The function-Rips bifiltration of a point cloud (`points` row-major,
 /// `dim` coordinates per point; `function[i]` the value at point `i`):
-/// simplices up to dimension `max_dim` and diameter `threshold`, distances
+/// simplices up to dimension `max_simplex_dim` and diameter `threshold`, distances
 /// as [`Complex::flag_from_points`] computes them.
 pub fn function_rips_points(
     points: &[f64],
     dim: usize,
     function: &[f64],
     threshold: f64,
-    max_dim: usize,
+    max_simplex_dim: usize,
 ) -> Result<Bifiltration, Error> {
     if dim != 0 && points.len() / dim != function.len() {
         return Err(Error::InvalidInput(format!(
@@ -55,7 +55,7 @@ pub fn function_rips_points(
         )));
     }
     with_function(
-        Complex::flag_from_points(points, dim, threshold, max_dim)?,
+        Complex::flag_from_points(points, dim, threshold, max_simplex_dim)?,
         function,
     )
 }
@@ -67,7 +67,7 @@ pub fn function_rips_matrix(
     n: usize,
     function: &[f64],
     threshold: f64,
-    max_dim: usize,
+    max_simplex_dim: usize,
 ) -> Result<Bifiltration, Error> {
     if function.len() != n {
         return Err(Error::InvalidInput(format!(
@@ -76,7 +76,7 @@ pub fn function_rips_matrix(
         )));
     }
     with_function(
-        Complex::flag_from_matrix(matrix, n, threshold, max_dim)?,
+        Complex::flag_from_matrix(matrix, n, threshold, max_simplex_dim)?,
         function,
     )
 }

@@ -9,7 +9,7 @@
  *   - cechPersistence (dimensions 4 to 6: the full Čech complex; 1 to 3: the
  *     Delaunay–Čech complex)
  *     and delaunayCechComplex;
- *   - alphaPersistence and kFoldCoverPersistence;
+ *   - alphaPersistence and orderKDelaunayMosaicPersistence;
  *   - witnessComplex in dimensions 1 to 8, the kd-tree path (dimension 2 and 3,
  *     more than 64 landmarks), ties, repeated and identical points, infinite
  *     relaxation;

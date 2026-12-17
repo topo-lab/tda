@@ -1,5 +1,5 @@
 /**
- * ellipsoids, ellipsoidRipsComplex and ellipsoidRipsPersistence against
+ * ellipsoids, ripsTypeEllipsoidComplex and ripsTypeEllipsoidPersistence against
  * test/fixtures/ellipsoid_rust/rips.txt, recorded by record.mjs there. Each case is replayed from the points and options stored
  * in the file and compared line by line: every field of the result in its
  * order, every number by its bits (equal shortest decimals are equal

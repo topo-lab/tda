@@ -14,7 +14,7 @@ const filtration = [4, u(0,1), u(0), u(1), u(1), 0, 2];
 const objects = () => [
   m.cl4Catalogue(), m.clnCatalogue(4), m.intervalApproximation(...filtration),
   m.decomposeCL4(...filtration),
-  m.ripsThinningLadder(new Float64Array([0,2]), 1, new Uint8Array([1,0]), new Float64Array([1,2]), 1)
+  m.ripsThinningModel(new Float64Array([0,2]), 1, new Uint8Array([1,0]), new Float64Array([1,2]), 1)
 ];
 const check = ([cat, cln, approx, decomposition, flat]) => {
   assert.equal(cln.names, cat.names);

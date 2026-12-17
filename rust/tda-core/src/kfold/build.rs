@@ -7,7 +7,7 @@ use super::sides::{
 };
 use super::sweep::TopRhomboid;
 use super::table::{insert_sorted, sort_unique, Index};
-use super::{scalbn, Diagnostics, KFoldCover, Ties};
+use super::{scalbn, Diagnostics, OrderKDelaunayMosaic, Ties};
 use crate::geometry::power_sphere::{
     squared_radius_scaled, WeightedPoint, NORMAL_SAFE_HI, NORMAL_SAFE_LO,
 };
@@ -84,7 +84,7 @@ pub(super) fn from_top_rhomboids(
     mut diag: Diagnostics,
     ties: Ties,
     value_exp: i32,
-) -> KFoldCover {
+) -> OrderKDelaunayMosaic {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
     // Scale-aware bound on squared radii.
@@ -108,7 +108,7 @@ pub(super) fn from_top_rhomboids(
     // `pts` are the centred input times 2^(-value_exp / 2) (`prepare_points`):
     // every squared radius below is in those units and leaves this function
     // times 2^value_exp, rounded once.
-    diag.squared_radius_bound = scalbn(radius_bound, value_exp);
+    diag.squared_radius_reference = scalbn(radius_bound, value_exp);
     diag.k = k;
     diag.num_points = n;
 
@@ -175,7 +175,7 @@ pub(super) fn from_top_rhomboids(
             let (inside, on) = t.record(m, i);
 
             let Some((mut r2, wps)) = interval_maximum_radius(coords, inside, on, value_exp) else {
-                diag.interval_anomalies += 1;
+                diag.incomplete_rhomboid_intervals += 1;
                 continue;
             };
             // The emitted value is r2 2^value_exp. Where that leaves
@@ -330,7 +330,7 @@ fn repair_values(
         .map(|v| v.iter().filter(|x| x.is_nan()).count())
         .sum();
     if missing > 0 {
-        diag.interval_anomalies += missing;
+        diag.incomplete_rhomboid_intervals += missing;
         for m in (1..=4).rev() {
             for i in 0..t.count(m) {
                 let v = value[m][i];
@@ -413,7 +413,7 @@ fn emit_mosaic(
     max_squared_radius: f64,
     max_simplex_dim: i32,
     value_exp: i32,
-) -> KFoldCover {
+) -> OrderKDelaunayMosaic {
     let k = t.k;
     let unscale = |v: f64| scalbn(v, value_exp);
     // --- mosaic vertices --------------------------------------------------
@@ -445,7 +445,7 @@ fn emit_mosaic(
 
     for i in 0..num_vertices {
         if !unscale(value[0][i]).is_finite() {
-            diag.clamped_cells += 1;
+            diag.cells_with_nonfinite_squared_radius += 1;
         }
         emit(&mut [i as i32], value[0][i]);
     }
@@ -467,7 +467,7 @@ fn emit_mosaic(
             diag.mosaic_cells_by_dim[m - 1] += 1;
             let f = value[m][i];
             if !unscale(f).is_finite() {
-                diag.clamped_cells += 1;
+                diag.cells_with_nonfinite_squared_radius += 1;
             }
             // Vertices of the generation-g slice: A_in + Q, |Q| = g.
             cell_ids.clear();
@@ -494,7 +494,7 @@ fn emit_mosaic(
             if !complete {
                 // A vertex of this cell is missing: emitting the others would
                 // hand out a lower-dimensional simplex at this cell's radius.
-                diag.interval_anomalies += 1;
+                diag.incomplete_rhomboid_intervals += 1;
                 continue;
             }
             if m == 4 && g == 2 {
@@ -528,7 +528,7 @@ fn finish(
     mut emitted: [Vec<(u128, f64)>; 4],
     mosaic_vertices: Vec<i32>,
     mut diag: Diagnostics,
-) -> KFoldCover {
+) -> OrderKDelaunayMosaic {
     // --- deduplicate (smallest value) and sort ----------------------------
     // By size, then lexicographically; equal vertex lists are duplicates
     // (none occur), kept once at the smaller value.
@@ -559,7 +559,7 @@ fn finish(
         }
     }
 
-    KFoldCover {
+    OrderKDelaunayMosaic {
         mosaic_vertices,
         vertices,
         offsets,
@@ -636,13 +636,13 @@ mod mosaic_contracts {
             &mut vec![],
             &mut vec![],
         );
-        assert_eq!(diag.interval_anomalies, 7);
+        assert_eq!(diag.incomplete_rhomboid_intervals, 7);
         assert_eq!(values[0], [4., 1., f64::INFINITY]);
         assert_eq!(values[1], [4., 1., 1., f64::INFINITY]);
         assert_eq!(values[2], [4., 1.]);
         let out = emit_mosaic(&t, &values, diag, 4., 1, 0);
-        assert_eq!(out.diagnostics.interval_anomalies, 8);
-        assert_eq!(out.diagnostics.clamped_cells, 1);
+        assert_eq!(out.diagnostics.incomplete_rhomboid_intervals, 8);
+        assert_eq!(out.diagnostics.cells_with_nonfinite_squared_radius, 1);
         assert_eq!(out.vertices, [0, 1, 0, 1]);
         assert_eq!(out.offsets, [0, 1, 2, 4]);
         assert_eq!(out.values, [4., 1., 4.]);
@@ -688,7 +688,7 @@ mod mosaic_contracts {
         );
         assert!(out.values.is_empty());
         assert_eq!(out.offsets, [0]);
-        assert_eq!(out.diagnostics.squared_radius_bound, f64::INFINITY);
+        assert_eq!(out.diagnostics.squared_radius_reference, f64::INFINITY);
     }
 }
 
@@ -715,7 +715,7 @@ fn missing_interval_contracts() {
         Ties::INCLUDE,
         0,
     );
-    assert!(c.diagnostics.interval_anomalies > 0);
+    assert!(c.diagnostics.incomplete_rhomboid_intervals > 0);
     // The nearest known coface for every missing contact is an edge
     // of the tetrahedron with squared half-length 2.
     assert_eq!(c.values.iter().filter(|&&r| r == 2.).count(), 10);

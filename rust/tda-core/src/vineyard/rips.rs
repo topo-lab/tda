@@ -159,14 +159,14 @@ pub fn rips_vineyard(
 
     // The vines come by dimension: cut those above `max_dim`.
     if let Some(v) = vines.dims.iter().position(|&d| d as usize > max_dim) {
-        let knots = vines.offsets[v] as usize;
+        let breakpoints = vines.offsets[v] as usize;
         vines.dims.truncate(v);
         vines.offsets.truncate(v + 1);
-        vines.times.truncate(knots);
-        vines.births.truncate(knots);
-        vines.deaths.truncate(knots);
-        vines.birth_cells.truncate(knots);
-        vines.death_cells.truncate(knots);
+        vines.times.truncate(breakpoints);
+        vines.births.truncate(breakpoints);
+        vines.deaths.truncate(breakpoints);
+        vines.birth_cells.truncate(breakpoints);
+        vines.death_cells.truncate(breakpoints);
     }
     Ok(RipsVineyard {
         vertices,

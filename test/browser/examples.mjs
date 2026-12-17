@@ -91,7 +91,8 @@ async function visit(page, panel, t) {
   await page.waitForFunction(({ id, t }) => {
     const section = document.querySelector(`[data-panel="${id}"]`);
     const f = Number(section.dataset.displayMax) * t;
-    return section.querySelector('.params').textContent.endsWith('f = ' + f.toPrecision(3))
+    const prefix = id.endsWith('-wing') ? 'at scale ε = ' : 'f = ';
+    return section.querySelector('.params').textContent.endsWith(prefix + f.toPrecision(3))
       && section.dataset.visibleEdges !== undefined;
   }, { id: await panel.getAttribute('data-panel'), t });
   return panel.evaluate(section => ({

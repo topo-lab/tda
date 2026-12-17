@@ -448,7 +448,7 @@ impl<E: Copy> ColumnStore<E> {
 
 /// Appends `head` then `tail` to `v`, growing it as libc++'s vector grows: a
 /// new block of twice the capacity (or of what is needed), the old one copied
-/// and freed. `Vec`'s own growth calls `realloc`, and on macOS that cost the
+/// and freed. `Vec`'s own expansion calls `realloc`, and on macOS that cost the
 /// column store of a Rips 2-skeleton's cohomology over Z/3 (19,700 columns,
 /// 3.9 million entries) 3.5 ms a call against 2.3 ms this way, with about
 /// 1,600 more minor page faults a call.

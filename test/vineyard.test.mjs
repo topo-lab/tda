@@ -62,7 +62,7 @@ function diagramPoints(diagram) {
   return sortedPoints(out);
 }
 
-/** The vineyard's points at `time`, by linear interpolation between knots. */
+/** The vineyard's points at `time`, by linear interpolation between breakpoints. */
 function vinePoints(V, time) {
   const out = [];
   for (let v = 0; v + 1 < V.offsets.length; v++) {
@@ -152,7 +152,7 @@ describe('vineyard', () => {
         const want = diagramPoints(persistence({ ...complex, filtrations: mid }));
         assertClose(vinePoints(V, m + s), want, 1e-9, `round ${round}, time ${m + s}`);
       }
-      // Every knot names simplices of the vine's dimension.
+      // Every breakpoint names simplices of the vine's dimension.
       for (let v = 0; v + 1 < V.offsets.length; v++) {
         for (let k = V.offsets[v]; k < V.offsets[v + 1]; k++) {
           const size = (i) => all.offsets[i + 1] - all.offsets[i];
@@ -192,7 +192,7 @@ describe('vineyard', () => {
         const s = time - m;
         const mid = values[m].map((x, i) => (1 - s) * x + s * values[m + 1][i]);
         const want = diagramPoints(persistence({ ...complex, filtrations: mid }));
-        // Knots at crossings such as 1/3 are rounded: compare to within rounding.
+        // Breakpoints at crossings such as 1/3 are rounded: compare to within rounding.
         assertClose(vinePoints(V, time), want, 1e-9, `round ${round}, time ${time}`);
       }
     }
@@ -280,7 +280,7 @@ describe('cubicalVineyard', () => {
         const want = diagramPoints(cubicalPersistence(images[m]));
         assert.deepStrictEqual(vinePoints(V, m), want, `round ${round}, image ${m}`);
       }
-      // At every frame knot the births and deaths are the values of the
+      // At every frame breakpoint the births and deaths are the values of the
       // named cells in that image's cubical complex.
       const valueAt = images.map((image) => {
         const c = cubicalComplex(image);
@@ -292,7 +292,7 @@ describe('cubicalVineyard', () => {
         for (let k = V.offsets[v]; k < V.offsets[v + 1]; k++) {
           const t = V.times[k];
           if (t !== Math.round(t)) continue;
-          assert.equal(V.births[k], valueAt[t].get(V.birthCells[k]), `round ${round}, vine ${v}, knot ${k}`);
+          assert.equal(V.births[k], valueAt[t].get(V.birthCells[k]), `round ${round}, vine ${v}, breakpoint ${k}`);
           if (V.deathCells[k] >= 0) assert.equal(V.deaths[k], valueAt[t].get(V.deathCells[k]));
           else assert.equal(V.deaths[k], Infinity);
         }
@@ -362,11 +362,11 @@ describe('ripsVineyard', () => {
       const V = vineyard(R.complex, values.slice(1));
       const cut = V.dims.findIndex((k) => k > maxDim);
       const vines = cut < 0 ? V.dims.length : cut;
-      const knots = V.offsets[vines];
+      const breakpoints = V.offsets[vines];
       assert.deepStrictEqual(R.dims, V.dims.slice(0, vines));
       assert.deepStrictEqual(R.offsets, V.offsets.slice(0, vines + 1));
       for (const key of ['times', 'births', 'deaths', 'birthSimplices', 'deathSimplices']) {
-        assert.deepStrictEqual(R[key], V[key].slice(0, knots), `round ${round}: ${key}`);
+        assert.deepStrictEqual(R[key], V[key].slice(0, breakpoints), `round ${round}: ${key}`);
       }
       assert.equal(R.transpositions, V.transpositions);
     }
@@ -757,7 +757,7 @@ function verifyRepresentatives(oracle, V, reqTimes, reqDims, coeff, ctx, isCubic
   const deathArr = isCubical ? V.deathCells : V.deathSimplices;
   const dimSet = reqDims === undefined ? null : new Set(reqDims);
 
-  const activeKnot = (v, t) => {
+  const activeBreakpoint = (v, t) => {
     let k = V.offsets[v];
     const end = V.offsets[v + 1];
     while (k + 1 < end && V.times[k + 1] <= t) k++;
@@ -774,7 +774,7 @@ function verifyRepresentatives(oracle, V, reqTimes, reqDims, coeff, ctx, isCubic
     for (let v = 0; v < V.dims.length; v++) {
       const dim = V.dims[v];
       if (dimSet && !dimSet.has(dim)) continue;
-      const k = activeKnot(v, t);
+      const k = activeBreakpoint(v, t);
       const bc = birthArr[k];
       const dc = deathArr[k];
       const birth = oracle.valueAt(bc, t);

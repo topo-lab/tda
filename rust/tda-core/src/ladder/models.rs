@@ -76,7 +76,7 @@ fn flag_complex(
     (simplices, values)
 }
 
-/// The Rips thinning ladder (§5.2 with Rips in place of Čech).
+/// The Rips thinning model (§5.2 with Rips in place of Čech).
 ///
 /// `points` is `count × dim` row-major; `in_lower[i]` says whether point `i`
 /// survives the thinning (is in `P'`); `thresholds` are the strictly

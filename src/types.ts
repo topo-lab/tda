@@ -12,27 +12,29 @@ export type { PointCloud };
  * The quantity a filtration's values measure, carried by every complex and
  * diagram.
  *
- * - `'edgeLength'`: an edge length, twice a ball radius (Rips, ellipsoid
- *   Rips; cutoff `maxEdgeLength`);
+ * - `'edgeLength'`: an edge length, twice a ball radius (ordinary Rips, cutoff `maxEdgeLength`).
+ * - `'twiceRadius'` measures 2r (Rips-type ellipsoid, cutoff `maxFiltration`).
  * - `'radius'`: the radius of a ball (Čech, Delaunay–Čech, ellipsoid Čech;
  *   cutoff `maxRadius`);
  * - `'squaredRadius'`: a squared radius, negative at weighted vertices
- *   (alpha, coupled alpha, k-fold cover; cutoff `maxSquaredRadius`);
- * - `'squaredRelaxation'`: the relaxation of the witness complex, a squared
- *   length (cutoff `maxSquaredRelaxation`);
- * - `'epsilon'`: the wing length ε (wing complex; cutoff `maxEpsilon`);
- * - `'growthRadius'`: the ℓ∞ radius `j · stepSize` within which the boxes of
- *   the box filtration grow (cutoffs `stepSize`, `maxSteps`);
+ *   (ordinary and weighted alpha, coupled alpha, chromatic alpha including
+ *   nested layers, and the order-k Delaunay mosaic; cutoff `maxSquaredRadius`);
+ * - `'alphaSquare'`: the witness parameter α², a squared
+ *   length (cutoff `maxAlphaSquare`);
+ * - `'epsilon'`: the wing scale ε (wing complex; cutoff `maxEpsilon`);
+ * - `'stepLength'`: the box filtration value `j · stepSize` after j steps of
+ *   length π = `stepSize` (cutoffs `stepSize`, `maxSteps`);
  * - `'value'`: the caller's own values (cubical complexes, a complex the
  *   caller builds, zigzag operations).
  */
 export type Scale =
   | 'edgeLength'
+  | 'twiceRadius'
   | 'radius'
   | 'squaredRadius'
-  | 'squaredRelaxation'
+  | 'alphaSquare'
   | 'epsilon'
-  | 'growthRadius'
+  | 'stepLength'
   | 'value';
 
 /** A dense `n × n` distance matrix, row-major; only the strict lower triangle (`distances[i·n + j]`, `i > j`) is read, and no entry may be NaN or negative. */

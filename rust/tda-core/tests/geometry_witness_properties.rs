@@ -13,7 +13,7 @@
 //! * witness complex (11 property tests; the CGAL-backed build's 20
 //!   complexes are checked in `geometry_witness_recorded.rs`): monotone filtration and closure under faces
 //!   on those 20 inputs, the dimension cap, vertex ids, determinism,
-//!   relaxation 0 and growth, the landmark clamp, refusals and the
+//!   relaxation 0 and expansion, the landmark clamp, refusals and the
 //!   one-landmark complex.
 //!
 //! The tree takes any dimension >= 1, query buffers are plain vectors,

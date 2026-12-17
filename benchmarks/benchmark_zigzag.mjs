@@ -21,7 +21,7 @@
  * package's internal load.js, not public API) on records built outside the
  * timer in the layout zigzagPersistence writes, so the difference to the
  * wrapper time is JS-side checking and marshalling. Every case runs on a
- * fresh module instance (unload() then load()) and `heap_mb` is the growth of
+ * fresh module instance (unload() then load()) and `heap_mb` is the expansion of
  * Node's ArrayBuffer accounting (process.memoryUsage().arrayBuffers) from
  * before the instance was created to after the timed runs: the WASM linear
  * memory is that buffer, it never shrinks, and Rips construction and
@@ -207,7 +207,7 @@ if (jsonFlag !== -1 && process.argv[jsonFlag + 1]) {
       note: 'filtered_ms/index_ms/core_ms are the zigzag engine (FastZigzag + cohomology, ' +
             'rust/tda-core/src/zigzag.rs): zigzagPersistence with values on every operation, without values, ' +
             'and the raw export zigzagPersistenceFlat on prepared records; all are medians; ' +
-            'heap_mb is the ArrayBuffer growth over the case on a fresh module instance (WASM linear memory); ' +
+            'heap_mb is the ArrayBuffer expansion over the case on a fresh module instance (WASM linear memory); ' +
             'rips_ms (ripsPersistence) computes H0-H1 only and drops zero-length pairs',
     },
     results,

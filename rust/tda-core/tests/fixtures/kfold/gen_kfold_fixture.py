@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate rhomboidtiling.txt (beside this file) from the reference oracle.
 
-The oracle is geoo89/rhomboidtiling. The k-fold cover builder
+The oracle is geoo89/rhomboidtiling. The order-k Delaunay mosaic builder
 (rust/tda-core/src/kfold) follows the papers.
 rust/tda-core/tests/kfold_rhomboidtiling.rs checks the Rust builder against it.
 
@@ -22,7 +22,7 @@ Two kinds of fixture come out of this:
 
   * FULL cases    the whole (cell, squared radius) stream below a cutoff, plus
                   the per-dimension cell counts over ALL radii. The cutoff is
-                  the squared bounding-box diagonal; above it the k-fold cover
+                  the squared bounding-box diagonal; above it the order-k Delaunay mosaic
                   is a single contractible blob and the reference's own radii
                   are numerically hostile (see the degeneracy policy in
                   rust/tda-core/src/kfold). Comparing per-dimension counts

@@ -56,7 +56,7 @@ that decides it is exact).
 ## Alpha and k-fold filtration values
 
 Every filtration value of the alpha complex (weighted or not, every
-affine rank) and of the k-fold cover is:
+affine rank) and of the order-k mosaic is:
 
 - within 2^-44 relatively (at most 512 ulps) of the exact value the
   definition gives on the builder's simplices: the squared radius of the
@@ -73,7 +73,7 @@ This includes negative weighted values. Exact zeros, including cancellation
 against a weight, are valid. Coupled alpha applies the same check when it
 rounds a birth from binary128. At the limits of the double range, if the
 edge midpoint lies in both cells, it rounds the squared half-length once
-from the original coordinates. The k-fold cover retains its rounding to
+from the original coordinates. The order-k Delaunay mosaic retains its rounding to
 signed zero or infinity outside the double range.
 
 The smallest positive double is 2^-1074. With rounding to nearest, ties to
@@ -129,12 +129,12 @@ Delaunay–Čech and k-fold builders use the same exact triangulations (the
 k-fold builder centres its cloud on a rounded centroid first, so its level
 triangulations are exact for those coordinates).
 
-Opt-in flattening (`flatTolerance`, alpha and Delaunay–Čech, default off).
+Opt-in flattening (`relativeProjectionTolerance`, alpha and Delaunay–Čech, default off).
 Only a cloud of full exact rank is considered. In double, on the coordinates
 scaled by a power of two: the centroid `c`, the eigenvectors of the
 covariance of `p_i - c` (cyclic Jacobi), the projections `t_i` (a line) or
 `u_i, v_i` (a plane, tried second) and the distance each point moves; if the
-largest is at most `flatTolerance` times the extent (`max_i |p_i - c|`), the
+largest is at most `relativeProjectionTolerance` times the extent (`max_i |p_i - c|`), the
 builder builds the exact complex of the projected points, rows `[u, v, 0, w]`
 (`[t, 0, 0, w]`) for alpha with the weights unchanged, `[u, v]` (`[t]`) for
 Delaunay–Čech, and reports `flattened: { rank, maxDistance }`. The contract
@@ -142,10 +142,10 @@ above then holds for the projected points, not for the input. For
 unweighted input the points move by at most `maxDistance`, so the Čech
 filtrations of the two clouds are interleaved by it and every radius-scale
 diagram is within bottleneck distance `maxDistance` of the input's (checked
-on four clouds, `test/flat_tolerance.test.mjs`); for weighted input no bound
-is claimed. `flatTolerance: 1e-11` reproduces the decisions of the tolerance
+on four clouds, `test/relative_projection_tolerance.test.mjs`); for weighted input no bound
+is claimed. `relativeProjectionTolerance: 1e-11` reproduces the decisions of the tolerance
 that was always on before the exact triangulation, not its values (another frame).
-Tests: `rust/tda-core/tests/alpha_flat_tolerance.rs` (the complex is the
+Tests: `rust/tda-core/tests/alpha_relative_projection_tolerance.rs` (the complex is the
 exact complex of the projected rows, regular in exact arithmetic).
 
 K-fold combinatorics. A translation is
@@ -171,7 +171,7 @@ scaled by 2^-600 and 2^500) against it, and its ignored `survey` test
 reports the error distribution on larger inputs.
 `rust/tda-core/tests/subnormal_values.rs` checks the range where the
 contract is the nearest double: 3,000 power spheres at scales 2^-545 to
-2^-508, 15 alpha clouds from 2^-540 to 2^-512 and the k-fold cover at k = 1
+2^-508, 15 alpha clouds from 2^-540 to 2^-512 and the order-k Delaunay mosaic at k = 1
 on them, an edge at (1/2 + 2^-56) 2^-1074, and the values or range errors on
 400 clouds from 2^-1000 to 2^1000 with weights up to the largest doubles;
 `kfold_exact_reference.rs` checks lattices at k = 1 and 2 scaled into the
@@ -320,8 +320,8 @@ essential bars explicitly when using another package.
 
 | API family | Current independent evidence | Boundary of the claim |
 |---|---|---|
-| Minimal presentations, `bigradedBetti`, `fiberedBarcode` | Rust tests (`rust/tda-core/src/two_parameter/tests.rs`) against the definitions on random bifiltered complexes and function-Rips and degree-Rips bifiltrations: the Hilbert function against ranks of boundary matrices at every grid point, and every barcode along a line against the crate's one-parameter reducer on the pushed filtration, on random lines and on lines through grid points. The presentations' grades match RIVET's, 2pac's and mpfree's (`benchmarks/two_parameter/compare.py`). A line given by an angle or a direction is built by the crate's `Line::from_angle` or `Line::new` for the npm and Python packages: their barcodes and lines equal the crate's bit for bit on 34 lines and three modules (`test/fixtures/two_parameter_lines`, written by `rust/tda-core/tests/two_parameter_lines.rs`; `test/two_parameter_lines.test.mjs`, `python/tests/test_oracle.py`). | Z/2 only. Pushes are computed in double precision: when a line passes through a point `(x of one grade, y of another)`, two pushes equal on paper can differ by a rounding error, which shows as a bar of that length. |
-| `augmentedArrangement` (`@topolab/tda/experimental`) | Its barcodes equal `fiberedBarcode`'s on random lines, on horizontal, vertical, 45° and other lines through every anchor, at scales 2^600 and 2^-400, and on lines outside the exact range (Rust tests). On 2026-11-28 they agreed with RIVET 1.1.0's `--barcodes` on 29,600 of 29,600 lines (`benchmarks/two_parameter/rivet_fibered.py`: integer metric spaces, uncoarsened and coarsened). The vineyard updates are checked against a fresh reduction after every transposition. | The cells and their order come from exact signs (expansion arithmetic) on the grades; a build is refused when the grades span more than about 2^1500 between the largest grade and the finest bit over both axes. A query line's side of each anchor is exact when its point and direction stay in that range, and computed in double precision otherwise. |
+| Minimal presentations, `bigradedBetti`, `barcode` | Rust tests (`rust/tda-core/src/two_parameter/tests.rs`) against the definitions on random bifiltered complexes and function-Rips and degree-Rips bifiltrations: the Hilbert function against ranks of boundary matrices at every grid point, and every barcode along a line against the crate's one-parameter reducer on the pushed filtration, on random lines and on lines through grid points. The presentations' grades match RIVET's, 2pac's and mpfree's (`benchmarks/two_parameter/compare.py`). A line given by an angle or a direction is built by the crate's `Line::from_angle` or `Line::new` for the npm and Python packages: their barcodes and lines equal the crate's bit for bit on 34 lines and three modules (`test/fixtures/two_parameter_lines`, written by `rust/tda-core/tests/two_parameter_lines.rs`; `test/two_parameter_lines.test.mjs`, `python/tests/test_oracle.py`). | Z/2 only. Pushes are computed in double precision: when a line passes through a point `(x of one grade, y of another)`, two pushes equal on paper can differ by a rounding error, which shows as a bar of that length. |
+| `augmentedArrangement` (`@topolab/tda/experimental`) | Its barcodes equal `barcode`'s on random lines, on horizontal, vertical, 45° and other lines through every anchor, at scales 2^600 and 2^-400, and on lines outside the exact range (Rust tests). On 2026-11-28 they agreed with RIVET 1.1.0's `--barcodes` on 29,600 of 29,600 lines (`benchmarks/two_parameter/rivet_fibered.py`: integer metric spaces, uncoarsened and coarsened). The vineyard updates are checked against a fresh reduction after every transposition. | The cells and their order come from exact signs (expansion arithmetic) on the grades; a build is refused when the grades span more than about 2^1500 between the largest grade and the finest bit over both axes. A query line's side of each anchor is exact when its point and direction stay in that range, and computed in double precision otherwise. |
 | `parseRivetInput`, `rivetPresentation`, `firepPresentation` | On 2026-11-30 the Betti numbers equalled RIVET 1.1.0's `--betti` on 1,199 of 1,199 random files (`metric_fn`, `metric`, `bifiltration` with one grade or several a simplex, `firep`, and point clouds and metric spaces with `balldensity`, `gaussian` and `eccentricity`, given or default parameters; degrees 0 and 1; `benchmarks/two_parameter/rivet_inputs.mjs`) to a relative 1e-6, and on 2026-12-01 on 1,200 of 1,200 such files with `--xbins`, `--ybins` and `--homology` among them; RIVET's own sample input files are compared by `benchmarks/two_parameter/rivet_samples.mjs`, to a relative 2e-6; the parser (the Rust crate's, `rust/tda-core/src/two_parameter/rivet.rs`, which reads the files for the npm and Python packages) is checked on every example file of RIVET's input documentation (its Rust tests and `test/rivet_input.test.mjs`). | The built-in functions are computed in double precision; RIVET computes them partly in single precision, so values agree to about 1e-7 and a tie in one program can be two values in the other. Where RIVET 1.1.0 departs from its documentation (`--function` ignored inside `points` and `metric` files, `gaussian` by increasing value on files with values, the eccentricity exponent truncated to an integer) the documentation is followed. Numbers are read as the nearest double, as JavaScript reads decimals; RIVET reads them as exact rationals, so grades in the file that differ by less than a double's precision are equal here. RIVET computes the distances of a point cloud to 7 significant digits (cut, not rounded), so modules of point clouds can differ where two distances agree to 7 digits or a distance is within that of a grid value. |
 | `coarsenPresentation` | Coarsening a presentation gives the module of the bifiltration with every grade rounded up (Betti numbers and Hilbert function, 300 random complexes, Rust tests); with RIVET's grids its arrangements' barcodes agree with RIVET's at 5, 12 and 30 bins. | A grade is compared with the grid exactly, the grade, the range and the number of bins each as the shortest decimal that reads as it, as RIVET compares the exact rationals of its input's decimals; the grid values themselves are doubles (`lo + k (hi - lo) / bins`), within rounding of RIVET's rationals. A double that is not the shortest form of the decimal written in a file (a decimal of more than 17 significant digits) is compared as its own shortest decimal. |
 
@@ -336,8 +336,7 @@ messages.
 Wasserstein is exact: the transport problem with the
 diagonal as one extra node on each side, solved by ot-core's network simplex. The
 ground metric is `L_internalP`, default `Infinity`. `order` is required, finite and at least 1; `order:
-Infinity` is refused (the bottleneck distance is `diagramBottleneck`). The
-result is the rooted q-distance, not its q-th power. Tests compare it with the
+Infinity` is refused (the bottleneck distance is `diagramBottleneck`). The result is the q-Wasserstein distance with ground norm p. The 1/q power has already been applied. Tests compare it with the
 independent exact SciPy assignment value at 1e-12 relative on 24 diagram
 pairs, and (`rust/tda-core/tests/distances.rs`) with GUDHI 3.12 + POT's exact solver on
 ot-wasm's fixture and with a brute force over partial matchings. The solver builds the dense
@@ -467,9 +466,9 @@ exact byte counts remain in details. Large-stage entry stores one phase id;
 examples include `edge list`, `coboundary columns`, `Delaunay triangulation`,
 `filtration`, `boundary matrix`, `cost matrix` and `transport plan`.
 
-Where a growth model is available, `details.estimatedMaxInput` is a rounded-down
+Where a scaling model is available, `details.estimatedMaxInput` is a rounded-down
 fresh-instance estimate, labelled by `estimateUnit` and (for grids/matrices)
-`estimatedInputShape`. `estimateMethod` states the growth, failed-request scaling,
+`estimatedInputShape`. `estimateMethod` states the scaling law, failed-request scaling,
 working-set allowance and exclusions. `capacityReference`, when present, is the
 measured capacity-benchmark success for the explicitly labelled uniform-data parameters.
 It is not a universal input limit. Discard retained handles before retrying;
@@ -502,7 +501,7 @@ uses the existing instance-recovery path. It reports `RangeError` with
 ceiling of 2,147,483,647 bytes as `limitBytes` (or a lower declared module maximum).
 `declaredMaxBytes` still identifies the module maximum. Amortized reserves also
 check the capacity Vec would request after doubling. A buffer that grows past
-that ceiling where the package does not check its growth is refused by Rust's
+that ceiling where the package does not check its expansion is refused by Rust's
 standard library before any allocation, without its size. A panic hook in the
 main and ladder modules records it, and it is reported the same way, with
 `details.capacityOverflow: true` and `requestedBytes` 2,147,483,648, the

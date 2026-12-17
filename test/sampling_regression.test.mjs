@@ -21,7 +21,7 @@ async function instance() {
 }
 
 const triangle = { coords: Float64Array.of(0, 0, 1, 0, 0.5, Math.sqrt(3) / 2), d: 2 };
-const options = { landmarks: 3, maxSquaredRelaxation: 0.25, maxSimplexDim: 2 };
+const options = { numLandmarks: 3, maxAlphaSquare: 0.25, maxSimplexDim: 2 };
 
 test('sampling - deterministic farthest-point sampling produces stable output', async () => {
   await instance();

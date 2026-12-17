@@ -1,5 +1,5 @@
 /**
- * The triangulations and the k-fold cover's exact signs are exact only
+ * The triangulations and the order-k mosaic's exact signs are exact only
  * within a range of magnitudes. Outside
  * it they must refuse the input, never return a wrong complex silently.
  *
@@ -11,14 +11,14 @@
  *   tried). The Rust tests cover that window.
  * - Delaunay–Čech uses radii and alpha uses squared radii. Test
  *   coordinates where only the squared radii are out of range.
- * - k-fold cover: a coordinate whose lowest set bit lies 600 binary orders
+ * - order-k Delaunay mosaic: a coordinate whose lowest set bit lies 600 binary orders
  *   below the extent, beyond the bound within which its degree-6 exact
  *   signs are guaranteed not to underflow (the bound is sufficient, not
  *   tight).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alphaComplex, delaunayCechComplex, kFoldCoverComplex, load } from '@topolab/tda';
+import { alphaComplex, delaunayCechComplex, orderKDelaunayMosaic, load } from '@topolab/tda';
 
 await load();
 
@@ -57,11 +57,11 @@ test('the affine rank does not depend on the scale: 2^600 and 2^-600', () => {
   }
 });
 
-test('k-fold cover: a coordinate below the range of its exact signs is refused', () => {
+test('order-k Delaunay mosaic: a coordinate below the range of its exact signs is refused', () => {
   const points = [];
   for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) points.push([x, y, z]);
   points.push([2 ** -600, 0.5, 0.25]);
-  assert.throws(() => kFoldCoverComplex(cloud(points), { k: 1 }), refused);
+  assert.throws(() => orderKDelaunayMosaic(cloud(points), { k: 1 }), refused);
 });
 
 // Interior vertices must be retained in release builds.

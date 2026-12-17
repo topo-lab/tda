@@ -174,10 +174,9 @@ export interface PersistenceImage {
 
 /**
  * The persistence image of one dimension's pairs ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)): each finite pair with `death > birth` adds `persistence^weightPower`
- * times the Gaussian `exp(−((x − birth)² + (y − persistence)²) / (2 sigma²))`,
- * evaluated at the pixel centres (by the Rust core; each pixel's terms are
- * added in the order of the pairs). The Gaussian is not normalised: ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)) and GUDHI's `PersistenceImage` divide it by `2π sigma²`, so their
- * values are these times `1 / (2π sigma²)`. The result is a
+ * times the normalized Gaussian integral over the pixel. The two normal CDF
+ * differences use the pixel edges, centre (birth, persistence) and standard
+ * deviation sigma. The diagonal has zero weight. The result is a
  * {@link Grid}-shaped image (it can be fed to {@link cubicalPersistence}).
  */
 export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): PersistenceImage {

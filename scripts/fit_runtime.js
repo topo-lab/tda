@@ -20,7 +20,8 @@ function __oomEstimate(details) {
     const budget=0.5*headroom;
     const limits=details.allocationLimitBytes;
     let n,m,degree=2,working,unit='points per side',law,reference;
-    if(fn==='ripsPersistence' && (p.maxDim??1)<=1 && (p.maxEdgeLength===Infinity) && p.coeff===2) {
+    // Representative storage is outside the ordinary edge model.
+    if(fn==='ripsPersistence' && p.dims_mask===undefined && (p.maxDim??1)<=1 && (p.maxEdgeLength===Infinity) && p.coeff===2) {
         n=i.points??i.rows;
         // Infinity bounds edges by n*(n-1)/2; the enclosing-radius shortcut
         // can remove some. Radix staging and reduction also occupy memory.
@@ -32,10 +33,10 @@ function __oomEstimate(details) {
         working=x=>32*3**d*x;
         unit='grid cells';law='Cubical cell count O(3^d * voxels), fixed dimension and aspect ratio, coeff=2. Reduction fill depends on values; conservative structural model.';
         if(fn==='cubicalPersistence'&&p.construction!=='V'&&d>=2&&i.shape.every(x=>x===i.shape[0])) reference={size:(d===2?4096**2:128**3),limitBytes:2147483648,unit:'grid cells',parameters:'uniform values, construction T, coeff=2, equal grid sides'};
-    } else if(fn==='ripsComplex' && p.maxEdgeLength===Infinity && p.maxDim>=0 && p.maxDim<=3) {
-        n=i.points??i.rows;degree=Math.max(i.rows?2:1,p.maxDim+1);
-        working=x=>{let cells=0,choose=1;for(let k=1;k<=p.maxDim+1;k++){choose*=Math.max(0,x-k+1)/k;cells+=choose;}return 64*cells+(i.rows?8*x*x:8*x*(i.dimension??1));};
-        unit='points';law='Full Rips complex bounded by sum(k=1..maxDim+1) binomial(n,k) simplices, plus graph and input, at Infinity; fixed maxDim<=3.';
+    } else if(fn==='ripsComplex' && p.maxEdgeLength===Infinity && p.maxSimplexDim>=0 && p.maxSimplexDim<=3) {
+        n=i.points??i.rows;degree=Math.max(i.rows?2:1,p.maxSimplexDim+1);
+        working=x=>{let cells=0,choose=1;for(let k=1;k<=p.maxSimplexDim+1;k++){choose*=Math.max(0,x-k+1)/k;cells+=choose;}return 64*cells+(i.rows?8*x*x:8*x*(i.dimension??1));};
+        unit='points';law='Full Rips complex bounded by sum(k=1..maxSimplexDim+1) binomial(n,k) simplices, plus graph and input, at Infinity; fixed maxSimplexDim<=3.';
     } else if(fn==='diagramWasserstein' && i.n>0 && i.m>0) {
         n=i.n;m=i.m;const ratio=m/n;
         working=x=>(x+1)*(ratio*x+1)>16777216?Infinity:64*(x+1)*(ratio*x+1)+512*(1+ratio)*x;
@@ -76,5 +77,5 @@ function __oomEstimate(details) {
     if(fit<1 || (details.estimatedInputShape?.some(x=>x<1))) return;
     details.estimatedMaxInput=fit;
     details.estimateUnit=unit;
-    details.estimateMethod=law+' Invert requestedBytes and committedBytes pressure with growth degree '+degree+'; take the smaller of that and the full working-set model using 50% of fresh-instance headroom, bounded by the single-buffer ceiling'+(reference?' and cross-checked against the 2026-10-17 capacity benchmark at the stated parameters':'')+'. Round down. Discard retained handles first; fragmentation, data-dependent fill and later stages can reduce capacity. Estimate, not a guarantee.';
+    details.estimateMethod=law+' Invert requestedBytes and committedBytes pressure with scaling exponent '+degree+'; take the smaller of that and the full working-set model using 50% of fresh-instance headroom, bounded by the single-buffer ceiling'+(reference?' and cross-checked against the 2026-10-17 capacity benchmark at the stated parameters':'')+'. Round down. Discard retained handles first; fragmentation, data-dependent fill and later stages can reduce capacity. Estimate, not a guarantee.';
 }

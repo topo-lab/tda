@@ -262,7 +262,7 @@ export type SliceLine =
   | { point: ArrayLike<number>; angle: number };
 
 /** The barcode of a module along one line. */
-export interface FiberedBarcode {
+export interface Barcode {
   /**
    * `[birth, death, …]` in the line's parameter `t`: the point of the line
    * at `t` is `point + t · direction`. `death` is `Infinity` for a class
@@ -319,9 +319,9 @@ function lineOf(line: SliceLine, name: string): { numbers: [number, number, numb
  * `point` and `direction`: the same bits in every JavaScript engine, in the
  * Python package and from the crate.
  */
-export function fiberedBarcode(presentation: Presentation, line: SliceLine): FiberedBarcode;
-export function fiberedBarcode(presentation: Presentation, lines: readonly SliceLine[]): FiberedBarcode[];
-export function fiberedBarcode(presentation: Presentation, lines: SliceLine | readonly SliceLine[]): FiberedBarcode | FiberedBarcode[] {
+export function barcode(presentation: Presentation, line: SliceLine): Barcode;
+export function barcode(presentation: Presentation, lines: readonly SliceLine[]): Barcode[];
+export function barcode(presentation: Presentation, lines: SliceLine | readonly SliceLine[]): Barcode | Barcode[] {
   module();
   const p = checked(presentation, 'presentation');
   const { many, flat, angles } = linesOf(lines);
@@ -353,8 +353,8 @@ export function linesOf(lines: SliceLine | readonly SliceLine[]): { many: boolea
 export function barcodesOf(
   r: { pairs: Float64Array; offsets: Uint32Array; lines: Float64Array },
   many: boolean
-): FiberedBarcode | FiberedBarcode[] {
-  const out: FiberedBarcode[] = [];
+): Barcode | Barcode[] {
+  const out: Barcode[] = [];
   for (let i = 0; i < r.lines.length / 4; i++) {
     out.push({
       pairs: r.pairs.slice(2 * r.offsets[i]!, 2 * r.offsets[i + 1]!),

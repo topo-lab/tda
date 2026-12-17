@@ -38,23 +38,23 @@ const CALLS = [
   ['ripsComplex', (o) => tda.ripsComplex(P2, o), { maxEdgeLength: 2 }, 'maxSimplexDim'],
   ['cechComplex', (o) => tda.cechComplex(P2, o), { maxRadius: 1 }, 'maxSimplexDim'],
   ['cechPersistence', (o) => tda.cechPersistence(P2, o), { maxRadius: 1 }, 'minPersistence'],
-  ['delaunayCechComplex', (o) => tda.delaunayCechComplex(P2, o), { maxRadius: 1 }, 'flatTolerance'],
+  ['delaunayCechComplex', (o) => tda.delaunayCechComplex(P2, o), { maxRadius: 1 }, 'relativeProjectionTolerance'],
   ['alphaComplex', (o) => tda.alphaComplex(P3, o), {}, 'weights'],
   ['alphaPersistence', (o) => tda.alphaPersistence(P3, o), {}, 'complex'],
   ['coupledAlphaComplex', (o) => tda.coupledAlphaComplex(P2, o), { colors: [0, 1, 0, 1] }, 'maxSquaredRadius'],
-  ['witnessComplex', (o) => tda.witnessComplex(P2, o), { landmarks: 2, maxSquaredRelaxation: 1 }, 'maxSimplexDim'],
-  ['kFoldCoverComplex', (o) => tda.kFoldCoverComplex(P3, o), { k: 1 }, 'maxSquaredRadius'],
-  ['kFoldCoverPersistence', (o) => tda.kFoldCoverPersistence(P3, o), { k: 1 }, 'coeff'],
+  ['witnessComplex', (o) => tda.witnessComplex(P2, o), { numLandmarks: 2, maxAlphaSquare: 1 }, 'maxSimplexDim'],
+  ['orderKDelaunayMosaic', (o) => tda.orderKDelaunayMosaic(P3, o), { k: 1 }, 'maxSquaredRadius'],
+  ['orderKDelaunayMosaicPersistence', (o) => tda.orderKDelaunayMosaicPersistence(P3, o), { k: 1 }, 'coeff'],
   ['ellipsoids', (o) => tda.ellipsoids(P2, o), { neighbors: 3, axes: 2 }, null],
-  ['ellipsoidRipsComplex', (o) => tda.ellipsoidRipsComplex(P2, o), { neighbors: 3, axes: 2 }, 'maxEdgeLength'],
-  ['ellipsoidRipsPersistence', (o) => tda.ellipsoidRipsPersistence(P2, o), { neighbors: 3, axes: 2 }, 'complex'],
-  ['ellipsoidCechComplex', (o) => tda.ellipsoidCechComplex(P2, o), { neighbors: 3, axes: 2, maxRadius: 1 }, 'maxSimplexDim'],
-  ['ellipsoidCechPersistence', (o) => tda.ellipsoidCechPersistence(P2, o), { neighbors: 3, axes: 2, maxRadius: 1 }, 'coeff'],
+  ['ripsTypeEllipsoidComplex', (o) => tda.ripsTypeEllipsoidComplex(P2, o), { neighbors: 3, axes: 2 }, 'maxFiltration'],
+  ['ripsTypeEllipsoidPersistence', (o) => tda.ripsTypeEllipsoidPersistence(P2, o), { neighbors: 3, axes: 2 }, 'complex'],
+  ['ellipsoidalCechComplex', (o) => tda.ellipsoidalCechComplex(P2, o), { neighbors: 3, axes: 2, maxRadius: 1 }, 'maxSimplexDim'],
+  ['ellipsoidalCechPersistence', (o) => tda.ellipsoidalCechPersistence(P2, o), { neighbors: 3, axes: 2, maxRadius: 1 }, 'coeff'],
   ['wings', (o) => tda.wings(P2, o), { q: 0.5, theta: 1, normals: 2 }, null],
   ['wingComplex', (o) => tda.wingComplex(P2, o), { q: 0.5, theta: 1, normals: 2 }, 'maxEpsilon'],
   ['wingPersistence', (o) => tda.wingPersistence(P2, o), { q: 0.5, theta: 1, normals: 2 }, 'minPersistence'],
-  ['boxFiltration', (o) => tda.boxFiltration(P2, o), { stepSize: 0.25, growth: 0.5 }, 'boxes'],
-  ['boxFiltrationPersistence', (o) => tda.boxFiltrationPersistence(P2, o), { stepSize: 0.25, growth: 0.5 }, 'maxSteps'],
+  ['boxFiltration', (o) => tda.boxFiltration(P2, o), { stepSize: 0.25, weight: 0.5 }, 'boxes'],
+  ['boxFiltrationPersistence', (o) => tda.boxFiltrationPersistence(P2, o), { stepSize: 0.25, weight: 0.5 }, 'maxSteps'],
   ['persistence', (o) => tda.persistence(C, o), {}, 'coeff'],
   ['ripsPersistence', (o) => tda.ripsPersistence(P2, o), {}, 'maxDim'],
   ['cubicalPersistence', (o) => tda.cubicalPersistence(img, o), {}, 'construction'],
@@ -70,7 +70,7 @@ const CALLS = [
   ['intervalApproximation', (o) => ladder.intervalApproximation(lf, o), { dim: 0 }, 'coeff'],
   ['decomposeCL4', (o) => ladder.decomposeCL4(lf, o), { dim: 0 }, 'coeff'],
   ['courseRank', (o) => ladder.courseRank(lf, [[1, 1], [1, 2]], o), { dim: 0 }, 'coeff'],
-  ['ripsThinningLadder', (o) => ladder.ripsThinningLadder(P2, o), { keep: [true, true, false, true], edgeLengths: [1, 2] }, 'maxSimplexDim'],
+  ['ripsThinningModel', (o) => ladder.ripsThinningModel(P2, o), { keep: [true, true, false, true], edgeLengths: [1, 2] }, 'maxSimplexDim'],
 ];
 
 /** `key` with its first letter's case swapped: a key that differs from a known one only in case. */
@@ -124,7 +124,7 @@ test('A2: every entry of an array of numbers must be a number', () => {
     assert.throws(() => tda.alphaComplex(P3, { weights: [0, x, 0, 0, 0] }), typeError(`weights[1] must be a number, got ${what}`));
     assert.throws(() => tda.vineyard(C, [[0, x, 2]]), typeError(`frames[0][1] must be a number, got ${what}`));
     assert.throws(() => tda.vineyard(C, [[0, 0, 2]], { representatives: { times: [x] } }), typeError(`representatives.times[0] must be a number, got ${what}`));
-    assert.throws(() => ladder.ripsThinningLadder(P2, { keep: [true, true, true, true], edgeLengths: [x] }), typeError(`edgeLengths[0] must be a number, got ${what}`));
+    assert.throws(() => ladder.ripsThinningModel(P2, { keep: [true, true, true, true], edgeLengths: [x] }), typeError(`edgeLengths[0] must be a number, got ${what}`));
     // The integer arrays of a complex: a non-number is a TypeError, a number out of range a RangeError.
     assert.throws(() => tda.persistence({ vertices: [0, x, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] }), typeError(`complex.vertices[1] must be a number, got ${what}`));
     assert.throws(() => tda.persistence({ vertices: [0, 1, 0, 1], offsets: [0, x, 2, 4], filtrations: [0, 0, 1] }), typeError(`complex.offsets[1] must be a number, got ${what}`));
@@ -192,9 +192,9 @@ test('a cloud with a pair whose squared distance overflows is refused, saying to
   const huge = tda.pointCloud([[0, 0], [1e200, 0], [0, 1e200]]);
   const message = 'points.coords: the squared distance between points 0 and 1 overflows double precision; rescale the points';
   for (const run of [() => tda.ripsPersistence(huge), () => tda.ripsComplex(huge, { maxEdgeLength: Infinity }),
-    () => tda.witnessComplex(huge, { landmarks: 3, maxSquaredRelaxation: Infinity }),
-    () => tda.ellipsoidRipsComplex(huge, { neighbors: 2, axes: 1 }), () => tda.ellipsoidCechComplex(huge, { neighbors: 2, axes: 1 }),
-    () => ladder.ripsThinningLadder(huge, { keep: [true, true, false], edgeLengths: [1] })]) {
+    () => tda.witnessComplex(huge, { numLandmarks: 3, maxAlphaSquare: Infinity }),
+    () => tda.ripsTypeEllipsoidComplex(huge, { neighbors: 2, axes: 1 }), () => tda.ellipsoidalCechComplex(huge, { neighbors: 2, axes: 1 }),
+    () => ladder.ripsThinningModel(huge, { keep: [true, true, false], edgeLengths: [1] })]) {
     assert.throws(run, { name: 'RangeError', message });
   }
   assert.throws(() => tda.ripsVineyard([huge, huge]), { name: 'RangeError', message: message.replace('points.coords', 'clouds[0].coords') });
@@ -210,7 +210,7 @@ test('a cloud with a pair whose squared distance overflows is refused, saying to
     const complex = tda.ripsComplex(c, { maxEdgeLength: Infinity, maxSimplexDim: 1 });
     assert.ok(complex.filtrations.every(Number.isFinite), 'every edge length is finite');
     assert.equal(tda.ripsPersistence(c).pairs[0].length, 6);
-    assert.equal(tda.witnessComplex(c, { landmarks: 3, maxSquaredRelaxation: 0, maxSimplexDim: 1 }).filtrations.length > 0, true);
+    assert.equal(tda.witnessComplex(c, { numLandmarks: 3, maxAlphaSquare: 0, maxSimplexDim: 1 }).filtrations.length > 0, true);
   }
   assert.equal(tda.ripsComplex(diagonal3, { maxEdgeLength: Infinity, maxSimplexDim: 1 }).filtrations[3], Math.sqrt(2 * 0.8e154 * 0.8e154));
   // Rescaled, the same shape: one H0 class per point merges at 1 and sqrt 2.
@@ -241,10 +241,10 @@ test('a witness relaxation that witnesses every set is refused at once when the 
   const r = () => ((x = (x * 1103515245 + 12345) >>> 0) / 2 ** 32);
   const pts = { coords: Float64Array.from({ length: 2 * 2000 }, r), d: 2 };
   // C(300, 1) + ... + C(300, 4) = 335,291,425 simplices at the default maxSimplexDim 3.
-  assert.throws(() => tda.witnessComplex(pts, { landmarks: 300, maxSquaredRelaxation: Infinity }), {
+  assert.throws(() => tda.witnessComplex(pts, { numLandmarks: 300, maxAlphaSquare: Infinity }), {
     name: 'RangeError',
     message: 'input too large: the witness complex would have more than 33554432 simplices (335291425 or more); lower the threshold or the simplex dimension'
   });
   // Under the limit the same relaxation gives the whole skeleton.
-  assert.equal(tda.witnessComplex(pts, { landmarks: 20, maxSquaredRelaxation: Infinity, maxSimplexDim: 2 }).filtrations.length, 20 + 190 + 1140);
+  assert.equal(tda.witnessComplex(pts, { numLandmarks: 20, maxAlphaSquare: Infinity, maxSimplexDim: 2 }).filtrations.length, 20 + 190 + 1140);
 });

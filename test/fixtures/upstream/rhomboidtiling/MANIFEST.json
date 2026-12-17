@@ -377,10 +377,10 @@
           "url": "https://github.com/geoo89/rhomboidtiling/blob/87d13fd2523be67d96d4da1ac708014fb84a446d/src/tests_3d.cpp"
         }
       ],
-      "reason": "topolab TDA kFoldCoverComplex specifically implements the 3D k-fold cover algorithm (points.d must be 3)",
+      "reason": "topolab TDA orderKDelaunayMosaic specifically implements the 3D order-k Delaunay mosaic algorithm (points.d must be 3)",
       "legacyRecord": {
         "feature": "2D order-k Delaunay mosaics (tests_2d.cpp)",
-        "reason": "topolab TDA kFoldCoverComplex specifically implements the 3D k-fold cover algorithm (points.d must be 3)"
+        "reason": "topolab TDA orderKDelaunayMosaic specifically implements the 3D order-k Delaunay mosaic algorithm (points.d must be 3)"
       }
     },
     {
@@ -413,7 +413,7 @@
           "url": "https://github.com/geoo89/rhomboidtiling/blob/87d13fd2523be67d96d4da1ac708014fb84a446d/src/tests_3d.cpp"
         }
       ],
-      "reason": "Public kFoldCoverComplex requires at least k+3 input points; upstream supports these higher orders.",
+      "reason": "Public orderKDelaunayMosaic requires at least k+3 input points; upstream supports these higher orders.",
       "input": {
         "points": [
           [
@@ -1533,7 +1533,7 @@
           "url": "https://github.com/geoo89/rhomboidtiling/blob/87d13fd2523be67d96d4da1ac708014fb84a446d/src/tests_3d.cpp"
         }
       ],
-      "reason": "Public kFoldCoverComplex requires at least k+3 input points; upstream supports these higher orders.",
+      "reason": "Public orderKDelaunayMosaic requires at least k+3 input points; upstream supports these higher orders.",
       "input": {
         "points": [
           [
@@ -2653,7 +2653,7 @@
           "url": "https://github.com/geoo89/rhomboidtiling/blob/87d13fd2523be67d96d4da1ac708014fb84a446d/src/tests_3d.cpp"
         }
       ],
-      "reason": "Public kFoldCoverComplex requires at least k+3 input points; upstream supports these higher orders.",
+      "reason": "Public orderKDelaunayMosaic requires at least k+3 input points; upstream supports these higher orders.",
       "input": {
         "points": [
           [
@@ -3096,7 +3096,7 @@
           "url": "https://github.com/geoo89/rhomboidtiling/blob/87d13fd2523be67d96d4da1ac708014fb84a446d/src/tests_3d.cpp"
         }
       ],
-      "reason": "Public kFoldCoverComplex requires at least k+3 input points; upstream supports these higher orders.",
+      "reason": "Public orderKDelaunayMosaic requires at least k+3 input points; upstream supports these higher orders.",
       "input": {
         "points": [
           [

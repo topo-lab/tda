@@ -164,15 +164,15 @@ const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v 
  */
 const FAMILIES = {
   kfold: {
-    complex: tda.kFoldCoverComplex, persistence: tda.kFoldCoverPersistence, scale: 'squaredRadius',
+    complex: tda.orderKDelaunayMosaic, persistence: tda.orderKDelaunayMosaicPersistence, scale: 'squaredRadius',
     args: ([p, k, r2, dim]) => [pc(p, 3), defined({ k, maxSquaredRadius: r2, maxSimplexDim: dim })],
   },
-  ellipsoidRips: {
-    complex: tda.ellipsoidRipsComplex, persistence: tda.ellipsoidRipsPersistence, scale: 'edgeLength',
-    args: ([p, d, neighbors, axes, dim, f]) => [pc(p, d), defined({ neighbors, axes, maxSimplexDim: dim, maxEdgeLength: f })],
+  ripsTypeEllipsoid: {
+    complex: tda.ripsTypeEllipsoidComplex, persistence: tda.ripsTypeEllipsoidPersistence, scale: 'twiceRadius',
+    args: ([p, d, neighbors, axes, dim, f]) => [pc(p, d), defined({ neighbors, axes, maxSimplexDim: dim, maxFiltration: f })],
   },
-  ellipsoidCech: {
-    complex: tda.ellipsoidCechComplex, persistence: tda.ellipsoidCechPersistence, scale: 'radius', factor: 2,
+  ellipsoidalCech: {
+    complex: tda.ellipsoidalCechComplex, persistence: tda.ellipsoidalCechPersistence, scale: 'radius', factor: 2,
     args: ([p, d, neighbors, axes, dim, f]) => [pc(p, d), defined({ neighbors, axes, maxSimplexDim: dim, maxRadius: f === undefined ? undefined : f / 2 })],
   },
   wing: {
@@ -180,16 +180,16 @@ const FAMILIES = {
     args: ([p, q, theta, normals, dim, eps]) => [pc(p, 2), defined({ q, theta, normals, maxSimplexDim: dim, maxEpsilon: eps })],
   },
   box: {
-    complex: tda.boxFiltration, persistence: tda.boxFiltrationPersistence, scale: 'growthRadius',
-    args: ([p, d, stepSize, growth, maxSteps, dim, boxes]) => [pc(p, d), defined({ stepSize, growth, maxSteps, maxSimplexDim: dim, boxes })],
+    complex: tda.boxFiltration, persistence: tda.boxFiltrationPersistence, scale: 'stepLength',
+    args: ([p, d, stepSize, weight, maxSteps, dim, boxes]) => [pc(p, d), defined({ stepSize, weight, maxSteps, maxSimplexDim: dim, boxes })],
   },
   cech: {
     complex: tda.cechComplex, persistence: tda.cechPersistence, scale: 'radius',
     args: ([p, d, maxRadius, dim]) => [pc(p, d), defined({ maxRadius, maxSimplexDim: dim })],
   },
   witness: {
-    complex: tda.witnessComplex, scale: 'squaredRelaxation',
-    args: ([p, d, landmarks, a, dim]) => [pc(p, d), defined({ landmarks, maxSquaredRelaxation: a, maxSimplexDim: dim })],
+    complex: tda.witnessComplex, scale: 'alphaSquare',
+    args: ([p, d, landmarks, a, dim]) => [pc(p, d), defined({ numLandmarks: landmarks, maxAlphaSquare: a, maxSimplexDim: dim })],
   },
   alpha: {
     complex: tda.alphaComplex, persistence: tda.alphaPersistence, scale: 'squaredRadius',
@@ -206,7 +206,7 @@ const FAMILIES = {
   },
 };
 /** Families whose complexes went through GUDHI's simplex tree, so their simplex order changed. */
-const TREE_FAMILIES = new Set(['kfold', 'ellipsoidRips', 'ellipsoidCech', 'wing', 'box', 'cech', 'witness']);
+const TREE_FAMILIES = new Set(['kfold', 'ripsTypeEllipsoid', 'ellipsoidalCech', 'wing', 'box', 'cech', 'witness']);
 
 /**
  * { value } or { error: { name, message } } of a call.
@@ -468,14 +468,16 @@ function assertPairOrder(flatPairs, what) {
 
 /**
  * The extras of a builder's result as recorded: every field beside the
- * complex arrays hashed (the 0.2 names: the box filtration's `growth` was
- * `alpha`; `scale` is new and checked on its own).
+ * complex arrays hashed (the 0.2 names: the box filtration's `weight` was
+ * `alpha`; `scale` is new and checked on its own). The six order-k diagnostic
+ * hashes use current field names. Substituting the previous keys alone
+ * reproduced all six hashes from the original recording.
  */
 function extrasOf(result) {
   const out = {};
   for (const [k, v] of Object.entries(result)) {
     if (k === 'vertices' || k === 'offsets' || k === 'filtrations' || k === 'scale') continue;
-    out[k === 'growth' ? 'alpha' : k] = sha(JSON.stringify(v, (_key, x) => (ArrayBuffer.isView(x) ? Array.from(x) : typeof x === 'number' && !Number.isFinite(x) ? String(x) : x)));
+    out[k === 'weight' ? 'alpha' : k] = sha(JSON.stringify(v, (_key, x) => (ArrayBuffer.isView(x) ? Array.from(x) : typeof x === 'number' && !Number.isFinite(x) ? String(x) : x)));
   }
   return out;
 }
@@ -582,29 +584,29 @@ describe('builders without the simplex tree (B1-B9)', () => {
    */
   const engineRefusal = (prefix) => ({ prefix });
   const REFUSALS = {
-    kfold_coplanar: engineRefusal('k-fold cover complex computation failed: '),
-    kfold_duplicate_point: engineRefusal('k-fold cover complex computation failed: '),
+    kfold_coplanar: engineRefusal('order-k Delaunay mosaic computation failed: '),
+    kfold_duplicate_point: engineRefusal('order-k Delaunay mosaic computation failed: '),
     kfold_negative_dim: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
     kfold_too_few_points: 'points must hold at least k + 3 points (k = 2), got 4',
     kfold_bad_k: 'k must be an integer from 1 to 2147483647, got 0',
-    ellipsoid_rips_bad_dimension: 'points.d must be 2 or 3, got 4',
-    ellipsoid_rips_bad_k: 'neighbors must be an integer from 2 to 2147483647, got 1',
-    ellipsoid_rips_bad_ratio: "axes must be a finite ratio >= 1 or 'pca', got 0.5",
-    ellipsoid_cech_negative_dim: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
-    ellipsoid_cech_bad_cutoff: 'maxRadius must be positive, got -0.5',
+    rips_type_ellipsoid_bad_dimension: 'points.d must be 2 or 3, got 4',
+    rips_type_ellipsoid_bad_k: 'neighbors must be an integer from 2 to 2147483647, got 1',
+    rips_type_ellipsoid_bad_ratio: "axes must be a finite ratio >= 1 or 'pca', got 0.5",
+    ellipsoidal_cech_negative_dim: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
+    ellipsoidal_cech_bad_cutoff: 'maxRadius must be positive, got -0.5',
     wing_odd_length: 'points.coords must hold a positive whole number of points of 2 coordinates, got length 3',
     wing_bad_q: 'q must lie in [0, 1], got 2',
     wing_bad_normals_length: 'normals must have two coordinates per point (16), got length 3',
     wing_bad_max_eps: 'maxEpsilon must be positive, got -1',
     box_bad_dimension: 'points.d must be 2 or 3, got 4',
     box_bad_step: 'stepSize must be positive, got 0',
-    box_bad_alpha: 'growth must lie in [0, 1], got 1.5',
+    box_bad_alpha: 'weight must lie in [0, 1], got 1.5',
     box_tiny_step: engineRefusal('Box filtration computation failed: '),
     cech_one_point: 'points must hold at least 2 points, got 1',
     cech_bad_radius: 'maxRadius must be positive, got 0',
     cech_4d_negative_dim: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
-    witness_zero_landmarks: 'landmarks must be an integer from 1 to 2147483647, got 0',
-    witness_negative_alpha: 'maxSquaredRelaxation must be non-negative, got -1',
+    witness_zero_landmarks: 'numLandmarks must be an integer from 1 to 2147483647, got 0',
+    witness_negative_alpha: 'maxAlphaSquare must be non-negative, got -1',
     witness_negative_dim: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
     witness_nan: 'points.coords[2] must be finite, got NaN',
   };
@@ -630,8 +632,8 @@ describe('builders without the simplex tree (B1-B9)', () => {
   test('B8: fields on every xPersistence: the 0.3 range (46349 and 2147483647 accepted, 2147483659 and non-primes refused)', () => {
     const small = {
       kfold: [[0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1], 1, undefined, 3],
-      ellipsoidRips: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 3, 2, 2, undefined],
-      ellipsoidCech: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 3, 2, 2, undefined],
+      ripsTypeEllipsoid: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 3, 2, 2, undefined],
+      ellipsoidalCech: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 3, 2, 2, undefined],
       wing: [[1, 0, 0, 1, -1, 0, 0, -1], 0.5, 1, 3, 2, Infinity],
       box: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 0.25, 0.5, undefined, 2, false],
       cech: [[0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1], 4, 1, 3],

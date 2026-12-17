@@ -315,17 +315,18 @@ fn ordered_bulk(filtration: Filtration, threshold: f64, dimension: usize) -> Res
 pub fn alpha_bulk_flat(
     coords: &[f64],
     max_squared_radius: f64,
-    flat_tolerance: Option<f64>,
-) -> Result<(Bulk, Option<flatten::Flattened>), Error> {
-    let (filtration, flattened) = alpha_filtration_flat(coords, flat_tolerance)?;
-    ordered_bulk(filtration, threshold(max_squared_radius), 3).map(|bulk| (bulk, flattened))
+    relative_projection_tolerance: Option<f64>,
+) -> Result<(Bulk, Option<flatten::ProjectionInfo>), Error> {
+    let (filtration, projection_info) =
+        alpha_filtration_flat(coords, relative_projection_tolerance)?;
+    ordered_bulk(filtration, threshold(max_squared_radius), 3).map(|bulk| (bulk, projection_info))
 }
 
 fn alpha_filtration_flat(
     coords: &[f64],
-    flat_tolerance: Option<f64>,
-) -> Result<(Filtration, Option<flatten::Flattened>), Error> {
-    let Some(tolerance) = flat_tolerance else {
+    relative_projection_tolerance: Option<f64>,
+) -> Result<(Filtration, Option<flatten::ProjectionInfo>), Error> {
+    let Some(tolerance) = relative_projection_tolerance else {
         return Ok((alpha_filtration(coords)?, None));
     };
     flatten::check_tolerance(tolerance)?;
@@ -340,7 +341,10 @@ fn alpha_filtration_flat(
         flatten::project(coords, 3, tolerance)
     };
     match projection {
-        Some(p) => Ok((alpha_filtration(&p.rows(coords))?, Some(p.flattened()))),
+        Some(p) => Ok((
+            alpha_filtration(&p.rows(coords))?,
+            Some(p.projection_info()),
+        )),
         None => Ok((alpha_filtration(coords)?, None)),
     }
 }
@@ -398,17 +402,17 @@ pub fn delaunay_cech_bulk(
 }
 
 /// [`delaunay_cech_bulk`] (without the Čech checks) with opt-in flattening,
-/// as [`alpha_bulk_flat`]: a flattened cloud is built from its projected
+/// as [`alpha_bulk_flat`]: a projected cloud is built from its projected
 /// points in dimension 2 (`[u, v]`) or 1 (`[t]`).
 pub fn delaunay_cech_bulk_flat(
     points: &[f64],
     dimension: i32,
     max_radius: f64,
     max_simplex_dimension: i32,
-    flat_tolerance: Option<f64>,
-) -> Result<(Bulk, Option<flatten::Flattened>), Error> {
+    relative_projection_tolerance: Option<f64>,
+) -> Result<(Bulk, Option<flatten::ProjectionInfo>), Error> {
     let plain = || delaunay_cech_bulk(points, dimension, max_radius, max_simplex_dimension, false);
-    let Some(tolerance) = flat_tolerance else {
+    let Some(tolerance) = relative_projection_tolerance else {
         return Ok((plain()?, None));
     };
     flatten::check_tolerance(tolerance)?;
@@ -434,7 +438,7 @@ pub fn delaunay_cech_bulk_flat(
                 max_simplex_dimension,
                 false,
             )?,
-            Some(p.flattened()),
+            Some(p.projection_info()),
         )),
         None => Ok((plain()?, None)),
     }
@@ -442,31 +446,32 @@ pub fn delaunay_cech_bulk_flat(
 
 /// The persistence of the weighted alpha complex in one call, as the npm
 /// package's `alphaPersistence(points, { weights, maxSquaredRadius,
-/// flatTolerance, coeff })`: [`alpha_bulk_flat`], then [`Bulk::persistence`]
-/// over Z/`coeff_field`; homology up to dimension 3. Returns the pairs and
-/// what the flattening did (`None` without it).
+/// relativeProjectionTolerance, coeff })`. The diagram-only path calls
+/// [`alpha_boundary_flat`] followed by [`AlphaBoundary::into_diagram`] over the
+/// prime field of order `coeff_field`. It returns pairs through dimension 3
+/// and the optional flattening information. For `complex: true` the npm
+/// wrapper instead uses [`alpha_diagram_and_complex`].
 ///
-/// The npm options: `coords` holds `[x, y, z, weight]` per point (npm's
-/// `weights`, default all 0); `maxSquaredRadius` is `max_squared_radius`
-/// (npm's default `Infinity`: a non-positive value or NaN keeps every
-/// simplex here); `flatTolerance` is `flat_tolerance` (default `None`);
-/// `coeff` is `coeff_field` (default 2); `minPersistence` (default 0) is
-/// [`crate::min_persistence::is_long`] applied to the pairs; `complex: true`
-/// is [`alpha_bulk_flat`], [`Bulk::flat`] and [`Bulk::persistence`] called
-/// apart. An empty complex has an empty diagram (the field is still checked).
+/// `coords` holds `[x, y, z, weight]` per point (npm weights default to 0).
+/// `max_squared_radius` is the squared cutoff (infinity by default in npm).
+/// A non-positive value or NaN keeps every simplex here. `relative_projection_tolerance`
+/// defaults to `None` and the npm coefficient defaults to 2. The wrapper
+/// applies [`crate::min_persistence::keeps_pair`] to filter the pairs.
 ///
 /// # Errors
 ///
-/// Those of [`alpha_bulk_flat`], then of [`Bulk::persistence`] ("coefficient
-/// field must be a prime, got {p}" first).
+/// Construction errors from [`alpha_boundary_flat`] propagate first. Then
+/// [`AlphaBoundary::into_diagram`] checks the prime coefficient even for
+/// an empty complex and propagates any reduction error.
 pub fn alpha_persistence(
     coords: &[f64],
     max_squared_radius: f64,
-    flat_tolerance: Option<f64>,
+    relative_projection_tolerance: Option<f64>,
     coeff_field: i32,
-) -> Result<(Vec<Pair>, Option<flatten::Flattened>), Error> {
-    let (view, flattened) = alpha_boundary_flat(coords, max_squared_radius, flat_tolerance)?;
-    Ok((view.into_diagram(coeff_field)?.to_pairs(), flattened))
+) -> Result<(Vec<Pair>, Option<flatten::ProjectionInfo>), Error> {
+    let (view, projection_info) =
+        alpha_boundary_flat(coords, max_squared_radius, relative_projection_tolerance)?;
+    Ok((view.into_diagram(coeff_field)?.to_pairs(), projection_info))
 }
 
 #[cfg(test)]
@@ -514,7 +519,8 @@ mod projection_contracts {
         assert_eq!(
             bulk(0., -1.).err().unwrap(),
             Error::InvalidInput(
-                "flatTolerance must be a finite non-negative number, got -1.000000".into()
+                "relativeProjectionTolerance must be a finite non-negative number, got -1.000000"
+                    .into()
             )
         );
         for tol in [0., 1.] {

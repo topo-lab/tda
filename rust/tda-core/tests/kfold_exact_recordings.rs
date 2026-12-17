@@ -4,7 +4,9 @@
 //! triangulation of the input in exact arithmetic.
 mod exact_reference;
 use std::collections::HashMap;
-use topolab_tda::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap};
+use topolab_tda::kfold::{
+    order_k_delaunay_mosaic_3d_brute_force, order_k_delaunay_mosaic_3d_with_cap,
+};
 
 #[test]
 fn kfold_evidence() {
@@ -57,8 +59,8 @@ fn kfold_evidence() {
         (439, 3, 128),
     ] {
         let c = &clouds[&cloud];
-        let built = kfold_cover_complex_3d_with_cap(c, k, f64::INFINITY, 3, cap).unwrap();
-        let brute = kfold_cover_complex_3d_brute_force(c, k, f64::INFINITY, 3).unwrap();
+        let built = order_k_delaunay_mosaic_3d_with_cap(c, k, f64::INFINITY, 3, cap).unwrap();
+        let brute = order_k_delaunay_mosaic_3d_brute_force(c, k, f64::INFINITY, 3).unwrap();
         let same = built.offsets == brute.offsets
             && built.vertices == brute.vertices
             && built.mosaic_vertices == brute.mosaic_vertices

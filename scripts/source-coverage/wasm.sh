@@ -33,7 +33,7 @@ cd "$RUN"
 export PROFILE_DIR="$RUN" PROFILE_OUT="$RUN/instances"
 mkdir "$PROFILE_OUT"
 shasum -a 256 -c "$out/SHA256SUMS"
-tests=(adapter_boundaries handle_state rivet_functions raw_edges raw_builders prepared ladder ladder_loader two_parameter two_parameter_lines flat_api vineyard representations volume_optimal zigzag rips_representatives distance cubical_vertex coupled_alpha chromatic_alpha coupled_alpha_fixtures rivet_input exact_simplex_pairs wrapper_error_paths finite_extremes load flat_tolerance kfold box wing representation_validation oom_edges rips wasm_copy-errors wasm_fields wasm_reentrant wasm_thin ladder_cleanup)
+tests=(adapter_boundaries handle_state rivet_functions raw_edges raw_builders prepared ladder ladder_loader two_parameter two_parameter_lines flat_api vineyard representations volume_optimal zigzag rips_representatives distance cubical_vertex coupled_alpha chromatic_alpha coupled_alpha_fixtures rivet_input exact_simplex_pairs wrapper_error_paths finite_extremes load relative_projection_tolerance kfold box wing representation_validation oom_edges rips wasm_copy-errors wasm_fields wasm_reentrant wasm_thin ladder_cleanup)
 files=()
 for t in "${tests[@]}"; do files+=("test/$t.test.mjs"); done
 NODE_OPTIONS="--require=$here/collect.cjs" node "$ROOT_DIR/scripts/run_test_files.mjs" --concurrency 3 "${files[@]}" > "$out/replay.log" 2>&1 || { grep -E 'Error|fail|✖' "$out/replay.log" | tail -20 | cut -c1-145; exit 1; }

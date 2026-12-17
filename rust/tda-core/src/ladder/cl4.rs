@@ -21,7 +21,7 @@
 //! (embedded via `cl4_data.rs`), so the courses this engine evaluates are the
 //! courses the Explorer draws. The record's 21 bricks were found over
 //! GF(32749) and 19 of them split over GF(2) (7 over GF(3)); the engine uses
-//! instead the representatives of `cl4_universal.rs`, which are bricks over
+//! instead the representatives of `cl4_bricks.rs`, which are bricks over
 //! every field (see [`crate::ladder::brick_search`]), and the tests check that over
 //! GF(32749) both sets give the same course matrix. `A` is computed over the
 //! working field and checked invertible before use. The column order of `A`
@@ -36,10 +36,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
+use crate::ladder::cl4_bricks::BRICKS_OVER_EVERY_FIELD;
 use crate::ladder::cl4_data::{BrickData, COURSES};
 #[cfg(test)]
 use crate::ladder::cl4_data::{BRICKS, RANK_BY_TYPE};
-use crate::ladder::cl4_universal::UNIVERSAL_BRICKS;
 use crate::ladder::complex::LadderFiltration;
 use crate::ladder::courses::{course_rank_prepared, Buckets};
 use crate::ladder::error::LadderError;
@@ -63,7 +63,7 @@ pub const N: u32 = 4;
 /// the Explorer (`[b,d]_1`, `[b,d]_2`, `[b2,d2]_2 ⊔ [b1,d1]_1`) or `N1`…`N21`.
 pub fn names() -> Vec<String> {
     let mut v: Vec<String> = intervals(N).iter().map(|iv| iv.to_string()).collect();
-    v.extend(UNIVERSAL_BRICKS.iter().map(|b| b.name.to_string()));
+    v.extend(BRICKS_OVER_EVERY_FIELD.iter().map(|b| b.name.to_string()));
     v
 }
 
@@ -77,7 +77,7 @@ pub fn dimension_vector(k: usize) -> [usize; 8] {
         }
         d
     } else {
-        UNIVERSAL_BRICKS[k - INTERVALS].dims
+        BRICKS_OVER_EVERY_FIELD[k - INTERVALS].dims
     }
 }
 
@@ -109,13 +109,17 @@ fn brick_module(field: Field, b: &BrickData) -> Module {
 }
 
 /// The 76 indecomposables over GF(p), in column order: the interval modules,
-/// then the universal representatives of N1 … N21.
+/// then the representatives over every field of N1 … N21.
 pub fn indecomposables(field: Field) -> Vec<Module> {
     let mut v: Vec<Module> = intervals(N)
         .iter()
         .map(|iv| Module::interval(N, iv))
         .collect();
-    v.extend(UNIVERSAL_BRICKS.iter().map(|b| brick_module(field, b)));
+    v.extend(
+        BRICKS_OVER_EVERY_FIELD
+            .iter()
+            .map(|b| brick_module(field, b)),
+    );
     v
 }
 
@@ -201,7 +205,7 @@ fn validated_courses(
         if !m.is_commutative(field) || end_dim(field, m) != 1 {
             return Err(LadderError::inconsistent(format!(
                 "the embedded representative of {} is not a brick over GF({})",
-                UNIVERSAL_BRICKS[k - INTERVALS].name,
+                BRICKS_OVER_EVERY_FIELD[k - INTERVALS].name,
                 field.p()
             )));
         }
@@ -557,9 +561,9 @@ mod tests {
 
     /// The record's bricks are what the Explorer's search finds over
     /// GF(32749), and over GF(32749) they give the same course matrix as the
-    /// universal representatives (so they are isomorphic to them).
+    /// representatives that are bricks over every field (so they are isomorphic to them).
     #[test]
-    fn record_bricks_agree_with_universal_ones() {
+    fn record_bricks_agree_with_bricks_over_every_field_at_32749() {
         let labels = names();
         assert_eq!(labels.len(), COUNT);
         let f = Field::new(32749).unwrap();
@@ -581,11 +585,11 @@ mod tests {
         }
     }
 
-    /// The embedded universal bricks are what the universal search finds, and
+    /// The embedded bricks over every field are what the search over every field finds, and
     /// carry their certificate (all invariant factors of the End system 1).
     #[test]
-    fn universal_bricks_are_certified_and_reproducible() {
-        for (k, b) in UNIVERSAL_BRICKS.iter().enumerate() {
+    fn bricks_over_every_field_are_certified_and_reproducible() {
+        for (k, b) in BRICKS_OVER_EVERY_FIELD.iter().enumerate() {
             let order: [&[u8]; 10] = [
                 b.v[0], b.h[0][0], b.h[1][0], b.v[1], b.h[0][1], b.h[1][1], b.v[2], b.h[0][2],
                 b.h[1][2], b.v[3],
@@ -595,11 +599,11 @@ mod tests {
                 .map(|m| m.iter().map(|&x| x as i64).collect())
                 .collect();
             assert!(
-                crate::ladder::brick_search::is_universal_brick(b.dims, &maps),
+                crate::ladder::brick_search::is_brick_over_every_field(b.dims, &maps),
                 "{}",
                 b.name
             );
-            let found = crate::ladder::brick_search::find_universal_brick(b.dims).unwrap();
+            let found = crate::ladder::brick_search::find_brick_over_every_field(b.dims).unwrap();
             assert_eq!(found, maps, "{}", b.name);
             assert_eq!(b.dims, BRICKS[k].dims);
             assert_eq!(b.name, BRICKS[k].name);

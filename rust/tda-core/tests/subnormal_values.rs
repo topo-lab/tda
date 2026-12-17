@@ -2,7 +2,7 @@
 //! range. There the contract is the nearest double, so a value
 //! rounded in one unit and then scaled into the subnormals (two roundings)
 //! breaks it. Checked against the exact reference of `tests/exact_reference/`
-//! for the power sphere, the weighted alpha filtration and the k-fold cover
+//! for the power sphere, the weighted alpha filtration and the order-k Delaunay mosaic
 //! at k = 1 (whose values on a Delaunay triangulation are the alpha values).
 
 #![allow(clippy::needless_range_loop)]
@@ -13,7 +13,7 @@ use exact_reference::*;
 use std::collections::HashMap;
 use topolab_tda::alpha::weighted::weighted_alpha_filtration;
 use topolab_tda::geometry::power_sphere::{power_sphere, WeightedPoint};
-use topolab_tda::kfold::kfold_cover_complex_3d;
+use topolab_tda::kfold::order_k_delaunay_mosaic_3d;
 
 /// splitmix64.
 struct Rng(u64);
@@ -65,7 +65,7 @@ fn review_cloud() -> Vec<f64> {
 
 #[test]
 fn a_k_fold_edge_just_above_half_the_smallest_subnormal_is_the_smallest_subnormal() {
-    let c = kfold_cover_complex_3d(&review_cloud(), 1, f64::INFINITY, 3).unwrap();
+    let c = order_k_delaunay_mosaic_3d(&review_cloud(), 1, f64::INFINITY, 3).unwrap();
     // k = 1: mosaic vertex i is point i.
     assert_eq!(c.mosaic_vertices, vec![0, 1, 2, 3]);
     let edge = (0..c.len())
@@ -213,7 +213,7 @@ fn alpha_and_k_fold_values_in_the_subnormal_range_are_the_nearest_doubles() {
         // sphere, which is the alpha value.
         if rows.chunks(4).all(|r| r[3] == 0.0) && is_delaunay(&rows, &cx) {
             let coords: Vec<f64> = rows.chunks(4).flat_map(|r| [r[0], r[1], r[2]]).collect();
-            let c = kfold_cover_complex_3d(&coords, 1, f64::INFINITY, 3).unwrap();
+            let c = order_k_delaunay_mosaic_3d(&coords, 1, f64::INFINITY, 3).unwrap();
             for s in 0..c.len() {
                 let v: Vec<u32> = c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize]
                     .iter()
@@ -227,7 +227,7 @@ fn alpha_and_k_fold_values_in_the_subnormal_range_are_the_nearest_doubles() {
                     continue;
                 };
                 // Values beyond the builder's bound are +inf by design.
-                let bound = c.diagnostics.squared_radius_bound;
+                let bound = c.diagnostics.squared_radius_reference;
                 if c.values[s] == f64::INFINITY && exact[d][i].round() >= bound * (1.0 - 1e-9) {
                     continue;
                 }
@@ -250,7 +250,7 @@ fn alpha_and_k_fold_values_in_the_subnormal_range_are_the_nearest_doubles() {
     );
 }
 
-/// Accepted alpha values must be finite. The k-fold cover can use infinity.
+/// Accepted alpha values must be finite. The order-k Delaunay mosaic can use infinity.
 #[test]
 fn no_value_is_nan_on_extreme_inputs() {
     let mut rng = Rng(0x0BAD_F00D);
@@ -296,7 +296,7 @@ fn no_value_is_nan_on_extreme_inputs() {
         if heavy == 0 && n >= 6 {
             let coords: Vec<f64> = rows.chunks(4).flat_map(|r| [r[0], r[1], r[2]]).collect();
             for k in 1..=2 {
-                if let Ok(c) = kfold_cover_complex_3d(&coords, k, f64::INFINITY, 3) {
+                if let Ok(c) = order_k_delaunay_mosaic_3d(&coords, k, f64::INFINITY, 3) {
                     assert!(
                         c.values.iter().all(|v| !v.is_nan()),
                         "trial {trial} k={k}: k-fold NaN"

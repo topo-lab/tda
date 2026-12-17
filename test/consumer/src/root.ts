@@ -14,24 +14,23 @@ import {
   cechComplex,
   cechPersistence,
   chromaticAlphaComplex,
-  colorSubcomplex,
+  chromaticSubcomplexIndices,
   coupledAlphaComplex,
-  nestedAlphaComplex,
   cubicalComplex,
   cubicalPersistence,
   delaunayCechComplex,
   diagramBottleneck,
   diagramWasserstein,
-  ellipsoidCechComplex,
-  ellipsoidCechPersistence,
-  ellipsoidRipsComplex,
-  ellipsoidRipsPersistence,
+  ellipsoidalCechComplex,
+  ellipsoidalCechPersistence,
+  ripsTypeEllipsoidComplex,
+  ripsTypeEllipsoidPersistence,
   ellipsoids,
   flatten,
   insertOp,
   isLoaded,
-  kFoldCoverComplex,
-  kFoldCoverPersistence,
+  orderKDelaunayMosaic,
+  orderKDelaunayMosaicPersistence,
   load,
   materialize,
   persistence,
@@ -60,6 +59,8 @@ import {
   type Complex,
   type ComplexLike,
   type ChromaticAlphaComplexOptions,
+  type ChromaticAlphaLayers,
+  type ChromaticAlphaLayersOptions,
   type CoupledAlphaComplexOptions,
   type CubicalComplex,
   type CubicalPersistenceOptions,
@@ -67,14 +68,14 @@ import {
   type DiagramMatching,
   type DiagramWassersteinOptions,
   type DistanceMatrix,
-  type EllipsoidCechPersistenceOptions,
+  type EllipsoidalCechPersistenceOptions,
   type EllipsoidGeometry,
-  type EllipsoidRipsComplexOptions,
-  type FlattenableComplex,
+  type RipsTypeEllipsoidComplexOptions,
+  type ComplexWithOptionalProjection,
   type Grid,
   type ImageBounds,
   type InsertOp,
-  type KFoldCoverComplex,
+  type OrderKDelaunayMosaic,
   type PersistenceImage,
   type PersistenceImageOptions,
   type PersistenceLandscapeOptions,
@@ -191,18 +192,18 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   const C: BuilderPersistence = cechPersistence(square, { maxRadius: 2, maxSimplexDim: 2, complex: true });
   same(firstPair(C.pairs[1], 'Čech H1'), [0.5, half], 'Čech H1 of the square', 1e-12);
   expect(C.complex !== undefined && C.complex.scale === 'radius', 'cechPersistence({ complex: true })');
-  const dc: FlattenableComplex = delaunayCechComplex(square, { maxRadius: Infinity });
-  expect(dc.flattened === undefined, 'no flattening asked for');
+  const dc: ComplexWithOptionalProjection = delaunayCechComplex(square, { maxRadius: Infinity });
+  expect(dc.projectionInfo === undefined, 'no flattening asked for');
   same(firstPair(persistence(dc).pairs[1], 'Delaunay–Čech H1'), [0.5, half], 'Delaunay–Čech H1', 1e-12);
 
   // Alpha is 3D: the regular tetrahedron's faces close a cavity at squared radius 8/3, filled at 3.
   const tetra: PointCloud = pointCloud([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]);
   const alphaOpts: AlphaComplexOptions = { weights: [0, 0, 0, 0] };
-  const alpha: FlattenableComplex = alphaComplex(tetra, alphaOpts);
+  const alpha: ComplexWithOptionalProjection = alphaComplex(tetra, alphaOpts);
   expect(alpha.scale === 'squaredRadius' && alpha.filtrations.length === 15, 'alpha complex of the tetrahedron');
   const A: AlphaPersistence = alphaPersistence(tetra, { complex: true, coeff: 2 });
   same(firstPair(A.pairs[2], 'alpha H2'), [8 / 3, 3], 'alpha H2 of the tetrahedron', 1e-12);
-  const alphaFromPersistence: FlattenableComplex | undefined = A.complex;
+  const alphaFromPersistence: ComplexWithOptionalProjection | undefined = A.complex;
   expect(alphaFromPersistence?.filtrations.length === alpha.filtrations.length, 'alphaPersistence({ complex: true })');
 
   const colors = [0, 0, 0, 1];
@@ -210,18 +211,19 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   const upper: Complex = coupledAlphaComplex(pointCloud([[-1, 0], [1, 0], [0, 1.5], [0, 0.4]]), coupledOpts);
   const lower: Simplex[] = materialize(upper).filter((s) => s.vertices.every((x) => colors[x] === 0));
   expect(upper.filtrations.length === 14 && lower.length === 7, 'coupled alpha: 14 and 7 simplices');
-  same(persistence(flatten(lower, 'squaredRadius')).pairs[1] ?? [], [1, 1.1736111111111112], 'survivors H1');
+  same(persistence(flatten(lower, 'squaredRadius')).pairs[1] ?? [], [1, 1.1736111111111112], 'subsetX H1');
   same(persistence(upper).pairs[1] ?? [], [], 'the whole coupled complex has no H1');
 
   const layerOpts: ChromaticAlphaComplexOptions = { colors: [0, 0, 1, 2] };
   const chromatic: Complex = chromaticAlphaComplex(tetra, layerOpts);
-  const layers = nestedAlphaComplex(tetra, { ...layerOpts, layerCount: 3 });
-  const firstTwo: Uint32Array = colorSubcomplex(chromatic, layerOpts.colors, [0, 1]);
+  const prefixOptions: ChromaticAlphaLayersOptions = { ...layerOpts, layers: 3 };
+  const layers: ChromaticAlphaLayers = chromaticAlphaComplex(tetra, prefixOptions);
+  const firstTwo: Uint32Array = chromaticSubcomplexIndices(chromatic, layerOpts.colors, [0, 1]);
   same(firstTwo, Array.from(layers.rows[1]!), 'the second layer equals the induced two-colour subcomplex');
   same(layers.rows.map((row) => row.length), [3, 7, 15], 'nested subcomplexes of a tetrahedron');
 
-  // --- witness, k-fold cover ----------------------------------------------
-  const witnessOpts: WitnessComplexOptions = { landmarks: 10, maxSquaredRelaxation: 2, maxSimplexDim: 2 };
+  // --- witness, order-k Delaunay mosaic ----------------------------------------------
+  const witnessOpts: WitnessComplexOptions = { numLandmarks: 10, maxAlphaSquare: 2, maxSimplexDim: 2 };
   const witness: Complex = witnessComplex(pointCloud(witnessRows()), witnessOpts);
   expect(witness.filtrations.length === 127, `witness complex: ${witness.filtrations.length} simplices`);
   same(persistence(witness).pairs[1] ?? [], [0, 1.9171547161999998], 'witness H1');
@@ -229,27 +231,27 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   let seed = 1;
   const random = (): number => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const cube: PointCloud = pointCloud(Array.from({ length: 30 }, () => [random(), random(), random()]));
-  const cover: KFoldCoverComplex = kFoldCoverComplex(cube, { k: 2 });
-  expect(cover.mosaicVertices.length === 158 && cover.filtrations.length === 3439, 'k-fold cover size');
+  const cover: OrderKDelaunayMosaic = orderKDelaunayMosaic(cube, { k: 2 });
+  expect(cover.mosaicVertices.length === 158 && cover.filtrations.length === 3439, 'order-k Delaunay mosaic size');
   same(cover.mosaicVertices[0] ?? [], [0, 3], 'mosaic vertex 0');
-  expect(cover.diagnostics.intervalAnomalies === 0, 'k-fold diagnostics');
-  const K: BuilderPersistence<KFoldCoverComplex> = kFoldCoverPersistence(cube, { k: 2, coeff: 3 });
-  same(K.pairs.map((p) => p.length / 2), [65, 98, 38, 0], 'k-fold cover pairs per dimension');
+  expect(cover.diagnostics.incompleteRhomboidIntervals === 0, 'k-fold diagnostics');
+  const K: BuilderPersistence<OrderKDelaunayMosaic> = orderKDelaunayMosaicPersistence(cube, { k: 2, coeff: 3 });
+  same(K.pairs.map((p) => p.length / 2), [65, 98, 38, 0], 'order-k Delaunay mosaic pairs per dimension');
 
   // --- ellipsoids ----------------------------------------------------------
   const ellipse: PointCloud = pointCloud(ellipseRows);
-  const ellipsoidOpts: EllipsoidRipsComplexOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
-  expect(ellipsoidRipsComplex(ellipse, ellipsoidOpts).filtrations.length === 298, 'ellipsoid Rips complex size');
-  const ER: BuilderPersistence = ellipsoidRipsPersistence(ellipse, ellipsoidOpts);
+  const ellipsoidOpts: RipsTypeEllipsoidComplexOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
+  expect(ripsTypeEllipsoidComplex(ellipse, ellipsoidOpts).filtrations.length === 298, 'ellipsoid Rips complex size');
+  const ER: BuilderPersistence = ripsTypeEllipsoidPersistence(ellipse, ellipsoidOpts);
   same(ER.pairs[1] ?? [], [1.3574889277338271, 3.668906486762351], 'ellipsoid Rips H1');
   const fitted: EllipsoidGeometry[] = ellipsoids(ellipse, { neighbors: 4, axes: 2 });
   const first = fitted[0];
   expect(first !== undefined, 'one ellipsoid per point');
   same(first.center, [2, 0], 'first ellipsoid centre', 1e-12);
   same(first.semiAxes, [1, 0.5], 'first ellipsoid semi-axes', 1e-12);
-  const nerveOpts: EllipsoidCechPersistenceOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
-  expect(ellipsoidCechComplex(ellipse, nerveOpts).filtrations.length === 235, 'ellipsoid Čech complex size');
-  const nerve: BuilderPersistence = ellipsoidCechPersistence(ellipse, nerveOpts);
+  const nerveOpts: EllipsoidalCechPersistenceOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
+  expect(ellipsoidalCechComplex(ellipse, nerveOpts).filtrations.length === 235, 'ellipsoid Čech complex size');
+  const nerve: BuilderPersistence = ellipsoidalCechPersistence(ellipse, nerveOpts);
   expect((nerve.pairs[1]?.length ?? 0) / 2 === 2 && nerve.scale === 'radius', 'ellipsoid Čech H1 count');
 
   // --- wings ---------------------------------------------------------------
@@ -264,7 +266,7 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   expect(a.filtrations.every((f, i) => Object.is(f, b.filtrations[i])), 'wings() normals reproduce the complex');
 
   // --- box filtration ------------------------------------------------------
-  const boxOpts: BoxFiltrationOptions = { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 };
+  const boxOpts: BoxFiltrationOptions = { stepSize: 0.1, weight: 0.5, maxSimplexDim: 2 };
   const ring: PointCloud = pointCloud(circle(12));
   const box: BoxFiltration = boxFiltration(ring, boxOpts);
   expect(box.numSteps === 19 && box.numEdges === 66 && box.diagnostics.iterationCapHits === 0, 'box filtration');
@@ -303,7 +305,7 @@ export async function useRoot(expectedVersion: string): Promise<void> {
 
   // --- vineyard ------------------------------------------------------------
   // Two vertices that exchange their values under an edge: one transposition,
-  // which switches the pairing; each of the two vines gets a knot at 1/2.
+  // which switches the pairing; each of the two vines gets a breakpoint at 1/2.
   const frames: Vec[] = [[1, 0, 2]];
   const repOpts: VineyardRepresentativesOptions = { times: [0, 0.5, 1], dims: [0] };
   const vineyardOptions: VineyardOptions = { minPersistence: 0, coeff: 2, representatives: repOpts };
@@ -312,7 +314,7 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   expect(vineReps !== undefined && vineReps.times.length === 6 && vineReps.coefficients.every((c) => c === 1), 'vineyard representatives');
   expect(vines.coeff === 2 && vines.transpositions === 1 && vines.switches === 1, 'vineyard counts');
   same(vines.offsets, [0, 3, 6], 'vineyard offsets');
-  same(vines.times, [0, 0.5, 1, 0, 0.5, 1], 'vineyard knot times');
+  same(vines.times, [0, 0.5, 1, 0, 0.5, 1], 'vineyard breakpoint times');
   same(vines.births, [1, 0.5, 1, 0, 0.5, 0], 'vineyard births');
   same(vines.birthSimplices, [1, 0, 0, 0, 1, 1], 'vineyard birth simplices');
   same(vines.deathSimplices, [2, 2, 2, -1, -1, -1], 'vineyard death simplices');

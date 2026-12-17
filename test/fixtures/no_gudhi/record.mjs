@@ -76,9 +76,9 @@ function extrasSummary(result) {
 
 // ---- the builder families: arity of the builder's own arguments, and its forms
 const FAMILIES = {
-  kfold: { arity: 4, flat: 'computeKFoldCoverComplex', pipeline: 'computeKFoldCoverPipeline', handle: 'buildKFoldCoverComplexHandle' },
-  ellipsoidRips: { arity: 6, flat: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle' },
-  ellipsoidCech: { arity: 6, flat: 'computeEllipsoidCechComplex', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
+  kfold: { arity: 4, flat: 'computeOrderKDelaunayMosaic', pipeline: 'computeOrderKDelaunayMosaicPipeline', handle: 'buildOrderKDelaunayMosaicHandle' },
+  ripsTypeEllipsoid: { arity: 6, flat: 'computeRipsTypeEllipsoidComplex', pipeline: 'computeRipsTypeEllipsoidPipeline', handle: 'buildRipsTypeEllipsoidComplexHandle' },
+  ellipsoidalCech: { arity: 6, flat: 'computeEllipsoidalCechComplex', pipeline: 'computeEllipsoidalCechPipeline', handle: 'buildEllipsoidalCechComplexHandle' },
   wing: { arity: 6, flat: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },
   box: { arity: 7, flat: 'computeBoxFiltration', pipeline: 'computeBoxFiltrationPipeline', handle: 'buildBoxFiltrationHandle' },
   cech: { arity: 4, flat: 'computeCechComplex', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
@@ -182,8 +182,8 @@ for (const e of builderErrorCases()) {
   // Invalid fields on every Pipeline (the builder's own errors come first).
   const small = {
     kfold: [[0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1], 1, undefined, 3],
-    ellipsoidRips: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 3, 2, 2, undefined],
-    ellipsoidCech: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 3, 2, 2, undefined],
+    ripsTypeEllipsoid: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 3, 2, 2, undefined],
+    ellipsoidalCech: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 3, 2, 2, undefined],
     wing: [[1, 0, 0, 1, -1, 0, 0, -1], 0.5, 1, 3, 2, Infinity],
     box: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 0.25, 0.5, undefined, 2, false],
     cech: [[0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1], 4, 1, 3],

@@ -2,7 +2,7 @@
 //! computed here with this crate's `Line::from_angle` and `Line::new`, and
 //! kept in `test/fixtures/two_parameter_lines/lines.json`:
 //! `test/two_parameter_lines.test.mjs` gives the same lines to the npm
-//! package's `fiberedBarcode` (as `{ point, angle }` and `{ point, direction }`)
+//! package's `barcode` (as `{ point, angle }` and `{ point, direction }`)
 //! and to its augmented arrangement, and `python/tests/test_oracle.py` to the
 //! Python package's, and both compare the barcodes and the lines they return
 //! with the file, bit for bit.

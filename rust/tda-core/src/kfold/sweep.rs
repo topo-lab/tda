@@ -80,7 +80,7 @@ pub(super) fn top_rhomboids_by_levels(
         let count = flat.len() / j;
         if count < 4 {
             return Err(Error::InvalidInput(format!(
-                "kfold_cover_complex_3d: the order-{j} Delaunay mosaic has only {count} vertices; k is \
+                "order_k_delaunay_mosaic_3d: the order-{j} Delaunay mosaic has only {count} vertices; k is \
                  too large for this point set"
             )));
         }
@@ -397,7 +397,7 @@ fn sweep_contracts() {
     assert_eq!(
         triangulate_level(&p, &[&[0, 1], &[0, 2], &[1, 3], &[2, 3]], 2),
         Err(Error::InvalidInput(
-            "kfold_cover_complex_3d: exact level sites have affine rank below 3".into()
+            "order_k_delaunay_mosaic_3d: exact level sites have affine rank below 3".into()
         ))
     );
     let mut nonfinite = p;

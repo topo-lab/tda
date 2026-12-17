@@ -1874,7 +1874,7 @@ mod tests {
         z ^ (z >> 31)
     }
 
-    /// `Lists` against one `Vec` per list, through growth, shrinking and
+    /// `Lists` against one `Vec` per list, through expansion, shrinking and
     /// exchanges; the buffer stays within twice the rooms in use.
     #[test]
     fn lists_match_vectors() {
@@ -2110,8 +2110,11 @@ mod matrix_contracts {
             assert!(g.is_cell_complex());
             assert_eq!(g.value(3), 3.);
             let mut d = Decomposition::new(&g, field).unwrap();
+            // Reconstruct the signed boundary through the same trait the driver uses.
+            assert_eq!(Decomp::num_cells(&d), 4);
+            assert_eq!(Decomp::dimension(&d, 3), 1);
             let mut dense = [0; 3];
-            for (j, &i) in d.boundary(3).iter().enumerate() {
+            for (j, &i) in Decomp::boundary(&d, 3).iter().enumerate() {
                 dense[i as usize] = d.boundary_coefs(3).map_or(1, |v| v[j]);
             }
             let p = field as u32;
@@ -2133,7 +2136,7 @@ mod matrix_contracts {
             }
             #[cfg(debug_assertions)]
             assert_eq!(Decomp::order(&d), expected);
-            assert_eq!(d.role(3), Role::Destroyer { birth: 2 });
+            assert_eq!(Decomp::role(&d, 3), Role::Destroyer { birth: 2 });
             assert_eq!(
                 Decomp::extract_cycles(&d, &[(1, NONE)]).unwrap(),
                 (vec![0, 1], vec![1], vec![1])

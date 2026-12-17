@@ -88,7 +88,7 @@ fn a_box_breakpoint_equal_to_its_snap_is_dropped() {
 /// of one variable equals the coverage of one point plus the guard to the
 /// bit, so the walk goes on to the breakpoint, the zero-cost widening
 /// covers the other point and the edge is born at step 1. A guard on `>=`
-/// (mutant "slope guard strict") stops at 0: no growth and no edge.
+/// (mutant "slope guard strict") stops at 0: no expansion and no edge.
 #[test]
 fn the_box_slope_guard_is_strict() {
     use topolab_tda::boxes::box_filtration;
@@ -100,19 +100,19 @@ fn the_box_slope_guard_is_strict() {
     assert_eq!(&b.box_extents[8..12], &[-0.5, 0.0, 0.0, 0.0]);
 }
 
-/// A growth that ends `1.5e-12` short of its cap 1 is snapped onto the
+/// A expansion that ends `1.5e-12` short of its cap 1 is snapped onto the
 /// neighbourhood's face (the snap is `1e-12 (1 + cap)`), so the box's lower
 /// x is the face, -1. Snapping relative to the cap alone (mutant "face snap
 /// relative to cap only") leaves it at -0.9999999999985.
 #[test]
-fn a_box_growth_within_the_snap_of_its_cap_lands_on_the_face() {
+fn a_box_expansion_within_the_snap_of_its_cap_lands_on_the_face() {
     use topolab_tda::boxes::box_filtration;
     let t = 1.0 - 1.5e-12;
     let b = box_filtration(&[0.0, 0.0, -t, 0.0], 2, 1.0, 0.9, 0, 1, true).unwrap();
     assert_eq!(&b.box_extents[8..12], &[-1.0, 0.0, 0.0, 0.0]);
 }
 
-/// When the growth reaches its cap the box's side is set to the
+/// When the expansion reaches its cap the box's side is set to the
 /// neighbourhood's face `pivot - reach`, not recomputed as `lower - cap`:
 /// with the pivot at `2^-53` and reach `1 + 2^-52` both subtractions tie,
 /// `pivot - reach` rounds to -1 and `lower - cap` to `-(1 - 2^-53)`. The

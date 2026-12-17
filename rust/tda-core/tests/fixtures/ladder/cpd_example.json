@@ -1,5 +1,5 @@
 {
-  "schema": "topolab.cpd.v1",
+  "schema": "topolab.cpd.v2",
   "title": "A connected persistence diagram on CL(6), invented as an example",
   "synthetic": true,
   "provenance": "Synthetic example data: the multiplicities were invented by scripts/gen-cpd-example.mjs, not measured. No point cloud was filtered and no homology was computed to produce them.",
@@ -81,7 +81,7 @@
       "note": "a class of the thinned cloud alone"
     }
   ],
-  "couplings": [
+  "line_segments": [
     {
       "id": "k1",
       "upper": {

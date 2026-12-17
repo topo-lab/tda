@@ -37,7 +37,7 @@ def test_weighted_alpha_zero():
 @pytest.mark.parametrize("build,opts", [
     (t.cech_complex, dict(max_radius=math.inf)),
     (t.delaunay_cech_complex, dict(max_radius=math.inf)),
-    (t.ellipsoid_cech_complex, dict(neighbors=2, axes=1)),
+    (t.ellipsoidal_cech_complex, dict(neighbors=2, axes=1)),
 ])
 def test_radius_range(build, opts):
     unit = math.ulp(0.0)

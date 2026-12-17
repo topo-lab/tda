@@ -3,7 +3,7 @@
 // The oracle (oracle.json, written by record.mjs) stores public API
 // outputs for enclosing balls, full Čech complexes, kd-tree queries,
 // farthest-point sampling, witness complexes and power spheres. Alpha,
-// k-fold cover and Delaunay–Čech calls are recorded too.
+// order-k Delaunay mosaic and Delaunay–Čech calls are recorded too.
 //
 // Deterministic on every platform: a 32-bit PRNG and only +, -, *, / and
 // Math.sqrt on its output. Changing a case changes its recorded digests:
@@ -276,7 +276,7 @@ export function delaunayCechCases() {
 
 // ---------------------------------------------------------------------------
 // alphaComplex / alphaPersistence: { name, points, weights? }
-// kFoldCoverComplex: { name, points, k }
+// orderKDelaunayMosaic: { name, points, k }
 // ---------------------------------------------------------------------------
 
 export function alphaCases() {

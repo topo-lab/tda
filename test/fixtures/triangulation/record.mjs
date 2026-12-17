@@ -37,7 +37,7 @@ export function run(api, c) {
   const fns = {
     alpha: [api.alphaComplex, api.alphaPersistence],
     dcech: [api.delaunayCechComplex, api.cechPersistence],
-    kfold: [api.kFoldCoverComplex, api.kFoldCoverPersistence],
+    kfold: [api.orderKDelaunayMosaic, api.orderKDelaunayMosaicPersistence],
   }[c.fn];
   const out = {};
   try {

@@ -87,8 +87,8 @@ _CAMEL = re.compile(r"\b([a-z][a-z0-9]*)((?:[A-Z][a-z0-9]*)+)\b")
 
 def snake(message: str) -> str:
     """The npm package's camelCase names in ``message`` in snake_case
-    (``maxEdgeLength`` → ``max_edge_length``, ``kFoldCoverComplex`` →
-    ``k_fold_cover_complex``); other words are left alone."""
+    (``maxEdgeLength`` → ``max_edge_length``, ``orderKDelaunayMosaic`` →
+    ``order_k_delaunay_mosaic``); other words are left alone."""
 
     def one(m: re.Match[str]) -> str:
         head, tail = m.group(1), m.group(2)
@@ -281,14 +281,14 @@ def min_persistence(v: object) -> float:
     return float(v)  # type: ignore[arg-type]
 
 
-def flat_tolerance(v: object) -> float:
-    """The ``flat_tolerance`` option: a finite non-negative number, or
+def relative_projection_tolerance(v: object) -> float:
+    """The ``relative_projection_tolerance`` option: a finite non-negative number, or
     ``None`` (off, the engine's NaN)."""
     if v is None:
         return math.nan
-    num(v, "flat_tolerance")
+    num(v, "relative_projection_tolerance")
     if not math.isfinite(v) or not (v >= 0):  # type: ignore[arg-type, operator]
-        raise ValueError(f"flat_tolerance must be a finite non-negative number, got {js_number(v)}")  # type: ignore[arg-type]
+        raise ValueError(f"relative_projection_tolerance must be a finite non-negative number, got {js_number(v)}")  # type: ignore[arg-type]
     return float(v)  # type: ignore[arg-type]
 
 

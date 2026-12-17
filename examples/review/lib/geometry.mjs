@@ -42,7 +42,7 @@ export function kSubsetBarycenter(subset, points, dimension) {
 }
 
 /**
- * Positions for every mosaic vertex of a k-fold cover result: vertex i of the
+ * Positions for every mosaic vertex of an order-k Delaunay mosaic result: vertex i of the
  * complex is the k-subset mosaicVertices[i], drawn at its barycenter.
  * Returns a flat coordinate array usable exactly like an input point cloud.
  */

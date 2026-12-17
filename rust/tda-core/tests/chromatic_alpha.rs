@@ -1,6 +1,6 @@
 //! End-to-end checks on the labelled complexes and their inclusions.
 use topolab_tda::chromatic_alpha::{
-    chromatic_alpha_complex, coupled_alpha_complex, nested_alpha_complex,
+    chromatic_alpha_complex, chromatic_alpha_layers, coupled_alpha_complex,
 };
 
 #[test]
@@ -12,7 +12,8 @@ fn three_singletons_form_a_triangle_at_its_enclosing_radius() {
             .collect();
         let k = chromatic_alpha_complex(&points, dim, &[0, 1, 2], f64::INFINITY, None).unwrap();
         assert_eq!(k.values, vec![0., 0., 0., 1., 1., 2., 2.]);
-        let rows = nested_alpha_complex(&points, dim, &[0, 1, 2], 3, f64::INFINITY, None).unwrap();
+        let rows =
+            chromatic_alpha_layers(&points, dim, &[0, 1, 2], 3, f64::INFINITY, None).unwrap();
         assert_eq!(
             rows.rows.iter().map(Vec::len).collect::<Vec<_>>(),
             [1, 3, 7]
@@ -75,13 +76,15 @@ fn agrees_with_chromatic_tda() {
 
 #[test]
 fn tied_sites_have_consistent_restrictions_and_stable_labels() {
-    use topolab_tda::chromatic_alpha::color_subcomplex;
+    use topolab_tda::chromatic_alpha::chromatic_subcomplex_indices;
     let p = [0., 0., 0., 0., 0., 0., 0., 0., 0., 2., 0., 0., 1., 0., 0.];
     let labels = [4, 4, 9, 4, 9];
     let k = chromatic_alpha_complex(&p, 3, &labels, f64::INFINITY, None).unwrap();
     assert!(k.vertices.contains(&1));
-    assert!(color_subcomplex(&k, &labels, &[]).unwrap().is_empty());
-    let ids = color_subcomplex(&k, &labels, &[4]).unwrap();
+    assert!(chromatic_subcomplex_indices(&k, &labels, &[])
+        .unwrap()
+        .is_empty());
+    let ids = chromatic_subcomplex_indices(&k, &labels, &[4]).unwrap();
     let values: Vec<_> = ids.iter().map(|&i| k.values[i as usize]).collect();
     assert_eq!(values, [0., 0., 0., 0., 1.]);
     for d in [0, 1, 2] {

@@ -1,6 +1,6 @@
 # Volume-optimal cycles (experimental MVP)
 
-Inverse persistent homology for **volume-optimal cycles**, following [35](https://topolab.ai/tda/docs/references/#obayashi-2018).
+Inverse analysis with volume-optimal cycles. For a finite persistence pair, find a persistent volume with the fewest simplices and return its boundary as the representative cycle. See [35](https://topolab.ai/tda/docs/references/#obayashi-2018).
 
 ## Sources
 

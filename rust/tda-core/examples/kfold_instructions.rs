@@ -1,7 +1,7 @@
 //! Native retired-instruction probe; input generation and output hashing
 //! are outside the measured span. Usage: kfold_instructions N K [REPEATS].
 use std::hint::black_box;
-use topolab_tda::kfold::kfold_cover_complex_3d;
+use topolab_tda::kfold::order_k_delaunay_mosaic_3d;
 #[cfg(target_os = "macos")]
 fn instructions() -> u64 {
     unsafe extern "C" {
@@ -33,7 +33,8 @@ fn main() {
         .collect();
     for _ in 0..repeats {
         let start = instructions();
-        let c = black_box(kfold_cover_complex_3d(black_box(&coords), k, f64::INFINITY, 3).unwrap());
+        let c =
+            black_box(order_k_delaunay_mosaic_3d(black_box(&coords), k, f64::INFINITY, 3).unwrap());
         let count = instructions() - start;
         let mut hash = 0xcbf29ce484222325u64;
         let mut feed = |x: u64| {
@@ -62,9 +63,9 @@ fn main() {
             d.num_mosaic_cells,
             d.num_octahedra,
             d.num_top_rhomboids,
-            d.clamped_cells,
+            d.cells_with_nonfinite_squared_radius,
             d.exact_sign_fallbacks,
-            d.interval_anomalies,
+            d.incomplete_rhomboid_intervals,
             d.hidden_level_vertices,
             d.duplicate_simplices,
         ] {
@@ -74,7 +75,7 @@ fn main() {
             feed(x as u64)
         }
         feed(d.used_exact_fallback as u64);
-        feed(d.squared_radius_bound.to_bits());
+        feed(d.squared_radius_reference.to_bits());
         println!("{n} {k} {count} {} {hash:016x}", c.len());
     }
 }

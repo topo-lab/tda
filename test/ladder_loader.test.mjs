@@ -26,7 +26,7 @@ test('a data URL with a generic MIME type falls back to byte loading', async () 
   const url = new URL('data:application/octet-stream;base64,' + bytes.toString('base64'));
   try {
     await ladder.default({ module_or_path: url });
-    const f = ladder.ripsThinningLadder(new Float64Array([0,2]), 1, new Uint8Array([1,0]), new Float64Array([1,2]), 1);
+    const f = ladder.ripsThinningModel(new Float64Array([0,2]), 1, new Uint8Array([1,0]), new Float64Array([1,2]), 1);
     assert.deepEqual([...f.upper], [1,1,2]);
     ladder.__ladder_unload();
     ladder.initSync({ module: new WebAssembly.Module(bytes) });

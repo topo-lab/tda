@@ -56,7 +56,7 @@ export async function copyHelperWidths(bytes, source) {
 export async function highAddresses(bytes, source) {
   const state = await factory(bytes, source);
   const { __tda_create, compiled, memory, helpers, names } = state;
-  // Cache views before growth; the same helpers must refresh detached views.
+  // Cache views before expansion; the same helpers must refresh detached views.
   for (const name of names.filter(n => n.startsWith('getArray'))) helpers[name](0, 1);
   memory.grow(65536 - memory.buffer.byteLength / 65536);
   check(memory.buffer.byteLength === 4 * GiB, 'memory did not reach 4 GiB');
@@ -133,12 +133,12 @@ export async function largeWorkload(tda, expectGrowthRefusal = false) {
       if (!expectGrowthRefusal) throw error;
       const d=error.details;
       check(error instanceof RangeError && error.code==='TOO_LARGE', 'large workload did not give TOO_LARGE');
-      check(d.declaredMaxBytes===4*GiB && d.limitBytes===d.memoryBytes && d.committedBytes===d.memoryBytes && d.limitBytes>0 && d.limitBytes<4*GiB, 'growth refusal reported wrong reached/declared limit');
-      check(error.message.includes('this browser refused to grow WebAssembly memory beyond') && error.message.includes('(declared maximum 4.00 GiB)'), 'missing browser growth-refusal message');
+      check(d.declaredMaxBytes===4*GiB && d.limitBytes===d.memoryBytes && d.committedBytes===d.memoryBytes && d.limitBytes>0 && d.limitBytes<4*GiB, 'expansion refusal reported wrong reached/declared limit');
+      check(error.message.includes('this browser refused to grow WebAssembly memory beyond') && error.message.includes('(declared maximum 4.00 GiB)'), 'missing browser expansion-refusal message');
       check(tda.ripsPersistence({coords:Float64Array.of(0,0,1,0),d:2}).pairs[0].length > 0, 'small call after TOO_LARGE failed');
       return {points:n,refused:true,recovered:true,message:error.message,details:d};
     }
-    check(!expectGrowthRefusal, 'expected iOS growth refusal, but workload succeeded');
+    check(!expectGrowthRefusal, 'expected iOS expansion refusal, but workload succeeded');
     const counts = diagram.pairs.map(p => p.length / 2);
     const expected = [1048576, 3090577, 1880410, 0];
     check(JSON.stringify(counts) === JSON.stringify(expected), `capacity-benchmark native pair counts differ: ${counts}`);

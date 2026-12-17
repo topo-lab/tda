@@ -33,7 +33,7 @@ wasm-opt --version 2>/dev/null | grep -qE "version $binaryen([^0-9]|\$)" \
 # wasm32-unknown-unknown in Rust 1.98 (bulk memory, sign extension,
 # non-trapping float-to-int, multivalue, reference types). --max-memory
 # explicitly declares the wasm32 target maximum: 4 GiB (65,536 pages).
-# Hosts can refuse growth earlier; allocation diagnostics report reached pages.
+# Hosts can refuse expansion earlier; allocation diagnostics report reached pages.
 MAX_MEMORY="${WASM_MAX_MEMORY:-4294967296}"
 RUSTFLAGS="-C target-feature=+simd128 -C link-arg=--max-memory=$MAX_MEMORY --remap-path-prefix=$ROOT_DIR=tda-wasm --remap-path-prefix=$HOME=~" \
   cargo build --manifest-path "$ROOT_DIR/rust/Cargo.toml" -p tda-wasm --release \

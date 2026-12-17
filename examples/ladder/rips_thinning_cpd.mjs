@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Worked example: the connected persistence diagram of a Rips thinning
- * ladder, end to end, written as a `topolab.cpd.v1` record.
+ * ladder, end to end, written as a `topolab.cpd.v2` record.
  *
  * The thinning model of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.2 with Vietoris–Rips complexes:
  * the upper row of CL(n) is the Rips filtration of a point cloud P, the lower
@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import {
   load,
-  ripsThinningLadder,
+  ripsThinningModel,
   intervalApproximation,
   connectedPersistenceDiagram,
   decomposeCL4,
@@ -55,7 +55,7 @@ const edgeLengths = Array.from({ length: n }, (_, i) => +((maxEdgeLength * (i + 
 await load();
 
 let t0 = performance.now();
-const ladder = ripsThinningLadder(points, { keep, edgeLengths, maxSimplexDim: dim + 1 });
+const ladder = ripsThinningModel(points, { keep, edgeLengths, maxSimplexDim: dim + 1 });
 const buildMs = performance.now() - t0;
 t0 = performance.now();
 const approx = intervalApproximation(ladder, { dim, coeff });
@@ -63,7 +63,7 @@ const approxMs = performance.now() - t0;
 
 const kept = keep.filter(Boolean).length;
 const record = connectedPersistenceDiagram(approx, {
-  title: `Connected persistence diagram of a Rips thinning ladder on CL(${n}): the ${dataset} cloud and every other point of it, H_${dim}`,
+  title: `Connected persistence diagram of a Rips thinning model on CL(${n}): the ${dataset} cloud and every other point of it, H_${dim}`,
   provenance:
     `Computed, not drawn: @topolab/tda/ladder on test/fixtures/datasets/${dataset}.json (${count} points) ` +
     `and the ${kept} points of even index, Vietoris–Rips complexes up to dimension ${dim + 1} at the edge lengths ` +
@@ -81,13 +81,13 @@ console.log(`${dataset}: ${count} points, ${kept} kept; ${ladder.lower.length} s
 console.log(`  build ${buildMs.toFixed(1)} ms, approximation ${approxMs.toFixed(1)} ms (${(n * (n + 1)) / 2} zigzags)`);
 console.log(`  upper row  T2: ${record.upper.map(show).join(' ') || '—'}`);
 console.log(`  lower row  T1: ${record.lower.map(show).join(' ') || '—'}`);
-console.log(`  couplings T2/1: ${record.couplings.map((c) => `${show({ ...c.upper, multiplicity: c.multiplicity })} — (${c.lower.birth}, ${c.lower.death})`).join('  ') || '—'}`);
+console.log(`  line segments T2/1: ${record.lineSegments.map((c) => `${show({ ...c.upper, multiplicity: c.multiplicity })} — (${c.lower.birth}, ${c.lower.death})`).join('  ') || '—'}`);
 console.log(`  negative δ (Proposition 6.2): ${approx.hasNegative}`);
 console.log(`  wrote ${relative(process.cwd(), out)}`);
 
 // The same cloud on CL(4): the exact decomposition.
 const lengths4 = [0.25, 0.5, 0.75, 1.0].map((x) => +(x * maxEdgeLength).toFixed(6));
-const ladder4 = ripsThinningLadder(points, { keep, edgeLengths: lengths4, maxSimplexDim: dim + 1 });
+const ladder4 = ripsThinningModel(points, { keep, edgeLengths: lengths4, maxSimplexDim: dim + 1 });
 t0 = performance.now();
 const dec = decomposeCL4(ladder4, { dim, coeff });
 const decMs = performance.now() - t0;

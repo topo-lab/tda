@@ -1,7 +1,7 @@
 //! The diagram-only view owns the incidence tables and values. The alpha
 //! builder's lexicographic row order breaks ties after vertex storage is freed.
 
-use super::{alpha_filtration_flat, flatten::Flattened, order, threshold, FiltrationOrder};
+use super::{alpha_filtration_flat, flatten::ProjectionInfo, order, threshold, FiltrationOrder};
 use crate::{persistence::FilteredCells, Error};
 
 /// An owned filtered boundary for diagram-only weighted alpha persistence.
@@ -18,9 +18,14 @@ pub struct AlphaBoundary {
 pub fn alpha_boundary_flat(
     coords: &[f64],
     max_squared_radius: f64,
-    flat_tolerance: Option<f64>,
-) -> Result<(AlphaBoundary, Option<Flattened>), Error> {
-    build(coords, max_squared_radius, flat_tolerance, false)
+    relative_projection_tolerance: Option<f64>,
+) -> Result<(AlphaBoundary, Option<ProjectionInfo>), Error> {
+    build(
+        coords,
+        max_squared_radius,
+        relative_projection_tolerance,
+        false,
+    )
 }
 
 /// The fused diagram and flat complex in the documented filtration order.
@@ -33,7 +38,7 @@ pub struct AlphaDiagramAndComplex {
     values: Vec<f64>,
     vertex_entries: u32,
     /// Flattening applied to the input, if requested and applicable.
-    pub flattened: Option<Flattened>,
+    pub projection_info: Option<ProjectionInfo>,
 }
 
 impl AlphaDiagramAndComplex {
@@ -61,16 +66,21 @@ impl AlphaDiagramAndComplex {
 pub fn alpha_diagram_and_complex(
     coords: &[f64],
     max_squared_radius: f64,
-    flat_tolerance: Option<f64>,
+    relative_projection_tolerance: Option<f64>,
     field: i32,
 ) -> Result<AlphaDiagramAndComplex, Error> {
-    let (view, flattened) = build(coords, max_squared_radius, flat_tolerance, true)?;
-    assemble(view, flattened, field)
+    let (view, projection_info) = build(
+        coords,
+        max_squared_radius,
+        relative_projection_tolerance,
+        true,
+    )?;
+    assemble(view, projection_info, field)
 }
 
 fn assemble(
     mut view: AlphaBoundary,
-    flattened: Option<Flattened>,
+    projection_info: Option<ProjectionInfo>,
     field: i32,
 ) -> Result<AlphaDiagramAndComplex, Error> {
     // A site of maximal weight survives every positive cutoff.
@@ -99,19 +109,19 @@ fn assemble(
         labels: view.facets,
         values: view.values,
         vertex_entries,
-        flattened,
+        projection_info,
     })
 }
 
 fn build(
     coords: &[f64],
     max_squared_radius: f64,
-    flat_tolerance: Option<f64>,
+    relative_projection_tolerance: Option<f64>,
     keep_vertex_labels: bool,
-) -> Result<(AlphaBoundary, Option<Flattened>), Error> {
-    let (f, flattened) = alpha_filtration_flat(coords, flat_tolerance)?;
+) -> Result<(AlphaBoundary, Option<ProjectionInfo>), Error> {
+    let (f, projection_info) = alpha_filtration_flat(coords, relative_projection_tolerance)?;
     ordered_boundary(f, threshold(max_squared_radius), keep_vertex_labels)
-        .map(|view| (view, flattened))
+        .map(|view| (view, projection_info))
 }
 
 fn ordered_boundary(

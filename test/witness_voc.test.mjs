@@ -23,7 +23,7 @@
  *      dense clouds where many witnesses re-witness one simplex
  *  W6  rounds by dimension and active-witness removal (a witness dropped early
  *      or kept too long) ............... set digests with dimension caps above 3
- *  W7  hash growth under tens of thousands of simplices ........ set digests of the
+ *  W7  hash expansion under tens of thousands of simplices ........ set digests of the
  *      10,000-point / 300-landmark cloud and a 2,000-point dimension-4 case
  *  W8  farthest-point sampling picks another landmark on a tie or rounds a
  *      distance differently (relabels the complex) .... set digests with every
@@ -36,7 +36,7 @@
  *      counts from `offsets`) ............................... compared with the oracle
  *  W11 coordinates other than a Float64Array refused with a TypeError ....................................... errors
  *  W12 refusals: points.d <= 0, length not a multiple, no point, landmarks
- *      < 1, maxSquaredRelaxation < 0, maxSimplexDim < 0, NaN/Infinity
+ *      < 1, maxAlphaSquare < 0, maxSimplexDim < 0, NaN/Infinity
  *      coordinate: RangeErrors naming the parameter  ........ errors
  *  W13 degenerate clouds: one point, two points, identical points, collinear
  *      points in 3D (kd-tree splits on a constant axis), one landmark ........ set
@@ -130,8 +130,8 @@ function acceptable([points, dim, numLandmarks, maxAlphaSquare]) {
 }
 
 /** A recorded argument list [points, dim, numLandmarks, maxAlphaSquare, maxSimplexDimension] as a witnessComplex call. */
-const witness = ([points, d, landmarks, maxSquaredRelaxation, maxSimplexDim]) =>
-  witnessComplex({ coords: Float64Array.from(points), d }, { landmarks, maxSquaredRelaxation, maxSimplexDim });
+const witness = ([points, d, landmarks, maxAlphaSquare, maxSimplexDim]) =>
+  witnessComplex({ coords: Float64Array.from(points), d }, { numLandmarks: landmarks, maxAlphaSquare, maxSimplexDim });
 
 /** The statistics the removed flatComplexStats() gave: distinct vertex ids, top dimension, counts per dimension. */
 function stats(flat) {
@@ -218,7 +218,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       if (Number.isNaN(c.args[3])) {
         // W14: the engine still returns the recorded (empty) complex for a
         // NaN relaxation; the wrapper refuses NaN.
-        assert.throws(() => witness(c.args), { name: 'RangeError', message: 'maxSquaredRelaxation must be non-negative, got NaN' });
+        assert.throws(() => witness(c.args), { name: 'RangeError', message: 'maxAlphaSquare must be non-negative, got NaN' });
         const [points, dim, numLandmarks, a, maxDim] = c.args;
         const r = raw.euclideanWitnessComplexFlat(Float64Array.from(points), dim, numLandmarks, a, maxDim);
         assert.equal(setDigest(r), rec.set, `${c.name}: raw engine, set`);
@@ -227,7 +227,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
         assert.equal(setDigest(r), setDigest(simplicesToFlat(witnessComplexReference(points, dim, farthestPointLandmarks(points, dim, numLandmarks), a, maxDim))), `${c.name}: the definition`);
         if (rec.full) assert.deepEqual(fullComplex(simplexTreeOrder(r)), rec.full);
         report.checks += rec.full ? 6 : 5;
-        report.witness[c.name] = { count: rec.count, set: rec.set, ordered: rec.ordered, refused: 'maxSquaredRelaxation must be non-negative, got NaN' };
+        report.witness[c.name] = { count: rec.count, set: rec.set, ordered: rec.ordered, refused: 'maxAlphaSquare must be non-negative, got NaN' };
         return;
       }
       const { value: r, ms: took } = ms(() => witness(c.args));
@@ -249,12 +249,12 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
           assert.deepEqual(counts.dimensionCounts, rec.dimensionCounts);
         }
         if (c.typed) {
-          assert.throws(() => witnessComplex({ coords: Array.from(points), d: dim }, { landmarks: c.args[2], maxSquaredRelaxation: a, maxSimplexDim: maxDim }),
+          assert.throws(() => witnessComplex({ coords: Array.from(points), d: dim }, { numLandmarks: c.args[2], maxAlphaSquare: a, maxSimplexDim: maxDim }),
             { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ }, `${c.name}: number[] coordinates`);
         }
         report.checks += parted.samePoints ? 6 : 4;
         report.witness[c.name] = {
-          landmarks: parted.samePoints ? 'tie: same points, other order' : 'tie: other points',
+          numLandmarks: parted.samePoints ? 'tie: same points, other order' : 'tie: other points',
           count: r.filtrations.length, recordedCount: rec.count, set: setDigest(r), recordedSet: rec.set,
           beforeMs: rec.recordMs, afterMs: took,
         };
@@ -264,7 +264,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       assert.equal(complexDigest(simplexTreeOrder(r)), rec.ordered, `${c.name}: typed arrays, re-sorted into the recorded order`);
       assertDocumentedOrder(r, c.name);
       assert.equal(r.filtrations.length, rec.count);
-      assert.equal(r.scale, 'squaredRelaxation');
+      assert.equal(r.scale, 'alphaSquare');
       const counts = stats(r);
       assert.equal(counts.vertices, rec.vertices);
       assert.equal(counts.dimension, rec.dimension);
@@ -274,7 +274,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       report.checks += rec.full ? 7 : 6;
       if (c.typed) {
         const [points, dim, numLandmarks, a, maxDim] = c.args;
-        assert.throws(() => witnessComplex({ coords: Array.from(points), d: dim }, { landmarks: numLandmarks, maxSquaredRelaxation: a, maxSimplexDim: maxDim }),
+        assert.throws(() => witnessComplex({ coords: Array.from(points), d: dim }, { numLandmarks: numLandmarks, maxAlphaSquare: a, maxSimplexDim: maxDim }),
           { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ }, `${c.name}: number[] coordinates`);
         report.checks++;
       }
@@ -303,8 +303,8 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       dimension_negative: 'points.d must be an integer from 1 to 4294967295, got -1',
       length_not_multiple: 'points.coords must hold a positive whole number of points of 3 coordinates, got length 5',
       no_points: 'points.coords must hold a positive whole number of points of 3 coordinates, got length 0',
-      landmarks_0: 'landmarks must be an integer from 1 to 2147483647, got 0',
-      alpha_negative: 'maxSquaredRelaxation must be non-negative, got -1',
+      landmarks_0: 'numLandmarks must be an integer from 1 to 2147483647, got 0',
+      alpha_negative: 'maxAlphaSquare must be non-negative, got -1',
       max_dim_negative: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
       nan_coordinate: 'points.coords[12] must be finite, got NaN',
       infinite_coordinate: 'points.coords[2] must be finite, got Infinity',

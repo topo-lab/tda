@@ -4,7 +4,21 @@ export interface CapacityError extends RangeError {
   readonly details: CapacityDetails;
 }
 
-/** Numbers describe a failed buffer request and committed wasm memory. */
+/**
+ * The input record gives sizes and element counts. The parameters record uses routine argument names. For example, internal_p corresponds to internalP and max_filtration to the Rips-type ellipsoid limit maxFiltration (2r). Packed offsets and lengths describe storage.
+ * Rips uses maxDim for homology and maxSimplexDim for the skeleton. The
+ * builders map max_simplex_dimension and max_simplex_dim to maxSimplexDim.
+ * Rips threshold maps to maxEdgeLength, alpha to maxSquaredRadius, Čech to
+ * maxRadius and wing max_eps to maxEpsilon. The persistence calls map
+ * modulus or coeff_field to coeff, and min_persistence to minPersistence.
+ * The image grid uses rows and cols, the landscape uses first and last,
+ * the witness builder uses num_landmarks for numLandmarks and
+ * max_alpha_square for maxAlphaSquare. Ellipsoid routines use
+ * neighborhood_size for neighbors and axes_ratio for axes. The wing
+ * builder receives normals in normals_or_k. The box builder uses
+ * step_size, alpha and max_steps for stepSize,
+ * weight and maxSteps, and include_box_extents for boxes. Pair and matrix lengths are element counts.
+ */
 export interface CapacityDetails {
   readonly function: string;
   /** 'allocator' when the exact internal structure is unknown. */
@@ -16,7 +30,7 @@ export interface CapacityDetails {
   readonly committedBytes: number;
   /** Applicable ceiling: Rust Layout, reached wasm memory, module maximum, or documented JS conversion budget. */
   readonly limitBytes: number;
-  /** Module maximum, even when the host refuses growth earlier. */
+  /** Module maximum, even when the host refuses expansion earlier. */
   readonly declaredMaxBytes: number;
   readonly allocationLimitBytes: number;
   readonly input: Readonly<Record<string, number | readonly number[]>>;

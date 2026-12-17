@@ -1,6 +1,6 @@
 //! The fitted ellipsoids and both ellipsoid complexes: the bindings
-//! `ellipsoidRipsComplexFlat`, `ellipsoidRipsPipeline`,
-//! `ellipsoidCechComplexFlat`, `ellipsoidCechPipeline` and
+//! `ripsTypeEllipsoidComplexFlat`, `ripsTypeEllipsoidPipeline`,
+//! `ellipsoidalCechComplexFlat`, `ellipsoidalCechPipeline` and
 //! `computeEllipsoidGeometry`.
 
 use super::geometry::{pipeline, Pipeline};
@@ -18,7 +18,7 @@ fn failure(e: Error) -> Failure {
     }
 }
 
-/// `ellipsoidRipsComplexFlat`: `axes_ratio <= 0` is the singular-value
+/// `ripsTypeEllipsoidComplexFlat`: `axes_ratio <= 0` is the singular-value
 /// profile, `max_filtration <= 0` no cutoff.
 pub fn rips_complex(
     points: &[f64],
@@ -41,7 +41,7 @@ pub fn rips_complex(
     )
 }
 
-/// `ellipsoidRipsPipeline`.
+/// `ripsTypeEllipsoidPipeline`.
 #[allow(clippy::too_many_arguments)]
 pub fn rips_pipeline(
     points: &[f64],
@@ -65,7 +65,7 @@ pub fn rips_pipeline(
     pipeline(c, coeff_field, with_simplices)
 }
 
-/// `ellipsoidCechComplexFlat`: values are the radius; `max_radius <= 0` no
+/// `ellipsoidalCechComplexFlat`: values are the radius; `max_radius <= 0` no
 /// cutoff.
 pub fn cech_complex(
     points: &[f64],
@@ -88,7 +88,7 @@ pub fn cech_complex(
     )
 }
 
-/// `ellipsoidCechPipeline`.
+/// `ellipsoidalCechPipeline`.
 #[allow(clippy::too_many_arguments)]
 pub fn cech_pipeline(
     points: &[f64],
@@ -148,13 +148,13 @@ mod tests {
     #[test]
     fn a_size_limit_is_a_range_error_with_its_prefix_and_a_failed_fit_an_error() {
         let budget = failure(Error::TooLarge(
-            "ellipsoid_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
+            "ellipsoidal_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
                 .into(),
         ));
         assert!(budget.range);
         assert_eq!(
             budget.message,
-            "input too large: ellipsoid_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
+            "input too large: ellipsoidal_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
         );
         assert!(!failure(Error::Failed("ellipsoid_complex: too thin".into())).range);
     }

@@ -9177,11 +9177,11 @@
      "mosaicCells": 69,
      "octahedra": 0,
      "topRhomboids": 11,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 7.4895062673257495
+     "squaredRadiusReference": 7.4895062673257495
     }
    },
    "pairs": {
@@ -9216,11 +9216,11 @@
       "mosaicCells": 69,
       "octahedra": 0,
       "topRhomboids": 11,
-      "clampedCells": 2,
+      "cellsWithNonfiniteSquaredRadius": 2,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 7.4895062673257495
+      "squaredRadiusReference": 7.4895062673257495
      }
     },
     "pairs": {
@@ -9255,11 +9255,11 @@
        "mosaicCells": 69,
        "octahedra": 0,
        "topRhomboids": 11,
-       "clampedCells": 2,
+       "cellsWithNonfiniteSquaredRadius": 2,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 7.4895062673257495
+       "squaredRadiusReference": 7.4895062673257495
       }
      },
      "pairs": {
@@ -9292,11 +9292,11 @@
      "mosaicCells": 247,
      "octahedra": 12,
      "topRhomboids": 31,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 9.108638024021822
+     "squaredRadiusReference": 9.108638024021822
     }
    },
    "pairs": {
@@ -9331,11 +9331,11 @@
       "mosaicCells": 247,
       "octahedra": 12,
       "topRhomboids": 31,
-      "clampedCells": 6,
+      "cellsWithNonfiniteSquaredRadius": 6,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 9.108638024021822
+      "squaredRadiusReference": 9.108638024021822
      }
     },
     "pairs": {
@@ -9370,11 +9370,11 @@
        "mosaicCells": 247,
        "octahedra": 12,
        "topRhomboids": 31,
-       "clampedCells": 6,
+       "cellsWithNonfiniteSquaredRadius": 6,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 9.108638024021822
+       "squaredRadiusReference": 9.108638024021822
       }
      },
      "pairs": {
@@ -9407,11 +9407,11 @@
      "mosaicCells": 137,
      "octahedra": 0,
      "topRhomboids": 24,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 8.426625855462348
+     "squaredRadiusReference": 8.426625855462348
     }
    },
    "pairs": {
@@ -9446,11 +9446,11 @@
       "mosaicCells": 137,
       "octahedra": 0,
       "topRhomboids": 24,
-      "clampedCells": 0,
+      "cellsWithNonfiniteSquaredRadius": 0,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 8.426625855462348
+      "squaredRadiusReference": 8.426625855462348
      }
     },
     "pairs": {
@@ -9482,11 +9482,11 @@
      "mosaicCells": 493,
      "octahedra": 21,
      "topRhomboids": 69,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 8.849690812614671
+     "squaredRadiusReference": 8.849690812614671
     }
    },
    "pairs": {
@@ -9521,11 +9521,11 @@
       "mosaicCells": 493,
       "octahedra": 21,
       "topRhomboids": 69,
-      "clampedCells": 14,
+      "cellsWithNonfiniteSquaredRadius": 14,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 8.849690812614671
+      "squaredRadiusReference": 8.849690812614671
      }
     },
     "pairs": {
@@ -9560,11 +9560,11 @@
        "mosaicCells": 493,
        "octahedra": 21,
        "topRhomboids": 69,
-       "clampedCells": 14,
+       "cellsWithNonfiniteSquaredRadius": 14,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 8.849690812614671
+       "squaredRadiusReference": 8.849690812614671
       }
      },
      "pairs": {
@@ -9597,11 +9597,11 @@
      "mosaicCells": 1257,
      "octahedra": 68,
      "topRhomboids": 183,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 8.945474532900883
+     "squaredRadiusReference": 8.945474532900883
     }
    },
    "pairs": {
@@ -9636,11 +9636,11 @@
       "mosaicCells": 1257,
       "octahedra": 68,
       "topRhomboids": 183,
-      "clampedCells": 86,
+      "cellsWithNonfiniteSquaredRadius": 86,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 8.945474532900883
+      "squaredRadiusReference": 8.945474532900883
      }
     },
     "pairs": {
@@ -9675,11 +9675,11 @@
        "mosaicCells": 1257,
        "octahedra": 68,
        "topRhomboids": 183,
-       "clampedCells": 86,
+       "cellsWithNonfiniteSquaredRadius": 86,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 8.945474532900883
+       "squaredRadiusReference": 8.945474532900883
       }
      },
      "pairs": {
@@ -9712,11 +9712,11 @@
      "mosaicCells": 309,
      "octahedra": 0,
      "topRhomboids": 62,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 9.722702801447086
+     "squaredRadiusReference": 9.722702801447086
     }
    },
    "pairs": {
@@ -9751,11 +9751,11 @@
       "mosaicCells": 309,
       "octahedra": 0,
       "topRhomboids": 62,
-      "clampedCells": 4,
+      "cellsWithNonfiniteSquaredRadius": 4,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 9.722702801447086
+      "squaredRadiusReference": 9.722702801447086
      }
     },
     "pairs": {
@@ -9764,7 +9764,7 @@
     },
     "rerecorded": {
      "from": "report 36: exact k-fold subset lifts",
-     "reason": "Only squaredRadiusBound rounding changes (one ulp); all simplices, values and persistence bits unchanged. Fixes #77.",
+     "reason": "Only squaredRadiusReference rounding changes (one ulp); all simplices, values and persistence bits unchanged. Fixes #77.",
      "diagramUnchanged": true
     },
     "before": {
@@ -9790,11 +9790,11 @@
        "mosaicCells": 309,
        "octahedra": 0,
        "topRhomboids": 62,
-       "clampedCells": 4,
+       "cellsWithNonfiniteSquaredRadius": 4,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 9.722702801447085
+       "squaredRadiusReference": 9.722702801447085
       }
      },
      "pairs": {
@@ -9829,11 +9829,11 @@
         "mosaicCells": 309,
         "octahedra": 0,
         "topRhomboids": 62,
-        "clampedCells": 4,
+        "cellsWithNonfiniteSquaredRadius": 4,
         "exactSignFallbacks": 0,
-        "intervalAnomalies": 0,
+        "incompleteRhomboidIntervals": 0,
         "usedExactFallback": false,
-        "squaredRadiusBound": 9.722702801447085
+        "squaredRadiusReference": 9.722702801447085
        }
       },
       "pairs": {
@@ -9867,11 +9867,11 @@
      "mosaicCells": 1355,
      "octahedra": 61,
      "topRhomboids": 213,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 9.523821256505805
+     "squaredRadiusReference": 9.523821256505805
     }
    },
    "pairs": {
@@ -9906,11 +9906,11 @@
       "mosaicCells": 1355,
       "octahedra": 61,
       "topRhomboids": 213,
-      "clampedCells": 64,
+      "cellsWithNonfiniteSquaredRadius": 64,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 9.523821256505805
+      "squaredRadiusReference": 9.523821256505805
      }
     },
     "pairs": {
@@ -9945,11 +9945,11 @@
        "mosaicCells": 1355,
        "octahedra": 61,
        "topRhomboids": 213,
-       "clampedCells": 64,
+       "cellsWithNonfiniteSquaredRadius": 64,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 9.523821256505805
+       "squaredRadiusReference": 9.523821256505805
       }
      },
      "pairs": {
@@ -9982,11 +9982,11 @@
      "mosaicCells": 2665,
      "octahedra": 135,
      "topRhomboids": 404,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 10.009056727206243
+     "squaredRadiusReference": 10.009056727206243
     }
    },
    "pairs": {
@@ -10021,11 +10021,11 @@
       "mosaicCells": 2665,
       "octahedra": 135,
       "topRhomboids": 404,
-      "clampedCells": 110,
+      "cellsWithNonfiniteSquaredRadius": 110,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 10.009056727206243
+      "squaredRadiusReference": 10.009056727206243
      }
     },
     "pairs": {
@@ -10060,11 +10060,11 @@
        "mosaicCells": 2665,
        "octahedra": 135,
        "topRhomboids": 404,
-       "clampedCells": 110,
+       "cellsWithNonfiniteSquaredRadius": 110,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 10.009056727206243
+       "squaredRadiusReference": 10.009056727206243
       }
      },
      "pairs": {
@@ -10097,11 +10097,11 @@
      "mosaicCells": 4899,
      "octahedra": 255,
      "topRhomboids": 829,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 11.580824692499524
+     "squaredRadiusReference": 11.580824692499524
     }
    },
    "pairs": {
@@ -10136,11 +10136,11 @@
       "mosaicCells": 4899,
       "octahedra": 255,
       "topRhomboids": 829,
-      "clampedCells": 164,
+      "cellsWithNonfiniteSquaredRadius": 164,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 11.580824692499524
+      "squaredRadiusReference": 11.580824692499524
      }
     },
     "pairs": {
@@ -10175,11 +10175,11 @@
        "mosaicCells": 4899,
        "octahedra": 255,
        "topRhomboids": 829,
-       "clampedCells": 164,
+       "cellsWithNonfiniteSquaredRadius": 164,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 11.580824692499524
+       "squaredRadiusReference": 11.580824692499524
       }
      },
      "pairs": {
@@ -10212,11 +10212,11 @@
      "mosaicCells": 3669,
      "octahedra": 167,
      "topRhomboids": 606,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 10.641367666688394
+     "squaredRadiusReference": 10.641367666688394
     }
    },
    "pairs": {
@@ -10251,11 +10251,11 @@
       "mosaicCells": 3669,
       "octahedra": 167,
       "topRhomboids": 606,
-      "clampedCells": 128,
+      "cellsWithNonfiniteSquaredRadius": 128,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 10.641367666688394
+      "squaredRadiusReference": 10.641367666688394
      }
     },
     "pairs": {
@@ -10290,11 +10290,11 @@
        "mosaicCells": 3669,
        "octahedra": 167,
        "topRhomboids": 606,
-       "clampedCells": 128,
+       "cellsWithNonfiniteSquaredRadius": 128,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 10.641367666688394
+       "squaredRadiusReference": 10.641367666688394
       }
      },
      "pairs": {
@@ -10327,11 +10327,11 @@
      "mosaicCells": 8383,
      "octahedra": 425,
      "topRhomboids": 1354,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 10.982801016857156
+     "squaredRadiusReference": 10.982801016857156
     }
    },
    "pairs": {
@@ -10366,11 +10366,11 @@
       "mosaicCells": 8383,
       "octahedra": 425,
       "topRhomboids": 1354,
-      "clampedCells": 218,
+      "cellsWithNonfiniteSquaredRadius": 218,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 10.982801016857156
+      "squaredRadiusReference": 10.982801016857156
      }
     },
     "pairs": {
@@ -10405,11 +10405,11 @@
        "mosaicCells": 8383,
        "octahedra": 425,
        "topRhomboids": 1354,
-       "clampedCells": 218,
+       "cellsWithNonfiniteSquaredRadius": 218,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 10.982801016857156
+       "squaredRadiusReference": 10.982801016857156
       }
      },
      "pairs": {
@@ -10443,11 +10443,11 @@
      "mosaicCells": 2479,
      "octahedra": 109,
      "topRhomboids": 408,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 10.598504110261686
+     "squaredRadiusReference": 10.598504110261686
     }
    },
    "pairs": {
@@ -10483,11 +10483,11 @@
       "mosaicCells": 2479,
       "octahedra": 109,
       "topRhomboids": 408,
-      "clampedCells": 64,
+      "cellsWithNonfiniteSquaredRadius": 64,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 10.598504110261686
+      "squaredRadiusReference": 10.598504110261686
      }
     },
     "pairs": {
@@ -10523,11 +10523,11 @@
        "mosaicCells": 2479,
        "octahedra": 109,
        "topRhomboids": 408,
-       "clampedCells": 64,
+       "cellsWithNonfiniteSquaredRadius": 64,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 10.598504110261686
+       "squaredRadiusReference": 10.598504110261686
       }
      },
      "pairs": {
@@ -10560,11 +10560,11 @@
      "mosaicCells": 293,
      "octahedra": 0,
      "topRhomboids": 48,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 96,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 48
+     "squaredRadiusReference": 48
     }
    },
    "pairs": {
@@ -10595,11 +10595,11 @@
      "mosaicCells": 2115,
      "octahedra": 94,
      "topRhomboids": 343,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 48.03871569155277
+     "squaredRadiusReference": 48.03871569155277
     }
    },
    "pairs": {
@@ -10634,11 +10634,11 @@
       "mosaicCells": 2115,
       "octahedra": 94,
       "topRhomboids": 343,
-      "clampedCells": 618,
+      "cellsWithNonfiniteSquaredRadius": 618,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 48.03871569155277
+      "squaredRadiusReference": 48.03871569155277
      }
     },
     "pairs": {
@@ -10673,11 +10673,11 @@
        "mosaicCells": 2115,
        "octahedra": 94,
        "topRhomboids": 343,
-       "clampedCells": 618,
+       "cellsWithNonfiniteSquaredRadius": 618,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 48.03871569155277
+       "squaredRadiusReference": 48.03871569155277
       }
      },
      "pairs": {
@@ -10710,11 +10710,11 @@
      "mosaicCells": 1937,
      "octahedra": 89,
      "topRhomboids": 298,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 392,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 48.00000003740475
+     "squaredRadiusReference": 48.00000003740475
     }
    },
    "pairs": {
@@ -10748,11 +10748,11 @@
       "mosaicCells": 1937,
       "octahedra": 89,
       "topRhomboids": 298,
-      "clampedCells": 0,
+      "cellsWithNonfiniteSquaredRadius": 0,
       "exactSignFallbacks": 36,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 48.00000003740475
+      "squaredRadiusReference": 48.00000003740475
      }
     },
     "pairs": {
@@ -10787,11 +10787,11 @@
        "mosaicCells": 1937,
        "octahedra": 89,
        "topRhomboids": 298,
-       "clampedCells": 440,
+       "cellsWithNonfiniteSquaredRadius": 440,
        "exactSignFallbacks": 4,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": false,
-       "squaredRadiusBound": 48.00000003740475
+       "squaredRadiusReference": 48.00000003740475
       }
      },
      "pairs": {
@@ -10826,11 +10826,11 @@
         "mosaicCells": 1937,
         "octahedra": 89,
         "topRhomboids": 298,
-        "clampedCells": 370,
+        "cellsWithNonfiniteSquaredRadius": 370,
         "exactSignFallbacks": 4,
-        "intervalAnomalies": 0,
+        "incompleteRhomboidIntervals": 0,
         "usedExactFallback": false,
-        "squaredRadiusBound": 48.00000003740475
+        "squaredRadiusReference": 48.00000003740475
        }
       },
       "pairs": {
@@ -10851,10 +10851,10 @@
    "covers": "exactly cospherical (refused)",
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 7 of 19 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points"
+    "error": "RangeError: order_k_delaunay_mosaic_3d: degenerate input: 7 of 19 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points"
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 7 of 19 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points"
+    "error": "RangeError: order_k_delaunay_mosaic_3d: degenerate input: 7 of 19 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points"
    }
   },
   "kfold sphere 30 k=2": {
@@ -10880,11 +10880,11 @@
      "mosaicCells": 1699,
      "octahedra": 67,
      "topRhomboids": 255,
-     "clampedCells": 0,
+     "cellsWithNonfiniteSquaredRadius": 0,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
-     "squaredRadiusBound": 38.91381847990546
+     "squaredRadiusReference": 38.91381847990546
     }
    },
    "pairs": {
@@ -10919,11 +10919,11 @@
       "mosaicCells": 1793,
       "octahedra": 76,
       "topRhomboids": 265,
-      "clampedCells": 0,
+      "cellsWithNonfiniteSquaredRadius": 0,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": true,
-      "squaredRadiusBound": 38.91381847990546
+      "squaredRadiusReference": 38.91381847990546
      }
     },
     "pairs": {
@@ -10958,11 +10958,11 @@
        "mosaicCells": 1793,
        "octahedra": 76,
        "topRhomboids": 265,
-       "clampedCells": 0,
+       "cellsWithNonfiniteSquaredRadius": 0,
        "exactSignFallbacks": 0,
-       "intervalAnomalies": 0,
+       "incompleteRhomboidIntervals": 0,
        "usedExactFallback": true,
-       "squaredRadiusBound": 38.91381847990546
+       "squaredRadiusReference": 38.91381847990546
       }
      },
      "pairs": {

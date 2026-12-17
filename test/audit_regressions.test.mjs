@@ -1,7 +1,7 @@
 /**
  * Wrapper regressions: refused input carries the engine's error class and
  * message; coefficient fields must be prime integers; coordinates and weights
- * must be finite. The k-fold cover is checked on the bundled sphere at every k
+ * must be finite. The order-k mosaic is checked on the bundled sphere at every k
  * against counts in rust/tda-core/tests/fixtures/kfold/recorded_builder.tsv.
  * The npm tarball must ship the licence files named by its notices.
  */
@@ -32,13 +32,13 @@ test('a C++ exception reaches the caller with its own message, not "undefined"',
   // Coplanar cloud: the builder refuses the affine rank; the wrapper has
   // no pre-check for it. The message names the API function, not the Rust
   // routine.
-  assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), {
+  assert.throws(() => tda.orderKDelaunayMosaic(coplanar, { k: 1 }), {
     name: 'RangeError',
-    message: 'kFoldCoverComplex: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
+    message: 'orderKDelaunayMosaic: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
   });
-  assert.throws(() => tda.kFoldCoverPersistence(coplanar, { k: 1 }), {
+  assert.throws(() => tda.orderKDelaunayMosaicPersistence(coplanar, { k: 1 }), {
     name: 'RangeError',
-    message: 'kFoldCoverPersistence: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
+    message: 'orderKDelaunayMosaicPersistence: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
   });
   // An overflowing power radius is refused in the engine. A negative
   // weight is refused by the TypeScript check before reaching the engine.
@@ -54,13 +54,13 @@ test('the module throws the refusal itself: the engine\'s message, as a RangeErr
   const m = engine();
   assert.strictEqual(m.getExceptionMessage, undefined);
   const coords = Float64Array.from(coplanar.coords);
-  assert.throws(() => m.kFoldCoverComplexFlat(coords, 1, 0, 3), {
+  assert.throws(() => m.orderKDelaunayMosaicFlat(coords, 1, 0, 3), {
     name: 'RangeError',
-    message: 'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
+    message: 'order_k_delaunay_mosaic_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
   });
   assert.throws(() => m.persistenceImageFlat(Float64Array.of(0, 1), 65536, 65536, false, 0, 1, 0, 1, 0.1, 1), (e) =>
     e.constructor === RangeError && e.message === 'input too large: 65536 x 65536 pixels exceed 134217728');
-  assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), { name: 'RangeError', message: /full 3D affine rank/ });
+  assert.throws(() => tda.orderKDelaunayMosaic(coplanar, { k: 1 }), { name: 'RangeError', message: /full 3D affine rank/ });
 });
 
 // ---------------------------------------------------------------------------
@@ -128,8 +128,8 @@ test('point-cloud builders reject NaN/Infinity coordinates instead of dropping t
   assert.throws(() => tda.ripsComplex(nan3, { maxEdgeLength: 2 }), msg);
   assert.throws(() => tda.ripsComplex(inf3, { maxEdgeLength: 2 }), { name: 'RangeError', message: 'points.coords[9] must be finite, got Infinity' });
   assert.throws(() => tda.cechComplex(nan3, { maxRadius: 2 }), msg);
-  assert.throws(() => tda.kFoldCoverComplex(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0], 3), { k: 1 }), { name: 'RangeError', message: /points\.coords\[12\]/ });
-  assert.throws(() => tda.witnessComplex(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0, 2, 2, 2], 3), { landmarks: 3, maxSquaredRelaxation: 4 }), { name: 'RangeError', message: /points\.coords\[12\]/ });
+  assert.throws(() => tda.orderKDelaunayMosaic(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0], 3), { k: 1 }), { name: 'RangeError', message: /points\.coords\[12\]/ });
+  assert.throws(() => tda.witnessComplex(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0, 2, 2, 2], 3), { numLandmarks: 3, maxAlphaSquare: 4 }), { name: 'RangeError', message: /points\.coords\[12\]/ });
   assert.throws(() => tda.ripsPersistence(nan3), msg);
 });
 
@@ -142,22 +142,22 @@ test('distance matrices reject NaN but keep Infinity as "no edge"', () => {
 });
 
 // ---------------------------------------------------------------------------
-// k-fold cover on the bundled sphere
+// order-k Delaunay mosaic on the bundled sphere
 // ---------------------------------------------------------------------------
 
-test('k-fold cover of the bundled sphere matches the exact oracle at every k', () => {
+test('order-k Delaunay mosaic of the bundled sphere matches the exact oracle at every k', () => {
   const ds = JSON.parse(readFileSync(join(ROOT, 'test/fixtures/datasets/explorer_sphere_100.json'), 'utf8'));
   const pts = ds.points.flat();
   assert.strictEqual(pts.length, 300);
-  // Counts recorded from kfold_cover_complex_3d_brute_force (exact in-sphere
+  // Counts recorded from order_k_delaunay_mosaic_3d_brute_force (exact in-sphere
   // signs on the input points). Exact subset lifts now resolve every
   // level here without enumeration.
   const want = { 1: [590, false], 2: [1754, false], 3: [2894, false], 4: [4010, false], 5: [4984, false] };
   for (const [k, [count, fallback]] of Object.entries(want)) {
-    const r = tda.kFoldCoverComplex(cloud(pts, 3), { k: Number(k), maxSquaredRadius: 0.25, maxSimplexDim: 2 });
+    const r = tda.orderKDelaunayMosaic(cloud(pts, 3), { k: Number(k), maxSquaredRadius: 0.25, maxSimplexDim: 2 });
     assert.strictEqual(r.filtrations.length, count, `k=${k} simplex count`);
     assert.strictEqual(r.diagnostics.usedExactFallback, fallback, `k=${k} usedExactFallback`);
-    assert.strictEqual(r.diagnostics.intervalAnomalies, 0);
+    assert.strictEqual(r.diagnostics.incompleteRhomboidIntervals, 0);
     assert.ok(r.filtrations.every((f) => Number.isFinite(f)));
   }
 });
@@ -167,7 +167,7 @@ test('an exactly degenerate lattice is still refused, and the message says why',
   const grid = [];
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let l = 0; l < 5; l++) grid.push(i, j, l);
   assert.throws(
-    () => tda.kFoldCoverComplex(cloud(grid, 3), { k: 2 }),
+    () => tda.orderKDelaunayMosaic(cloud(grid, 3), { k: 2 }),
     (e) => e instanceof Error && /degenerate input/.test(e.message) && /exactly cospherical/.test(e.message) && /perturb the points/.test(e.message)
   );
 });

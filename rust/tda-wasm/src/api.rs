@@ -23,7 +23,7 @@ pub mod chromatic_alpha;
 pub mod ellipsoid;
 /// The full Čech and witness complexes (`rust/tda-core/src/geometry`).
 pub mod geometry;
-/// The k-fold cover complex (`rust/tda-core/src/kfold`).
+/// The order-k Delaunay mosaic (`rust/tda-core/src/kfold`).
 pub mod kfold;
 /// The `getPersistentPairs` test hook.
 pub mod pairs;
@@ -345,8 +345,8 @@ fn rips_options(max_dim: u32, threshold: f64, modulus: u32) -> tda_core::rips::R
 
 /// `longPairsFlat`: the pairs with `death - birth > min_persistence` or
 /// `death = +inf`.
-pub fn long_pairs(flat: &[f64], min_persistence: f64) -> Vec<f64> {
-    tda_core::min_persistence::long_pairs(flat, min_persistence)
+pub fn filter_pairs(flat: &[f64], min_persistence: f64) -> Vec<f64> {
+    tda_core::min_persistence::filter_pairs(flat, min_persistence)
 }
 
 /// `ripsComplexFlat`.
@@ -442,17 +442,17 @@ pub struct VineyardReps {
 pub struct Vines {
     /// Homology dimension per vine.
     pub dims: Vec<u8>,
-    /// Knot offsets (vines + 1).
+    /// Breakpoint offsets (vines + 1).
     pub offsets: Vec<u32>,
-    /// Time per knot.
+    /// Time per breakpoint.
     pub times: Vec<f64>,
-    /// Birth per knot.
+    /// Birth per breakpoint.
     pub births: Vec<f64>,
-    /// Death per knot (`+inf` for an essential class).
+    /// Death per breakpoint (`+inf` for an essential class).
     pub deaths: Vec<f64>,
-    /// The birth simplex from each knot on, an index into the input.
+    /// The birth simplex from each breakpoint on, an index into the input.
     pub birth_simplices: Vec<u32>,
-    /// The death simplex from each knot on, -1 for an essential class.
+    /// The death simplex from each breakpoint on, -1 for an essential class.
     pub death_simplices: Vec<i32>,
     /// Transpositions made.
     pub transpositions: f64,
@@ -833,7 +833,8 @@ fn reps_result(
     r: Result<tda_core::rips::RipsRepresentatives, Error>,
     min_persistence: f64,
 ) -> Out<Representatives> {
-    let out = tda_core::min_persistence::long_representatives(r.map_err(status)?, min_persistence);
+    let out =
+        tda_core::min_persistence::filter_representatives(r.map_err(status)?, min_persistence);
     pack_representatives(out)
 }
 
@@ -990,8 +991,23 @@ fn diagram_name(name: &'static str) -> &'static str {
 /// `diagramWasserstein` over its entry limit) is the package's size-limit
 /// refusal: ot-core's message after `input too large: `.
 fn diagram_failure(e: OtError) -> Failure {
-    if let OtError::TooLarge { .. } = e {
-        return too_large(e.message_with(js_number));
+    if let OtError::TooLarge {
+        needed,
+        unit,
+        limit,
+        ..
+    } = e
+    {
+        return too_large(
+            OtError::TooLarge {
+                what: "diagramWasserstein",
+                needed,
+                unit,
+                limit,
+                hint: "(about 4096 finite points per side); use fewer points or diagramBottleneck",
+            }
+            .message_with(js_number),
+        );
     }
     let range = !matches!(e, OtError::IterationLimit | OtError::Infeasible);
     let renamed = match e {

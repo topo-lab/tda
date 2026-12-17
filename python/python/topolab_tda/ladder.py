@@ -21,7 +21,7 @@ subcomplexes (the representation itself is never formed):
 - ``interval_approximation`` and ``connected_persistence_diagram``: for
   CL(n), the source-sink interval approximation δ ([1], Definition 3.25,
   Remark 3.26) and the connected persistence diagram ([1], Definitions 4.5
-  and 4.7) as a ``topolab.cpd.v1`` record.
+  and 4.7) as a ``topolab.cpd.v2`` record.
 
 A bad argument is a ``TypeError`` (wrong type) or a ``ValueError`` (out of
 range, or refused by the engine with a message starting ``invalid
@@ -67,7 +67,7 @@ __all__ = [
     "flatten_ladder_filtration",
     "interval_approximation",
     "interval_name",
-    "rips_thinning_ladder",
+    "rips_thinning_model",
     "version",
 ]
 
@@ -371,13 +371,13 @@ def _check_approximation(a: object) -> IntervalApproximation:
 
 def connected_persistence_diagram(a: IntervalApproximation, *, meta: Mapping[str, Any]) -> dict[str, Any]:
     """The connected persistence diagram ([1], Definition 4.7) as a
-    ``topolab.cpd.v1`` record: a dict with the record's own keys, ready for
+    ``topolab.cpd.v2`` record: a dict with ``line_segments`` for the segments between rows, ready for
     ``json.dumps``.
 
     Points carry exclusive deaths: the interval ``[b, d]`` of a row is the
     point ``(b, d + 1)``, and a two-row interval ``[b2,d2]_2 ⊔ [b1,d1]_1`` is
-    the coupling from ``(b2, d2 + 1)`` to ``(b1, d1 + 1)``. Zero
-    multiplicities are omitted; couplings may be negative.
+    the line segment from ``(b2, d2 + 1)`` to ``(b1, d1 + 1)``. Zero
+    multiplicities are omitted. Line segment multiplicities can be negative.
 
     Parameters
     ----------
@@ -395,7 +395,7 @@ def connected_persistence_diagram(a: IntervalApproximation, *, meta: Mapping[str
     Returns
     -------
     dict
-        The ``topolab.cpd.v1`` record.
+        The ``topolab.cpd.v2`` record.
 
     Raises
     ------
@@ -432,13 +432,13 @@ def connected_persistence_diagram(a: IntervalApproximation, *, meta: Mapping[str
         rows = {**rows, **{str(k): v for k, v in given.items()}}
     upper: list[dict[str, Any]] = []
     lower: list[dict[str, Any]] = []
-    couplings: list[dict[str, Any]] = []
+    line_segments: list[dict[str, Any]] = []
     dt = np.asarray(a.delta_tilde).tolist()
     for iv, k in zip(a.intervals, dt):
         if k == 0:
             continue
         if iv.upper and iv.lower:
-            couplings.append(
+            line_segments.append(
                 {
                     "id": "",
                     "upper": {"birth": iv.upper[0], "death": iv.upper[1] + 1},
@@ -459,14 +459,14 @@ def connected_persistence_diagram(a: IntervalApproximation, *, meta: Mapping[str
 
     upper.sort(key=point)
     lower.sort(key=point)
-    couplings.sort(key=lambda x: (point(x["upper"]), point(x["lower"])))
+    line_segments.sort(key=lambda x: (point(x["upper"]), point(x["lower"])))
 
     def ids(items: list[dict[str, Any]], prefix: str) -> list[dict[str, Any]]:
         return [{**x, "id": f"{prefix}{k + 1}"} for k, x in enumerate(items)]
 
     n = a.n
     return {
-        "schema": "topolab.cpd.v1",
+        "schema": "topolab.cpd.v2",
         "title": title,
         "synthetic": bool(synthetic) if synthetic is not None else False,
         "provenance": provenance,
@@ -484,10 +484,10 @@ def connected_persistence_diagram(a: IntervalApproximation, *, meta: Mapping[str
             "note": f"A point (b, d) records the interval [b, d−1]: the class is present at every ladder index from b through d−1 and absent at d. Deaths therefore run to n+1 = {n + 1} for a class present at the last index.",
         },
         "lifetime": "death − birth, in ladder indices: the number of indices at which the class is present.",
-        "multiplicity": f"Computed over GF({a.coeff}). A point's multiplicity is δ̃ of its one-row interval, which by Proposition 4.6 is the multiplicity in that row's persistence diagram; a coupling's is δ of its two-row interval and may be negative, which by Proposition 6.2 witnesses a summand that is not an interval.",
+        "multiplicity": f"Computed over GF({a.coeff}). A point's multiplicity is δ̃ of its one-row interval, which by Proposition 4.6 is the multiplicity in that row's persistence diagram; a line segment's is δ of its two-row interval and may be negative, which by Proposition 6.2 witnesses a summand that is not an interval.",
         "upper": ids(upper, "u"),
         "lower": ids(lower, "l"),
-        "couplings": ids(couplings, "k"),
+        "line_segments": ids(line_segments, "k"),
     }
 
 
@@ -738,7 +738,7 @@ def course_rank(f: Any, labels: Sequence[Sequence[int]], *, dim: int, coeff: int
 # ---------------------------------------------------------------------------
 
 
-def rips_thinning_ladder(points: Any, *, keep: Sequence[Any], edge_lengths: Sequence[float], max_simplex_dim: int = 2) -> FlatLadderFiltration:
+def rips_thinning_model(points: Any, *, keep: Sequence[Any], edge_lengths: Sequence[float], max_simplex_dim: int = 2) -> FlatLadderFiltration:
     """The thinning model ([1], §5.2) with Vietoris–Rips complexes.
 
     The upper row is the Rips filtration of the cloud, the lower row the

@@ -15,10 +15,9 @@
  *              n = 2…4, seeded (LCG)
  *   realized   filtrations whose H_1 is one CL(4) indecomposable: the 55
  *              interval modules, the record's 21 bricks (cl4_courses.json,
- *              bricks over GF(p ≥ 5) only) and the engine's 21 universal
- *              bricks (rust/tda-core/src/ladder/cl4_universal.rs, bricks over
- *              every field)
- *   rips       Rips thinning ladders of seeded noisy circles (60, 120, 200
+ *              bricks over GF(p ≥ 5) only) and the engine's 21 bricks over
+ *              every field (rust/tda-core/src/ladder/cl4_bricks.rs)
+ *   rips       Rips thinning models of seeded noisy circles (60, 120, 200
  *              points) at n = 4
  *
  *   node benchmarks/ladder_decomposition/cases.mjs [outDir]
@@ -27,7 +26,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pointCloud } from '@topolab/tda';
-import { load, ripsThinningLadder, cl4Catalogue } from '@topolab/tda/ladder';
+import { load, ripsThinningModel, cl4Catalogue } from '@topolab/tda/ladder';
 import { exampleXa, exampleXb, realizeModule, recordArrows, lcg } from '../../test/fixtures/ladder_filtrations.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -64,7 +63,7 @@ const dogPts = [];
 for (let i = 0; i < dog.points.length; i += dog.dimension) dogPts.push(dog.points.slice(i, i + dog.dimension));
 const dogKeep = dogPts.map((_, i) => i % 2 === 0);
 const rmax = 1.3;
-add('dogbone_thinning_n4', 'dogbone', ripsThinningLadder(pointCloud(dogPts), { keep: dogKeep, edgeLengths: [0.25, 0.5, 0.75, 1].map((x) => +(x * rmax).toFixed(6)), maxSimplexDim: 2 }));
+add('dogbone_thinning_n4', 'dogbone', ripsThinningModel(pointCloud(dogPts), { keep: dogKeep, edgeLengths: [0.25, 0.5, 0.75, 1].map((x) => +(x * rmax).toFixed(6)), maxSimplexDim: 2 }));
 
 // Random ladders: a random 2-complex on v vertices (edges with probability
 // pe, triangles over present edges with probability pt), random upper entry
@@ -135,10 +134,10 @@ indecomposables.slice(0, 55).forEach((x, k) => {
   add(`realized_I${String(k).padStart(2, '0')}`, 'realized-interval', realizeModule(4, dims, arrows));
 });
 for (const m of record.nonIntervalModules) add(`realized_record_${m.name}`, 'realized-record-brick', realizeModule(4, m.dims, recordArrows(m)));
-// The engine's universal bricks, read from the generated Rust source (data only).
-const uni = readFileSync(join(root, 'rust/tda-core/src/ladder/cl4_universal.rs'), 'utf8');
+// The engine's bricks over every field, read from the generated Rust source (data only).
+const uni = readFileSync(join(root, 'rust/tda-core/src/ladder/cl4_bricks.rs'), 'utf8');
 const blocks = [...uni.matchAll(/name: "(N\d+)",\s*dims: \[([^\]]*)\],\s*h: \[\[(.*?)\], \[(.*?)\]\],\s*v: \[(.*?)\],\s*\},/gs)];
-if (blocks.length !== 21) throw new Error(`parsed ${blocks.length} universal bricks`);
+if (blocks.length !== 21) throw new Error(`parsed ${blocks.length} bricks over every field`);
 const mats = (s) => [...s.matchAll(/&\[([^\]]*)\]/g)].map((m) => (m[1].trim() === '' ? [] : m[1].split(',').map(Number)));
 for (const b of blocks) {
   const dims = b[2].split(',').map(Number);
@@ -149,10 +148,10 @@ for (const b of blocks) {
     arrows.push({ from: [c, 2], to: [c + 1, 2], rows: dims[4 + c], cols: dims[4 + c - 1], d: h2[c - 1] });
   }
   for (let c = 1; c <= 4; c++) arrows.push({ from: [c, 1], to: [c, 2], rows: dims[4 + c - 1], cols: dims[c - 1], d: v[c - 1] });
-  add(`realized_universal_${b[1]}`, 'realized-universal-brick', realizeModule(4, dims, arrows));
+  add(`realized_every_field_${b[1]}`, 'realized-brick-over-every-field', realizeModule(4, dims, arrows));
 }
 
-// Rips thinning ladders of noisy circles.
+// Rips thinning models of noisy circles.
 function noisyCircle(count, seed = 11) {
   const r = lcg(seed);
   return Array.from({ length: count }, (_, i) => {
@@ -165,7 +164,7 @@ for (const [count, rm] of [[60, 1.2], [120, 1.2], [200, 0.6]]) {
   const keep = pts.map((_, i) => i % 2 === 0);
   for (const n of [4]) {
     const edgeLengths = Array.from({ length: n }, (_, i) => +((rm * (i + 1)) / n).toFixed(6));
-    add(`rips_circle${count}_n${n}`, 'rips', ripsThinningLadder(pointCloud(pts), { keep, edgeLengths, maxSimplexDim: 2 }));
+    add(`rips_circle${count}_n${n}`, 'rips', ripsThinningModel(pointCloud(pts), { keep, edgeLengths, maxSimplexDim: 2 }));
   }
 }
 

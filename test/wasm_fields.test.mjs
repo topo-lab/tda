@@ -20,8 +20,8 @@ export const cases=[
  ...['--datatype points\n0 0\n2 0\n',fn,'--datatype metric\n0 2\n2 0\n','--datatype metric_fn\n0 1\n2\n',bi,'--datatype firep\n1 1 0\n1 1 ; 0\n0 0 ;\n'].map(t=>['rivetInputFlat',new TextEncoder().encode(t)]),
  ['boxFiltrationFlat',p,2,1,0.5,2,1,true],
  ['boxFiltrationPipeline',p,2,1,0.5,2,1,true,2,true],
- ['kFoldCoverComplexFlat',cloud,1,I,2],
- ['kFoldCoverPipeline',cloud,1,I,2,2,true],
+ ['orderKDelaunayMosaicFlat',cloud,1,I,2],
+ ['orderKDelaunayMosaicPipeline',cloud,1,I,2,2,true],
 ];
 export {w};
 import {test} from 'node:test';

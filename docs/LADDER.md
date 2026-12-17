@@ -9,7 +9,7 @@ Persistence modules over the commutative ladder CL(n), computed from data:
   summands are reported on CL(n) (3, 11 and 29 indecomposables).
 - **CL(n), the interval approximation.** The source-sink interval
   approximation δ and the connected persistence diagram (cPD), written as the
-  Explorer's `topolab.cpd.v1` record.
+  Explorer's `topolab.cpd.v2` record.
 
 Both are computed by **zigzag persistence of subcomplexes** of the input; the
 representation of CL(n) (bases and matrices) is never formed on that path.
@@ -72,7 +72,7 @@ the Explorer records. Interval ends are **inclusive** inside the engine;
 | cover `Cov I`, join `⋁S` | Def 3.23 | `ladder::cover`, `ladder::join` |
 | interval approximation `δ`: `c(I) = Σ_{J≥I} δ(J)` | Def 3.25, (3.1) | `approx::mobius` |
 | `δ(I) = Σ_{S⊆Cov I} (−1)^{#S} c(⋁S)` | Rem 3.26 | `approx::mobius` (checked against the recursion) |
-| `δ̃` (rows absorb their couplings) | Def 4.5 | `approx::delta_tilde` |
+| `δ̃` (rows absorb their line segments) | Def 4.5 | `approx::delta_tilde` |
 | cPD on `T_1 ⊔ T_2 ⊔ T_{2/1}`, exclusive deaths | Def 4.7, Rem 4.8 | `src/ladder.ts` `connectedPersistenceDiagram` |
 | CL(4): `r = A d`, `d = A⁻¹ r` over 76 courses | §4.1, App. A.3 Alg 3 | `cl4.rs` |
 | the 21 non-interval dimension vectors | [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Fig 15 (after [18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016) Fig 17) | `cl4_data.rs` |
@@ -146,7 +146,7 @@ have none. The CL(4) names stay available (`cl4Name`, `cl4Index`).
   representatives in the same search order that are bricks over *every*
   field: their squares commute over Z and the integer End system has all
   invariant factors 1 (Smith normal form), so `dim End = 1` in every
-  characteristic (`brick_search.rs`, generated `cl4_universal.rs`). Over
+  characteristic (`brick_search.rs`, generated `cl4_bricks.rs`). Over
   GF(32749) they are isomorphic to the record's (Hom both ways 1-dimensional,
   equal course values), and the course matrix `A` comes out the same over
   GF(2), 3, 5, 7, 32749 and 2^31−1.
@@ -167,17 +167,17 @@ have none. The CL(4) names stay available (`cl4Name`, `cl4Index`).
 
 ```ts
 import { load, intervalApproximation, connectedPersistenceDiagram,
-         decomposeCL4, courseRank, cl4Catalogue, clnCatalogue, ripsThinningLadder } from '@topolab/tda/ladder';
+         decomposeCL4, courseRank, cl4Catalogue, clnCatalogue, ripsThinningModel } from '@topolab/tda/ladder';
 
 await load();                       // Node reads ladder.wasm from the package; browsers fetch it
 const f = { n: 4, simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2], [0, 1, 2]],
             lower: [1, 1, 1, 2, 2, 3, 0], upper: [1, 1, 1, 1, 1, 2, 4] };
 const a = intervalApproximation(f, { dim: 1, coeff: 2 });          // c, δ, δ̃ per interval
-const record = connectedPersistenceDiagram(a, { title: '…', provenance: '…' }); // topolab.cpd.v1
+const record = connectedPersistenceDiagram(a, { title: '…', provenance: '…' }); // topolab.cpd.v2
 const d = decomposeCL4(f, { dim: 1 });                           // n ≤ 4: summands on CL(n) (+ CL(4) names)
 clnCatalogue(3);                                                 // CL(3)'s 29 indecomposables via CL(4)
 courseRank(f, [[2, 1], [2, 2]], { dim: 1 });                     // any alternating course
-const ladder = ripsThinningLadder(points, { keep, edgeLengths }); // points { coords, d }: the §5.2 model with Rips
+const ladder = ripsThinningModel(points, { keep, edgeLengths }); // points { coords, d }: the §5.2 model with Rips
 ```
 
 `load(source?)` takes the binary from a URL, a `Response`, its bytes or a
@@ -186,7 +186,7 @@ compiled `WebAssembly.Module` instead, and writes nothing to `globalThis`;
 `version()` is the package version. The options are `{ dim, coeff }`
 (`coeff` defaults to 2), and the results carry `dim` and `coeff`.
 `intervalName(iv)` writes an interval as `[b,d]_1`, `[b,d]_2` or
-`[b2,d2]_2 ⊔ [b1,d1]_1`. `ripsThinningLadder` takes a point cloud
+`[b2,d2]_2 ⊔ [b1,d1]_1`. `ripsThinningModel` takes a point cloud
 `{ coords, d }`, the strictly increasing edge lengths `ℓ_1 < … < ℓ_n` (a
 simplex enters at the first `ℓ_i` at least its diameter) and `maxSimplexDim`
 (default 2). A record's `generator` is `@topolab/tda/ladder <version>
@@ -219,7 +219,7 @@ Rust (`cd rust && cargo test --release -p topolab-tda -p tda-ladder-wasm`: 57 te
   every path (Thm 3.29); `δ̃` on each row is that row's diagram (Prop 4.6); a
   negative `δ` only with a non-interval summand (Prop 6.2); additivity over the
   exact CL(4) decomposition; realized CL(n) modules with bricks at random
-  columns (negative couplings occur); [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) **Example 4.10** (`X_a`: coupling
+  columns (line segments with negative multiplicity occur); [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) **Example 4.10** (`X_a`: line segment
   of multiplicity 1, `X_b`: none).
 - **CL(1)…CL(3)** (`cl4::tests::cln_*`): the catalogue has 3, 11, 29
   indecomposables, its intervals are exactly the intervals of CL(n), every
@@ -244,9 +244,9 @@ CL(1)…CL(3) (catalogue sizes, Remark 6.1's two non-intervals, the record's N1
 and N9 restricted to CL(3) and decomposed back, Rips ladders on CL(2) and CL(3)
 whose decomposition equals `δ` on the same ladder);
 the record's bricks realized and decomposed back over GF(5), GF(32749) (and
-not N1 over GF(2)); the cPD rows of a Rips thinning ladder equal **Ripser's**
+not N1 over GF(2)); the cPD rows of a Rips thinning model equal **Ripser's**
 diagrams of the two clouds (Prop 4.6 against an independent engine); every
-record passes the `topolab.cpd.v1` rules of the Explorer's parser.
+record passes the `topolab.cpd.v2` rules of the Explorer's parser.
 
 ## Worked example
 
@@ -255,7 +255,7 @@ cloud (66 points: two lobes and a neck) and every other point of it, Rips
 complexes at 8 edge lengths, H_1 over GF(2) →
 `examples/ladder/cpd_dogbone_thinning.json`.
 Upper row: the neck loop `(1,3)` and the two lobe loops `(2,6)×2`; lower row:
-`(2,6)`, `(2,7)`; couplings join each lobe to a lower class, one of which is destroyed
+`(2,6)`, `(2,7)`; line segments join each lobe to a lower class, one of which is destroyed
 a column later in the thinned cloud; the neck loop has no partner. The same
 cloud at 4 edge lengths decomposes over CL(4) as `[1,1]_2 ⊕ [1,2]_2⊔[1,2]_1 ⊕
 [1,2]_2⊔[1,3]_1` (interval-decomposable).
@@ -265,9 +265,9 @@ non-interval summands, so this one builds a 349-simplex filtration whose H_1
 is the non-interval N1 of CL(4) and computes, from the filtration alone, the
 decomposition (N1 alone) and the diagram
 `examples/ladder/cpd_realized_N1.json`:
-its coupling `(2,4) — (3,5)` has multiplicity −1 (Proposition 6.2) and an upper
+its line segment `(2,4) — (3,5)` has multiplicity −1 (Proposition 6.2) and an upper
 endpoint that is not an upper point (Remark 4.8). Each of the 21 non-interval
-bricks, realized this way, shows a negative coupling.
+bricks, realized this way, shows a line segment with negative multiplicity.
 
 Both records pass the Explorer's own `parseCpdRecord` (checked by running the
 Explorer's record parser outside the app) and can be served
@@ -277,7 +277,7 @@ by `/cpd` in place of the invented `cpd_example.json`.
 
 `node benchmarks/benchmark_ladder.mjs` (wasm) and
 `cargo run --release -p topolab-tda --example ladder_bench` (native, in `rust/`) on Rips
-thinning ladders of noisy circles; results in
+thinning models of noisy circles; results in
 `benchmarks/benchmark_results_ladder.json`. The cost is `n(n+1)/2` zigzags (76
 for CL(4)), each roughly linear in the insertions and removals of its walk
 (about `2–3 |K|`). Measured 2026-10-04, Apple silicon, Node 24, wasm (median

@@ -5,7 +5,7 @@ topolab TDA is topological data analysis for the browser and Node.js, in Rust co
 ## Install
 
 ```bash
-npm install @topolab/tda@0.5.0
+npm install @topolab/tda@0.6.0
 ```
 
 The package is ES-module only and has no runtime dependencies. It needs Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types. The WebAssembly module, `tda.wasm`, about 2.3 MB (about 0.9 MB gzipped), is part of the package.
@@ -59,12 +59,12 @@ console.log(Array.from(diagram.pairs[1])); // [1, 1.4142135623730951]
 | Čech and Delaunay–Čech complexes | `cechComplex`, `cechPersistence`, `delaunayCechComplex` | Stable |
 | Euclidean (weak) witness complex | `witnessComplex` | Experimental |
 | Cubical complexes of images and volumes, T- and V-constructions | `cubicalComplex`, `cubicalPersistence` | Stable (V-construction experimental) |
-| Ellipsoid complex (Rips-type, a flag complex) | `ellipsoids`, `ellipsoidRipsComplex`, `ellipsoidRipsPersistence` | Experimental |
-| Ellipsoidal Čech complex (a nerve) | `ellipsoidCechComplex`, `ellipsoidCechPersistence` | Experimental |
+| Ellipsoid complex (Rips-type, a flag complex) | `ellipsoids`, `ripsTypeEllipsoidComplex`, `ripsTypeEllipsoidPersistence` | Experimental |
+| Ellipsoidal Čech complex (a nerve) | `ellipsoidalCechComplex`, `ellipsoidalCechPersistence` | Experimental |
 | Wing complex (2D, a flag complex) | `wings`, `wingComplex`, `wingPersistence` | Experimental |
 | Box filtration (2D and 3D) | `boxFiltration`, `boxFiltrationPersistence` | Experimental |
-| k-fold cover complex (multicover, fixed k) | `kFoldCoverComplex`, `kFoldCoverPersistence` | Stable |
-| Chromatic and coupled alpha (2D and 3D) | `chromaticAlphaComplex`, `coupledAlphaComplex`, `colorSubcomplex`, `nestedAlphaComplex` | Experimental |
+| order-k Delaunay mosaic (multicover, fixed k) | `orderKDelaunayMosaic`, `orderKDelaunayMosaicPersistence` | Stable |
+| Chromatic and coupled alpha (2D and 3D) | `chromaticAlphaComplex` (pass `layers` for nested layers), `coupledAlphaComplex`, `chromaticSubcomplexIndices` | Experimental |
 | Persistent homology of any explicit complex | `persistence` | Stable |
 | Zigzag persistence | `zigzagPersistence`, `insertOp`, `removeOp` | Stable |
 | Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubicalVineyard`, `ripsVineyard` | Stable |
