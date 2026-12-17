@@ -257,3 +257,9 @@ def test_thinning_requires_finite_nonnegative_lengths(lengths, error, message):
 def test_thinning_requires_an_array_mask():
     with pytest.raises(TypeError, match="keep"):
         ladder.rips_thinning_model(SQUARE, keep=True, edge_lengths=[1])
+
+
+def test_adams_gaussian_pixel():
+    bounds = t.ImageBounds(birth_min=-0.5, birth_max=0.5, pers_min=0.5, pers_max=1.5)
+    image = t.persistence_image([[0, 1], [0, 0], [0, np.inf]], resolution=1, bounds=bounds, sigma=1, weight_power=0)
+    np.testing.assert_allclose(image.values, [[0.1466314963084118]], rtol=0, atol=1e-15)

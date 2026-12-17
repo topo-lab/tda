@@ -133,3 +133,9 @@ test('the coupled midpoint tie at half a subnormal rounds to zero', () => {
   assert.throws(() => t.coupledAlphaComplex(p, { colors: [0, 1, 1] }),
     { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
 });
+
+test('Adams et al. integrate the Gaussian over each pixel', () => {
+  const bounds = { birthMin: -0.5, birthMax: 0.5, persMin: 0.5, persMax: 1.5 };
+  const {values} = t.persistenceImage([0,1,0,0,0,Infinity], {resolution: 1, bounds, sigma: 1, weightPower: 0});
+  assert.ok(Math.abs(values[0] - 0.1466314963084118) < 1e-15);
+});
