@@ -95,7 +95,7 @@ pub enum RepresentativeKind {
 /// oriented by their ascending vertex order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Representatives {
-    /// The pair each representative stands for (index into the pairs).
+    /// Index into the full pair vector across all homology degrees.
     pub pair: Vec<u32>,
     /// Offsets into `coefficients` (one entry per simplex); length `len + 1`.
     pub simplex_start: Vec<u32>,

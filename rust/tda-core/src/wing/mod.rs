@@ -649,6 +649,7 @@ fn check_pairs(fits: &[NormalFit], q: f64, theta: f64) -> Result<(), Error> {
     Ok(())
 }
 
+/// Maximum wing scale ε, inclusive.
 /// `wing_edge_births`: every pair `i < j` with a finite birth `<= max_eps`,
 /// in that order.
 pub fn edge_births(
@@ -756,7 +757,7 @@ pub fn complex(
 ///
 /// The npm options: `q` and `theta` (required); `normals_or_k` is `[k]` or
 /// the normals, as for [`resolve_normals`] (one of the two required);
-/// `maxEps` is `max_eps` (default `f64::INFINITY`); `maxSimplexDim` is
+/// `maxEpsilon` is `max_eps` (default `f64::INFINITY`); `maxSimplexDim` is
 /// `max_simplex_dim` (default 3); `coeff` is `coeff_field` (default 2);
 /// `minPersistence` (default 0) is [`crate::min_persistence::keeps_pair`]
 /// applied to the pairs; `complex: true` is the two steps called apart.

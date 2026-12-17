@@ -149,7 +149,6 @@ pub struct Pair {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
-    /// The input violates a documented precondition.
     /// Invalid input. An argument fails the documented preconditions.
     InvalidInput(String),
     /// The input is valid but exceeds an implementation limit.

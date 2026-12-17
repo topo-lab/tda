@@ -556,7 +556,7 @@ def coupled_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float
 
 
 def chromatic_subcomplex_indices(complex: Complex, colors: Any, subset: Any) -> np.ndarray:
-    """Global simplex indices on the selected colours, in filtration order.
+    """Return global simplex indices of the chromatic subcomplex induced by the selected colours, in filtration order.
 
     Parameters
     ----------

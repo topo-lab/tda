@@ -1768,7 +1768,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `ChromaticAlphaComplexOptions` | interface | Options of the chromatic alpha construction. |
 | `ChromaticAlphaLayers` | interface | The shared chromatic alpha complex and its initial-colour subcomplexes. |
 | `ChromaticAlphaLayersOptions` | interface | Options for the initial-colour subcomplexes of `chromaticAlphaComplex`. |
-| `chromaticSubcomplexIndices` | function | Global simplex indices induced by the selected colours, in filtration order. |
+| `chromaticSubcomplexIndices` | function | Return global simplex indices of the chromatic subcomplex induced by the selected colours, in filtration order. |
 | `coarsenPresentation` | function | The minimal presentation of the module coarsened onto a grid, as RIVET coarsens with `--xbins` and `--ybins`: `xbins` values evenly spaced over `xRange`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 … xbins`), the same for `y`, and every grade rounded up to the grid. |
 | `CoarsenPresentationOptions` | interface | Options of `coarsenPresentation`. |
 | `Complex` | interface | A filtered simplicial complex as three typed arrays (CSR): simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in increasing order, entered at `filtrations[i]`. |
@@ -2042,7 +2042,7 @@ Options (`ChromaticAlphaLayersOptions`):
 chromaticSubcomplexIndices(complex: Complex, colors: ArrayLike<number>, subset: ArrayLike<number>): Uint32Array<ArrayBufferLike>
 ```
 
-Global simplex indices induced by the selected colours, in filtration order. Throws `RangeError` if any vertex lacks a colour.
+Return global simplex indices of the chromatic subcomplex induced by the selected colours, in filtration order. Throws `RangeError` if any vertex lacks a colour.
 
 ##### `coupledAlphaComplex(points, opts)`
 
@@ -2460,7 +2460,7 @@ Every cloud must have the same number of points and `d` as `clouds[0]`, with fin
 Options (`RipsVineyardOptions`):
 
 - `maxDim?: number` — Maximum homology dimension, an integer from 0 to 9. Default 1.
-- `maxEdgeLength?: number` — Non-negative edge-length threshold. Keep only simplices whose edges each have length at most `maxEdgeLength` in at least one cloud (the cloud may differ from edge to edge). Default `Infinity`: include every simplex up to dimension `maxDim + 1`, so every vine is exact.
+- `maxEdgeLength?: number` — Keep an edge if its minimum length over all frames is at most the limit. Different edges may qualify in different frames. Evaluate retained simplices at their full frame values. Default `Infinity`: include every simplex up to dimension `maxDim + 1`, so every vine is exact.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `minPersistence?: number` — Minimum persistence threshold, a finite number `>= 0`. Omit vines whose `death − birth` is at most `minPersistence` at every breakpoint; essential vines are always kept. Default 0: omit only vines that never leave the diagonal.
 - `representatives?: VineyardRepresentativesOptions` — Also return one representative cycle per kept vine persisting at each requested time (`death > birth` at that time, or essential) in the requested dimensions (up to `maxDim`). Every transposition at crossing time `<= t` is applied before the snapshot at `t` is taken.
@@ -3486,4 +3486,4 @@ Cubical and Rips vineyards track persistence pairs by interpolating cell filtrat
 
 For the connected persistence diagram (cPD), see [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Definitions 4.2 and 4.7 and §6. δ̃ on a one-row interval gives the corresponding diagram multiplicity. See Definition 4.5 and Proposition 4.6. The course describes the traversal. `CpdRecordMeta` describes the data saved with the cPD. The versioned record uses an exclusive right endpoint, one greater than the last included column.
 
-`CLnIndecomposable` (Rust `ClnIndecomposable`) represents an indecomposable representation of the equioriented commutative ladder CL(n). This catalogue covers 1 ≤ n ≤ 4. See [18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016), §3 and [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Remark 6.1.
+`CLnIndecomposable` (Rust `ClnIndecomposable`) is an indecomposable representation of the equioriented commutative ladder CL(n). This catalogue covers 1 ≤ n ≤ 4. See [18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016), §3 and [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Remark 6.1.

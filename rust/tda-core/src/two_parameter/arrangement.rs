@@ -159,7 +159,7 @@ pub struct ArrangementStats {
     pub anchors: usize,
     /// Vertices: lines of positive slope through two or more anchors.
     pub vertices: usize,
-    /// Faces (cells).
+    /// Number of two-dimensional cells (faces) in the line arrangement.
     pub faces: usize,
     /// Distinct barcode templates among the faces.
     pub templates: usize,

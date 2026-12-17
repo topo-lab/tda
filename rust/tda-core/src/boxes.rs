@@ -45,8 +45,7 @@ pub const EXTRA_CAPACITY: usize = 10;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
-    /// An argument the builder refuses; a `RangeError` in JavaScript.
-    /// Invalid input. An argument fails the documented preconditions.
+    /// Invalid input. An argument fails the documented preconditions. JavaScript throws a `RangeError`.
     Invalid(String),
     /// More than the builder can hold; an `Error` in JavaScript. The flag
     /// builder's own limit arrives with the core's `input too large: ` prefix.

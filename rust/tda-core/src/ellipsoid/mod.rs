@@ -31,8 +31,7 @@ use linalg::{by_dim, cholesky, cholesky_solve, dot, eigen_symmetric, quad_form, 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
-    /// An argument the builder refuses; a `RangeError` in JavaScript.
-    /// Invalid input. An argument fails the documented preconditions.
+    /// Invalid input. An argument fails the documented preconditions. JavaScript throws a `RangeError`.
     Invalid(String),
     /// A failure on accepted input: a fitted shape that is not positive
     /// definite. An `Error` in JavaScript.

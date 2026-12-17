@@ -274,7 +274,8 @@ def rips_vineyard(
     classes of the Vietoris–Rips diagram across frames over Z/``coeff``.
 
     ``clouds[m]`` holds the same points in the same order at time ``m``. One
-    shared complex serves all clouds: every simplex up to dimension
+    shared complex serves all clouds. Keep an edge if its minimum length over all frames is at most the limit. Different edges may qualify in different frames. Evaluate retained simplices at their full frame values.
+    Use every simplex up to dimension
     ``max_dim + 1`` whose edges each have length at most
     ``max_edge_length`` in at least one cloud. Cloud ``m`` assigns each
     simplex the length of its longest edge there, as ``rips_complex`` does,

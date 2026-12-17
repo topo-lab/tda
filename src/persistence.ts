@@ -258,9 +258,9 @@ export interface RipsRepresentatives {
   births: Float64Array;
   /** The death of each representative's pair. */
   deaths: Float64Array;
-  /** Length `count + 1`: the simplices of representative `i`. */
+  /** Consecutive offsets delimit coefficient entries, one per simplex. Length `count + 1`. */
   simplexOffsets: Uint32Array;
-  /** Length `count + 1`: the vertex ids of representative `i`. */
+  /** Consecutive offsets delimit vertex ids. Length `count + 1`. */
   vertexOffsets: Uint32Array;
   /** Vertex ids (indices into the input), `dims[i] + 1` per simplex. */
   vertices: Int32Array;

@@ -19,7 +19,7 @@ export interface AugmentedArrangement {
    * is a segment of the arrangement in the space of lines.
    */
   readonly anchors: Float64Array;
-  /** The number of cells (faces of the arrangement). */
+  /** Number of two-dimensional cells (faces) in the line arrangement. */
   readonly cells: number;
   /** The number of distinct barcode templates among the cells. */
   readonly templates: number;

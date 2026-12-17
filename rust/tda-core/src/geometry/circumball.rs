@@ -160,18 +160,18 @@ const TINY: f64 = f64::from_bits(1); // 2^-1074
 pub struct Ball<const D: usize> {
     /// The radius (the filtration value; see the module's contract).
     pub radius: f64,
-    /// A bound on the distance of `radius` to the exact radius of the
+    /// An absolute bound on the distance of `radius` to the exact radius of the
     /// simplex's smallest enclosing ball.
     pub radius_error_bound: f64,
     /// The centre, a double near the exact one.
     pub center: [f64; D],
     /// The squared radius, a double near the exact one.
     pub r2: f64,
-    /// A bound on the distance of every centre coordinate to the exact one;
+    /// An absolute bound on the distance of every centre coordinate to the exact one;
     /// `+inf` when the filter is not used (then [`contains`] is exact
     /// throughout).
     pub center_error_bound: f64,
-    /// A bound on the distance of `r2` to the exact squared radius.
+    /// An absolute bound on the distance of `r2` to the exact squared radius.
     pub squared_radius_error_bound: f64,
     /// The support: the vertex ids whose circumscribed ball this is.
     pub support: [u32; SUPPORT_CAP],

@@ -362,9 +362,8 @@ export interface RipsVineyardOptions {
   /** Maximum homology dimension, an integer from 0 to 9. Default 1. */
   maxDim?: number;
   /**
-   * Non-negative edge-length threshold. Keep only simplices whose edges each
-   * have length at most `maxEdgeLength` in at least one cloud (the cloud may
-   * differ from edge to edge). Default `Infinity`: include every simplex up
+   * Keep an edge if its minimum length over all frames is at most the limit. Different edges may qualify in different frames. Evaluate retained simplices at their full frame values.
+   * Default `Infinity`: include every simplex up
    * to dimension `maxDim + 1`, so every vine is exact.
    */
   maxEdgeLength?: number;

@@ -52,6 +52,11 @@ the language did not expose that name.
 | Minimum persistence filter | — | `min_persistence::is_long` → `min_persistence::keeps_pair`, `min_persistence::long_pairs` → `min_persistence::filter_pairs`, `min_persistence::long_representatives` → `min_persistence::filter_representatives` | — |
 | Pairwise minimal intersection radius | — | `ellipsoid::pair_birth` → `ellipsoid::pair_minimal_intersection_radius`, `PairBirth` → `PairMinimalIntersectionRadius` | — |
 | Induced chromatic subcomplex | `colorSubcomplex` → `chromaticSubcomplexIndices` | `color_subcomplex` → `chromatic_subcomplex_indices` | `color_subcomplex` → `chromatic_subcomplex_indices` |
+| Wasm mosaic counts | `numClampedCells` → `numCellsWithNonfiniteSquaredRadius` | `num_clamped_cells` → `num_cells_with_nonfinite_squared_radius` | — |
+| Wasm projection | `flattenedRank` → `projectionInfoRank`, `flattenedMaxDistance` → `projectionInfoMaxDistance` | — | — |
+| Wasm Čech entry points | `ellipsoidCechComplexFlat` → `ellipsoidalCechComplexFlat`, `ellipsoidCechPipeline` → `ellipsoidalCechPipeline` | `ellipsoid_cech_complex_flat` → `ellipsoidal_cech_complex_flat`, `ellipsoid_cech_pipeline` → `ellipsoidal_cech_pipeline` | — |
+| Wasm Rips-type entry points | `ellipsoidRipsComplexFlat` → `ripsTypeEllipsoidComplexFlat`, `ellipsoidRipsPipeline` → `ripsTypeEllipsoidPipeline` | `ellipsoid_rips_complex_flat` → `rips_type_ellipsoid_complex_flat`, `ellipsoid_rips_pipeline` → `rips_type_ellipsoid_pipeline` | — |
+| Binding pair filter | — | `api::long_pairs` → `api::filter_pairs` | Private `_native.long_pairs` → `_native.filter_pairs` |
 
 - For nested layers, label each point by its first layer. Row j of the
   shared chromatic alpha complex uses colours 0 through j. Omit `layers` in

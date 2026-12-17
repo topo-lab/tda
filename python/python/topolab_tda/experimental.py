@@ -143,7 +143,7 @@ class AugmentedArrangement:
 
     @property
     def cells(self) -> int:
-        """The number of cells (faces of the arrangement)."""
+        """Number of two-dimensional cells (faces) in the line arrangement."""
         return self._cells
 
     @property

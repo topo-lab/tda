@@ -537,7 +537,7 @@ export function coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComple
   return buildChromatic(points, options(opts, 'coupledAlphaComplex', COUPLED_KEYS), true).complex;
 }
 
-/** Global simplex indices induced by the selected colours, in filtration order.
+/** Return global simplex indices of the chromatic subcomplex induced by the selected colours, in filtration order.
  * Throws `RangeError` if any vertex lacks a colour. */
 export function chromaticSubcomplexIndices(complex: Complex, colors: ArrayLike<number>, subset: ArrayLike<number>): Uint32Array {
   const selected = new Set(Array.from(subset, (x) => u32(x, 'subset colour', 0)));
