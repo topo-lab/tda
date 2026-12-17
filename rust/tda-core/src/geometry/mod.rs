@@ -166,6 +166,15 @@ mod tests {
     }
 
     #[test]
+    fn restoring_unscaled_lengths_preserves_every_bit() {
+        // A scale exponent and a radius conversion can cancel. In that
+        // case even the smallest positive subnormal must survive unchanged.
+        for value in [-0.0, f64::from_bits(1), 0.125, 2.0, f64::MAX] {
+            assert_eq!(restore_length(value, 0).unwrap().to_bits(), value.to_bits());
+        }
+    }
+
+    #[test]
     fn cpp_max_and_min_keep_cpp_semantics() {
         assert!(cpp_max(f64::NAN, 1.0).is_nan());
         assert_eq!(cpp_max(1.0, f64::NAN), 1.0);
