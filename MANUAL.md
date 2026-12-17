@@ -1161,9 +1161,10 @@ console.log(Array.from(second));                // [0, 0, 1, 0, 0]
 ### Persistence images
 
 `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })` ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)): each finite pair with `death > birth` adds
-`persistence^weightPower` times a Gaussian of standard deviation `sigma`
-(default 0.1) centred at `(birth, persistence)`, evaluated at the pixel
-centres. `resolution` is `n` for `n × n` or `[rows, columns]`, NumPy's order:
+`persistence^weightPower` times the integral of the normalized Gaussian over each
+pixel. Its centre is `(birth, persistence)` and standard deviation is `sigma`
+(default 0.1). Bounds are pixel edges. With σ = 1 the pair [0, 1) contributes
+0.1466314963084118 to [−0.5, 0.5] × [0.5, 1.5]. `resolution` is `n` for `n × n` or `[rows, columns]`, NumPy's order:
 rows along persistence (row 0 the lowest), columns along birth. `bounds`
 defaults to `'auto'`: the finite pairs' births and persistences padded by
 10 %, persistence from 0. The result is `{ values, shape, bounds }`, `values`

@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { referenceImage } from './fixtures/representations/integral.mjs';
 import * as tda from '@topolab/tda';
 import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 
@@ -139,7 +140,9 @@ fixtures.representations.forEach((c, i) => test(`Python GUDHI landscapes and ima
   // The 0.2 resolution [width 6, height 4] is [rows 4, columns 6]: the same row-major pixels.
   const image = tda.persistenceImage(diagram, { resolution: [4, 6], bounds: c.bounds, sigma: c.sigma, weightPower: c.power });
   assert.deepEqual(image.shape, [4, 6]);
-  numbers(image.values, c.image, 'persistence image', 1e-12);
+  const ref = referenceImage(c.diagram, c.bounds, image.shape, c.sigma, c.power);
+  numbers(ref.before, c.image, 'GUDHI samples', 1e-12);
+  numbers(image.values, ref.values, 'integrated persistence image', 1e-12);
 }));
 fixtures.distances.forEach((c, i) => test(`Python GUDHI bottleneck and independent SciPy diagram OT #${i}`, () => {
   // One dimension at a time: the 0.2 functions that matched every dimension

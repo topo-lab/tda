@@ -21,17 +21,17 @@ test('rips_separates_tiny_points and scaled_norm', () => {
 test('image_peak_for_tiny_sigma', () => {
   const bounds = { birthMin: -1, birthMax: 1, persMin: 0, persMax: 2 };
   for (const sigma of [1e-200, 1e-300]) {
-    for (const [x, value] of [[0, 1], [0.5, 0], [sigma, Math.exp(-0.5)]]) {
+    for (const [x, value] of [[0, 1], [0.5, 1], [sigma, 1], [2, 0]]) {
       const pixel = t.persistenceImage([x, x + 1], { resolution: 1, bounds, sigma });
       assert.deepEqual([...pixel.values], [value]);
     }
   }
 });
 
-test('a pixel one large sigma from the centre has the same relative height', () => {
+test('a very wide Gaussian still integrates a thin row', () => {
   const bounds = { birthMin: 0, birthMax: 2e200, persMin: 0, persMax: 2 };
   const pixel = t.persistenceImage([0, 1], { resolution: 1, bounds, sigma: 1e200 });
-  assert.deepEqual([...pixel.values], [Math.exp(-0.5)]);
+  assert.ok(Math.abs(pixel.values[0] * 1e200 - 0.4772498680518208 * Math.sqrt(2 / Math.PI)) < 1e-15);
 });
 
 function neighbour(x, direction) {

@@ -20,7 +20,7 @@
  *  R3  landscape: essential or zero-length pairs given a tent; -0 where the
  *      recording has +0; overflow and subnormal magnitudes
  *  R4  image: the pairs summed in another order (any pixel off by an ulp),
- *      the pixel centres placed differently (1x65, 65x1, non-square), the
+ *      the pixel edges placed differently (1x65, 65x1, non-square), the
  *      weight or the Gaussian evaluated differently (weightPower 0, 0.5, 2,
  *      -1, 3; sigma 1e-300 to 10; a weight that overflows to Infinity)
  *  R5  image: 'auto' bounds computed differently (a birth range below 1e-10,
@@ -52,7 +52,7 @@ describe('values, bit for bit (R1-R6)', () => {
   for (let i = 0; i < cases.length; i++) {
     const [kind, c] = cases[i];
     test(`${kind}: ${c.name}`, () => {
-      const { kind: k, name, ...want } = oracle.cases[i];
+      const { kind: k, name, before, ...want } = oracle.cases[i];
       assert.equal(`${k}: ${name}`, `${kind}: ${c.name}`);
       assert.deepEqual(record[kind](tda, c), want);
     });
