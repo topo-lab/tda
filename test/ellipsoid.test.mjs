@@ -9,7 +9,7 @@
  *
  * Note on labelling: this is a FLAG complex, which is what the paper builds and
  * says it builds. It is not a nerve. The nerve over the same ellipsoids is
- * `ellipsoidalCechComplex` (test/ellipsoid_cech.test.mjs).
+ * `ellipsoidalCechComplex` (test/ellipsoidal_cech.test.mjs).
  */
 
 import { test } from 'node:test';
