@@ -1077,3 +1077,25 @@ fn cech_is_reproducible() {
     let bits = |s: &CechSimplices| s.values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
     assert_eq!(bits(&a), bits(&b));
 }
+
+#[test]
+fn cech_values_and_inclusive_cutoff_are_radii() {
+    // Four isotropic sites, diameter four. The edge [0,1] enters at r=1/2.
+    let points = [0., 0., 1., 0., 2., 0., 4., 0.];
+    for limit in [f64::INFINITY, 2., 0.5, 0.5_f64.next_down()] {
+        let co = cech_opts(Options { max_filtration: limit, ..opts(3, 1.) }, 2);
+        let got = simplex_map(&cech::simplices(&points, 2, &co).unwrap());
+        let mut high = cech::complex(&points, 2, 3, 1., 2, limit).unwrap();
+        high.prepare(true, false).unwrap();
+        let want: BTreeMap<Vec<u32>, f64> = high.offsets().windows(2).zip(high.values()).map(|(span,&v)| {
+            let ids = high.vertices()[span[0] as usize..span[1] as usize].iter().map(|&x| x as u32).collect();
+            (ids,v)
+        }).collect();
+        assert_eq!(got, want);
+        assert_eq!(got.contains_key(&vec![0,1]), limit >= 0.5);
+        if limit >= 2. {
+            assert_eq!(got.values().copied().fold(0.,f64::max),2.);
+            assert_eq!(want.values().copied().fold(0.,f64::max),2.);
+        }
+    }
+}
