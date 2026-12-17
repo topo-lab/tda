@@ -131,7 +131,7 @@ function acceptable([points, dim, numLandmarks, maxAlphaSquare]) {
 
 /** A recorded argument list [points, dim, numLandmarks, maxAlphaSquare, maxSimplexDimension] as a witnessComplex call. */
 const witness = ([points, d, landmarks, maxAlphaSquare, maxSimplexDim]) =>
-  witnessComplex({ coords: Float64Array.from(points), d }, { landmarks, maxAlphaSquare, maxSimplexDim });
+  witnessComplex({ coords: Float64Array.from(points), d }, { numLandmarks: landmarks, maxAlphaSquare, maxSimplexDim });
 
 /** The statistics the removed flatComplexStats() gave: distinct vertex ids, top dimension, counts per dimension. */
 function stats(flat) {
@@ -249,12 +249,12 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
           assert.deepEqual(counts.dimensionCounts, rec.dimensionCounts);
         }
         if (c.typed) {
-          assert.throws(() => witnessComplex({ coords: Array.from(points), d: dim }, { landmarks: c.args[2], maxAlphaSquare: a, maxSimplexDim: maxDim }),
+          assert.throws(() => witnessComplex({ coords: Array.from(points), d: dim }, { numLandmarks: c.args[2], maxAlphaSquare: a, maxSimplexDim: maxDim }),
             { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ }, `${c.name}: number[] coordinates`);
         }
         report.checks += parted.samePoints ? 6 : 4;
         report.witness[c.name] = {
-          landmarks: parted.samePoints ? 'tie: same points, other order' : 'tie: other points',
+          numLandmarks: parted.samePoints ? 'tie: same points, other order' : 'tie: other points',
           count: r.filtrations.length, recordedCount: rec.count, set: setDigest(r), recordedSet: rec.set,
           beforeMs: rec.recordMs, afterMs: took,
         };
@@ -274,7 +274,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       report.checks += rec.full ? 7 : 6;
       if (c.typed) {
         const [points, dim, numLandmarks, a, maxDim] = c.args;
-        assert.throws(() => witnessComplex({ coords: Array.from(points), d: dim }, { landmarks: numLandmarks, maxAlphaSquare: a, maxSimplexDim: maxDim }),
+        assert.throws(() => witnessComplex({ coords: Array.from(points), d: dim }, { numLandmarks: numLandmarks, maxAlphaSquare: a, maxSimplexDim: maxDim }),
           { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ }, `${c.name}: number[] coordinates`);
         report.checks++;
       }
@@ -303,7 +303,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       dimension_negative: 'points.d must be an integer from 1 to 4294967295, got -1',
       length_not_multiple: 'points.coords must hold a positive whole number of points of 3 coordinates, got length 5',
       no_points: 'points.coords must hold a positive whole number of points of 3 coordinates, got length 0',
-      landmarks_0: 'landmarks must be an integer from 1 to 2147483647, got 0',
+      landmarks_0: 'numLandmarks must be an integer from 1 to 2147483647, got 0',
       alpha_negative: 'maxAlphaSquare must be non-negative, got -1',
       max_dim_negative: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
       nan_coordinate: 'points.coords[12] must be finite, got NaN',

@@ -1,4 +1,4 @@
-//! `finalize_ellipsoid` and `pair_birth` against
+//! `finalize_ellipsoid` and `pair_minimal_intersection_radius` against
 //! `fixtures/ellipsoid/recorded_pairs.txt`: 480 pairs of prescribed ellipsoids
 //! (centres, rotations, semi-axis profiles) in the differential's six
 //! categories: generic ratios, ratios up to 1e9, minor axes down to 1e-7,
@@ -11,7 +11,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use topolab_tda::ellipsoid::{finalize_ellipsoid, pair_birth, Ellipsoid};
+use topolab_tda::ellipsoid::{finalize_ellipsoid, pair_minimal_intersection_radius, Ellipsoid};
 
 const FORMAT: &str = "tda-wasm ellipsoid pair oracle, format 1";
 
@@ -74,7 +74,7 @@ fn the_pair_solver_reproduces_the_recorded_cpp_pairs() {
                         got_bits.extend(mat.iter().map(|x| x.to_bits()));
                     }
                 }
-                let p = pair_birth(&a, &b, tol, iters).unwrap();
+                let p = pair_minimal_intersection_radius(&a, &b, tol, iters).unwrap();
                 got_bits.extend([p.radius, p.radius_lower, p.radius_upper, p.mu].map(f64::to_bits));
                 let want_bits: Vec<u64> = fields[..6 * m + 4]
                     .iter()

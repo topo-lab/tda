@@ -3,9 +3,9 @@
   "commit": "6b6210f62b5d21834b6a21a21d144567006c01f9",
   "path": "crates/ot-core/src",
   "files": {
-    "error.rs": "4772bf1ab03080a5af6b338567c2db46c6ccb1b95e51e93b91dcd214c38c3d99",
+    "error.rs": "f661e23214dfba3fd42432763dc72ce9ad86943e9aa5eed291e6153ec10e2dee",
     "util.rs": "52bb4ca620d72d440c0baa51ebe34ceb2b204af3b8bfc63cd2265c4b1b9111b4",
-    "emd.rs": "8c406cdbdd52d29fad4bb73171d772cfbb152e04a6007cd59e0106f4f5fb4740",
+    "emd.rs": "94fd02c5dcc89c8293172b70d5035a4bb293b4112c0d3a95faf871fa39be67dd",
     "emd/assignment.rs": "92a56ac1578dd49d6d734c3a5a8f8b3a02f2d73454e69ea8c1a971bde17729c1",
     "persistence.rs": "a6ad725fe958e3d567f2e91b20226cfa42e6a6770831bcfa6f45b34bcc9fa488"
   }

@@ -129,12 +129,12 @@ Delaunay–Čech and k-fold builders use the same exact triangulations (the
 k-fold builder centres its cloud on a rounded centroid first, so its level
 triangulations are exact for those coordinates).
 
-Opt-in flattening (`flatTolerance`, alpha and Delaunay–Čech, default off).
+Opt-in flattening (`relativeProjectionTolerance`, alpha and Delaunay–Čech, default off).
 Only a cloud of full exact rank is considered. In double, on the coordinates
 scaled by a power of two: the centroid `c`, the eigenvectors of the
 covariance of `p_i - c` (cyclic Jacobi), the projections `t_i` (a line) or
 `u_i, v_i` (a plane, tried second) and the distance each point moves; if the
-largest is at most `flatTolerance` times the extent (`max_i |p_i - c|`), the
+largest is at most `relativeProjectionTolerance` times the extent (`max_i |p_i - c|`), the
 builder builds the exact complex of the projected points, rows `[u, v, 0, w]`
 (`[t, 0, 0, w]`) for alpha with the weights unchanged, `[u, v]` (`[t]`) for
 Delaunay–Čech, and reports `flattened: { rank, maxDistance }`. The contract
@@ -142,10 +142,10 @@ above then holds for the projected points, not for the input. For
 unweighted input the points move by at most `maxDistance`, so the Čech
 filtrations of the two clouds are interleaved by it and every radius-scale
 diagram is within bottleneck distance `maxDistance` of the input's (checked
-on four clouds, `test/flat_tolerance.test.mjs`); for weighted input no bound
-is claimed. `flatTolerance: 1e-11` reproduces the decisions of the tolerance
+on four clouds, `test/relative_projection_tolerance.test.mjs`); for weighted input no bound
+is claimed. `relativeProjectionTolerance: 1e-11` reproduces the decisions of the tolerance
 that was always on before the exact triangulation, not its values (another frame).
-Tests: `rust/tda-core/tests/alpha_flat_tolerance.rs` (the complex is the
+Tests: `rust/tda-core/tests/alpha_relative_projection_tolerance.rs` (the complex is the
 exact complex of the projected rows, regular in exact arithmetic).
 
 K-fold combinatorics. A translation is
@@ -336,8 +336,7 @@ messages.
 Wasserstein is exact: the transport problem with the
 diagonal as one extra node on each side, solved by ot-core's network simplex. The
 ground metric is `L_internalP`, default `Infinity`. `order` is required, finite and at least 1; `order:
-Infinity` is refused (the bottleneck distance is `diagramBottleneck`). The
-result is the rooted q-distance, not its q-th power. Tests compare it with the
+Infinity` is refused (the bottleneck distance is `diagramBottleneck`). The result is the q-Wasserstein distance with ground norm p. The 1/q power has already been applied. Tests compare it with the
 independent exact SciPy assignment value at 1e-12 relative on 24 diagram
 pairs, and (`rust/tda-core/tests/distances.rs`) with GUDHI 3.12 + POT's exact solver on
 ot-wasm's fixture and with a brute force over partial matchings. The solver builds the dense

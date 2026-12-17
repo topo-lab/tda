@@ -1,4 +1,4 @@
-//! Opt-in flattening of nearly flat clouds (`flatTolerance`).
+//! Opt-in flattening of nearly flat clouds (`relativeProjectionTolerance`).
 //!
 //! The alpha and Delaunay–Čech builders triangulate every cloud at its exact
 //! affine rank. A cloud that is flat only up to rounding (points `o + s a +
@@ -28,7 +28,7 @@ use super::frame::exact_frame;
 
 /// What [`project`] did.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Flattened {
+pub struct ProjectionInfo {
     /// The dimension of the fitted line (1) or plane (2).
     pub rank: usize,
     /// The largest distance a point moved (in the input's units, rounded).
@@ -63,8 +63,8 @@ impl Projection {
     }
 
     /// What was done.
-    pub fn flattened(&self) -> Flattened {
-        Flattened {
+    pub fn projection_info(&self) -> ProjectionInfo {
+        ProjectionInfo {
             rank: self.rank,
             max_distance: self.max_distance,
         }
@@ -77,7 +77,7 @@ pub fn check_tolerance(tolerance: f64) -> Result<(), crate::Error> {
         Ok(())
     } else {
         Err(crate::Error::InvalidInput(format!(
-            "flatTolerance must be a finite non-negative number, got {}",
+            "relativeProjectionTolerance must be a finite non-negative number, got {}",
             crate::geometry::cpp_to_string(tolerance)
         )))
     }

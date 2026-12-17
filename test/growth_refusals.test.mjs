@@ -17,10 +17,10 @@
  *  G4 cubicalVineyard (over Z/2 and Z/3) and ripsVineyard: the decomposition's
  *     U outgrowing 2 GiB (two constant 1500 x 1500 images; two 300-point clouds)
  *     is TOO_LARGE, reported as building the boundary matrix
- *  G5 ellipsoidCechComplex without maxRadius, or with one that a single
+ *  G5 ellipsoidalCechComplex without maxRadius, or with one that a single
  *     point reaches from every ellipsoid: a nerve over 2^25 simplices is
  *     refused before any is solved (it had no limit)
- *  G6 ellipsoidRipsComplex and ellipsoidCechComplex of 12,000 points: every
+ *  G6 ripsTypeEllipsoidComplex and ellipsoidalCechComplex of 12,000 points: every
  *     pair an edge, refused before the 72 million pairs are solved (their
  *     edge list outgrew 2 GiB and trapped)
  * After each refusal the next call works without load().
@@ -122,36 +122,36 @@ test('G4 ripsVineyard: U outgrowing 2 GiB is TOO_LARGE while building the bounda
   tda.unload();
 });
 
-test('G5 ellipsoidCechComplex without maxRadius, or with one every family reaches: a nerve over 2^25 simplices is refused at once', { timeout: 60000 }, async () => {
+test('G5 ellipsoidalCechComplex without maxRadius, or with one every family reaches: a nerve over 2^25 simplices is refused at once', { timeout: 60000 }, async () => {
   await tda.load();
-  const message = 'input too large: ellipsoidCechComplex: more than 33554432 simplices; use a smaller maxRadius or maxSimplexDim';
+  const message = 'input too large: ellipsoidalCechComplex: more than 33554432 simplices; use a smaller maxRadius or maxSimplexDim';
   // Without maxRadius, and with one that a single point reaches from every
   // ellipsoid (the centroid, at a radius below 10 for points in the unit
   // square): every set of points is a simplex.
   for (const [n, maxSimplexDim, maxRadius] of [[30, 15, undefined], [100, 6, undefined], [30, 15, 10]]) {
     const opts = { neighbors: 5, axes: 2, maxSimplexDim, maxRadius };
-    assert.throws(() => tda.ellipsoidCechComplex(cloud(n), opts), sizeLimit(message));
-    assert.throws(() => tda.ellipsoidCechPersistence(cloud(n), opts),
-      sizeLimit(message.replace('ellipsoidCechComplex', 'ellipsoidCechPersistence')));
+    assert.throws(() => tda.ellipsoidalCechComplex(cloud(n), opts), sizeLimit(message));
+    assert.throws(() => tda.ellipsoidalCechPersistence(cloud(n), opts),
+      sizeLimit(message.replace('ellipsoidalCechComplex', 'ellipsoidalCechPersistence')));
   }
   // Below the limit the complex is every set of at most maxSimplexDim + 1 points.
-  assert.equal(tda.ellipsoidCechComplex(cloud(20), { neighbors: 5, axes: 2, maxSimplexDim: 3 }).filtrations.length, 20 + 190 + 1140 + 4845);
+  assert.equal(tda.ellipsoidalCechComplex(cloud(20), { neighbors: 5, axes: 2, maxSimplexDim: 3 }).filtrations.length, 20 + 190 + 1140 + 4845);
   tda.unload();
 });
 
 test('G6 the ellipsoid complexes: a 1-skeleton over the limit is refused before its pairs are solved', { timeout: 60000 }, async () => {
   await tda.load();
   const flag = 'input too large: the flag complex would have more than 33554432 simplices (33554433 or more); lower the threshold or the simplex dimension';
-  const nerve = 'input too large: ellipsoidCechComplex: more than 33554432 simplices; use a smaller maxRadius or maxSimplexDim';
+  const nerve = 'input too large: ellipsoidalCechComplex: more than 33554432 simplices; use a smaller maxRadius or maxSimplexDim';
   for (const cutoff of [{}, { maxEdgeLength: 100 }]) {
-    assert.throws(() => tda.ellipsoidRipsComplex(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1, ...cutoff }), sizeLimit(flag));
+    assert.throws(() => tda.ripsTypeEllipsoidComplex(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1, ...cutoff }), sizeLimit(flag));
   }
-  assert.throws(() => tda.ellipsoidRipsPersistence(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1 }),
+  assert.throws(() => tda.ripsTypeEllipsoidPersistence(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1 }),
     (e) => e instanceof RangeError && e.message === flag);
   for (const cutoff of [{}, { maxRadius: 50 }]) {
-    assert.throws(() => tda.ellipsoidCechComplex(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1, ...cutoff }), sizeLimit(nerve));
+    assert.throws(() => tda.ellipsoidalCechComplex(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1, ...cutoff }), sizeLimit(nerve));
   }
   // Below the limit, every pair: 20 points to dimension 3 have every set of at most 4.
-  assert.equal(tda.ellipsoidRipsComplex(cloud(20), { neighbors: 5, axes: 2, maxSimplexDim: 3 }).filtrations.length, 20 + 190 + 1140 + 4845);
+  assert.equal(tda.ripsTypeEllipsoidComplex(cloud(20), { neighbors: 5, axes: 2, maxSimplexDim: 3 }).filtrations.length, 20 + 190 + 1140 + 4845);
   tda.unload();
 });

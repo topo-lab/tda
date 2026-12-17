@@ -215,7 +215,7 @@ impl<const D: usize> NerveRule for ExactRule<'_, D> {
     fn covers(&mut self, facet: &Facet<'_>, opposite: u32) -> bool {
         let b = Ball::<D>::read(facet.witness);
         if b.radius > self.top {
-            (self.top, self.top_err) = (b.radius, b.erad);
+            (self.top, self.top_err) = (b.radius, b.radius_error_bound);
         }
         circumball::contains(self.points, &b, opposite)
     }
@@ -772,7 +772,7 @@ pub fn persistence_complex(
 /// The npm options: `maxRadius` is `max_radius` (positive, `f64::INFINITY`
 /// allowed; required); `maxSimplexDim` is `max_simplex_dimension` (default
 /// 3); `coeff` is `coeff_field` (default 2); `minPersistence` (default 0) is
-/// [`crate::min_persistence::is_long`] applied to the pairs; `complex: true`
+/// [`crate::min_persistence::keeps_pair`] applied to the pairs; `complex: true`
 /// is [`persistence_complex`] and [`PersistenceComplex::persistence`] called
 /// apart.
 ///

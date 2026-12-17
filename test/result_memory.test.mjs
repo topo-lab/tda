@@ -45,7 +45,7 @@ async function memoryIncrease(run) {
 }
 
 const CASES = [
-  ['ellipsoidRipsPersistence', 1, (complex) => tda.ellipsoidRipsPersistence(cloud(3000, 2, 9), { neighbors: 6, axes: 2, maxEdgeLength: 0.07, maxSimplexDim: 2, complex })],
+  ['ripsTypeEllipsoidPersistence', 1, (complex) => tda.ripsTypeEllipsoidPersistence(cloud(3000, 2, 9), { neighbors: 6, axes: 2, maxFiltration: 0.07, maxSimplexDim: 2, complex })],
   ['cechPersistence in 4D (the full Čech complex)', 1, (complex) => tda.cechPersistence(cloud(60, 4, 3), { maxRadius: 0.45, maxSimplexDim: 3, complex })],
   ['wingPersistence', 1, (complex) => tda.wingPersistence(cloud(1500, 2, 13), { q: 0.5, theta: 1, normals: 6, maxEpsilon: 0.05, maxSimplexDim: 2, complex })],
   ['alphaPersistence', 0.5, (complex) => tda.alphaPersistence(cloud(30000, 3, 5), { complex })],

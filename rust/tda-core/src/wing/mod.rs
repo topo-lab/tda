@@ -59,7 +59,7 @@ pub struct NormalFit {
     pub source: u8,
     /// `1 / |kappa|` of the fit; infinite without a usable fit.
     pub curvature_radius: f64,
-    /// Mean distance to the k nearest neighbours; infinite when supplied.
+    /// For fitted normals use the mean distance to the available k nearest other points plus 10⁻¹⁸. Use +∞ for supplied normals or an isolated point.
     pub neighborhood_scale: f64,
 }
 
@@ -758,7 +758,7 @@ pub fn complex(
 /// the normals, as for [`resolve_normals`] (one of the two required);
 /// `maxEps` is `max_eps` (default `f64::INFINITY`); `maxSimplexDim` is
 /// `max_simplex_dim` (default 3); `coeff` is `coeff_field` (default 2);
-/// `minPersistence` (default 0) is [`crate::min_persistence::is_long`]
+/// `minPersistence` (default 0) is [`crate::min_persistence::keeps_pair`]
 /// applied to the pairs; `complex: true` is the two steps called apart.
 ///
 /// # Errors

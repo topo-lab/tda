@@ -195,8 +195,8 @@ def call(fn: str, args: list[Any]) -> Any:
         return t.rivet_presentation(source, **kwargs(a[1] if len(a) > 1 else None))
     if fn == "augmentedArrangement":
         return arrangement_case(*a)
-    if fn == "colorSubcomplex":
-        return t.color_subcomplex(t.Complex(**complex_(a[0])), a[1], a[2])
+    if fn == "chromaticSubcomplexIndices":
+        return t.chromatic_subcomplex_indices(t.Complex(**complex_(a[0])), a[1], a[2])
     if fn == "pointCloud":
         return t.point_cloud(a[0])
     if fn in ("ripsPersistence", "ripsComplex"):
@@ -270,7 +270,7 @@ FLAT = {
 }
 #: Optional fields the npm package leaves out when absent.
 OPTIONAL = {
-    "complex", "flattened", "representatives", "boxes", "pairs", "grade_offsets", "points", "distances", "values",
+    "complex", "projection_info", "representatives", "boxes", "pairs", "grade_offsets", "points", "distances", "values",
     "bifiltration", "firep",
 }
 
@@ -420,8 +420,8 @@ def test_record_has_every_function() -> None:
     expected = {
         "pointCloud", "ripsPersistence", "cubicalPersistence", "cubicalComplex", "persistence", "ripsComplex",
         "cechComplex", "cechPersistence", "delaunayCechComplex", "alphaComplex", "alphaPersistence",
-        "chromaticAlphaComplex", "colorSubcomplex", "coupledAlphaComplex", "witnessComplex", "orderKDelaunayMosaic", "orderKDelaunayMosaicPersistence", "ellipsoids",
-        "ellipsoidRipsComplex", "ellipsoidRipsPersistence", "ellipsoidCechComplex", "ellipsoidCechPersistence",
+        "chromaticAlphaComplex", "chromaticSubcomplexIndices", "coupledAlphaComplex", "witnessComplex", "orderKDelaunayMosaic", "orderKDelaunayMosaicPersistence", "ellipsoids",
+        "ripsTypeEllipsoidComplex", "ripsTypeEllipsoidPersistence", "ellipsoidalCechComplex", "ellipsoidalCechPersistence",
         "wings", "wingComplex", "wingPersistence", "boxFiltration", "boxFiltrationPersistence", "zigzagPersistence",
         "volumeOptimalCycles", "bettiNumbers", "bettiCurve", "persistenceLandscape", "persistenceImage",
         "diagramBottleneck", "diagramWasserstein", "vineyard", "cubicalVineyard", "ripsVineyard", "materialize",

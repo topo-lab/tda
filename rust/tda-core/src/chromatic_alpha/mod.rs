@@ -479,7 +479,8 @@ fn coordinate_count(count: usize, dimension: usize) -> Result<usize, Error> {
 
 /// Global simplex indices of the induced subcomplex, in filtration order.
 /// Returns an error if any vertex lacks a colour.
-pub fn color_subcomplex(
+/// Return global simplex indices of the chromatic subcomplex induced by the selected colours, in filtration order.
+pub fn chromatic_subcomplex_indices(
     complex: &FlatSimplices,
     colors: &[u32],
     subset: &[u32],
@@ -578,12 +579,12 @@ mod contracts {
         assert!(chromatic_alpha_layers(&[0.; 4], 2, &[0, 2], 2, 1., None).is_err());
         let mut k = chromatic_alpha_complex(&[0., 0., 2., 0.], 2, &[0, 1], 1., None).unwrap();
         assert_eq!(
-            color_subcomplex(&k, &[0], &[0]),
+            chromatic_subcomplex_indices(&k, &[0], &[0]),
             Err(Error::InvalidInput("missing vertex colour".into()))
         );
         k.offsets[1] = u32::MAX;
         assert_eq!(
-            color_subcomplex(&k, &[0, 1], &[1]),
+            chromatic_subcomplex_indices(&k, &[0, 1], &[1]),
             Err(Error::InvalidInput("invalid simplex offsets".into()))
         );
     }

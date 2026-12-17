@@ -6716,8 +6716,8 @@
     }
    }
   },
-  "ellipsoid_rips_circle": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_circle": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2,
     3,
@@ -7075,8 +7075,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_rips_pca_rings": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_pca_rings": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2,
     3,
@@ -7434,8 +7434,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_rips_dogbone_dim3": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_dogbone_dim3": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2,
     3
@@ -7611,8 +7611,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_rips_q1_is_rips": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_q1_is_rips": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2,
     3,
@@ -7970,8 +7970,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_rips_dim0": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_dim0": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2
    ],
@@ -8313,8 +8313,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_rips_dim1_nocut": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_dim1_nocut": {
+   "builder": "ripsTypeEllipsoid",
    "fields": [
     2,
     3
@@ -8460,8 +8460,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    }
   },
-  "ellipsoid_cech_circle": {
-   "builder": "ellipsoidCech",
+  "ellipsoidal_cech_circle": {
+   "builder": "ellipsoidalCech",
    "fields": [
     2,
     3,
@@ -8823,7 +8823,7 @@
     "reason": "Shared ellipsoid contacts enter at the same radius. SciPy intersections and GUDHI give 26 positive H1 intervals over F2."
    },
    "before": {
-    "builder": "ellipsoidCech",
+    "builder": "ellipsoidalCech",
     "fields": [
      2,
      3,
@@ -9182,8 +9182,8 @@
     }
    }
   },
-  "ellipsoid_cech_sphere_pca": {
-   "builder": "ellipsoidCech",
+  "ellipsoidal_cech_sphere_pca": {
+   "builder": "ellipsoidalCech",
    "fields": [
     2,
     3
@@ -9362,7 +9362,7 @@
     "reason": "Shared ellipsoid contacts enter at the same radius. SciPy intersections and GUDHI give 30 positive H1 intervals over F2."
    },
    "before": {
-    "builder": "ellipsoidCech",
+    "builder": "ellipsoidalCech",
     "fields": [
      2,
      3
@@ -9538,8 +9538,8 @@
     }
    }
   },
-  "ellipsoid_cech_cloud_dim3": {
-   "builder": "ellipsoidCech",
+  "ellipsoidal_cech_cloud_dim3": {
+   "builder": "ellipsoidalCech",
    "fields": [
     2,
     3
@@ -9747,7 +9747,7 @@
     "reason": "Shared ellipsoid contacts enter at the same radius. SciPy intersections and GUDHI give 28 positive H1 intervals over F2."
    },
    "before": {
-    "builder": "ellipsoidCech",
+    "builder": "ellipsoidalCech",
     "fields": [
      2,
      3
@@ -23684,27 +23684,27 @@
    "pipeline": "k must be a positive integer, got 0",
    "handle": "k must be a positive integer, got 0"
   },
-  "ellipsoid_rips_bad_dimension": {
+  "rips_type_ellipsoid_bad_dimension": {
    "flat": "Ellipsoid complex supports dimension 2 and 3 only, got 4",
    "pipeline": "Ellipsoid complex supports dimension 2 and 3 only, got 4",
    "handle": "Ellipsoid complex supports dimension 2 and 3 only, got 4"
   },
-  "ellipsoid_rips_bad_k": {
+  "rips_type_ellipsoid_bad_k": {
    "flat": "Neighborhood size must be an integer >= 2, got 1",
    "pipeline": "Neighborhood size must be an integer >= 2, got 1",
    "handle": "Neighborhood size must be an integer >= 2, got 1"
   },
-  "ellipsoid_rips_bad_ratio": {
+  "rips_type_ellipsoid_bad_ratio": {
    "flat": "Axes mode must be a finite ratio >= 1 or 'pca', got 0.5",
    "pipeline": "Axes mode must be a finite ratio >= 1 or 'pca', got 0.5",
    "handle": "Axes mode must be a finite ratio >= 1 or 'pca', got 0.5"
   },
-  "ellipsoid_cech_negative_dim": {
+  "ellipsoidal_cech_negative_dim": {
    "flat": "Max simplex dimension must be non-negative, got -1",
    "pipeline": "Max simplex dimension must be non-negative, got -1",
    "handle": "Max simplex dimension must be non-negative, got -1"
   },
-  "ellipsoid_cech_bad_cutoff": {
+  "ellipsoidal_cech_bad_cutoff": {
    "flat": "Max filtration must be positive, got -1",
    "pipeline": "Max filtration must be positive, got -1",
    "handle": "Max filtration must be positive, got -1"
@@ -23787,7 +23787,7 @@
    "-3": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got -3",
    "NaN": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got NaN"
   },
-  "ellipsoidRips": {
+  "ripsTypeEllipsoid": {
    "0": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 0",
    "1": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 1",
    "4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
@@ -23796,7 +23796,7 @@
    "-3": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got -3",
    "NaN": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got NaN"
   },
-  "ellipsoidCech": {
+  "ellipsoidalCech": {
    "0": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 0",
    "1": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 1",
    "4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",

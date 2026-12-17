@@ -353,7 +353,7 @@ def test_no_engine_panic_reaches_python() -> None:
     flags = {"with_reps", "filter_dims", "with_values", "single", "auto_bounds", "with_simplices", "include_box_extents"}
     floats = {
         "max_edge_length", "threshold", "min_persistence", "order", "internal_p", "birth", "death", "max_radius",
-        "max_squared_radius", "flat_tolerance", "axes_ratio", "q", "theta", "max_eps", "step_size", "alpha",
+        "max_squared_radius", "relative_projection_tolerance", "axes_ratio", "q", "theta", "max_eps", "step_size", "alpha",
         "max_filtration", "max_alpha_square", "t", "sigma", "weight_power", "birth_min", "birth_max", "pers_min", "pers_max",
         "parameter",
     }

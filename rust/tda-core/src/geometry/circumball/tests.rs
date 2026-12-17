@@ -74,14 +74,15 @@ fn check_dim<const D: usize>() {
             exact.radius
         );
         // The filter's bounds hold: the exact centre and r2 are within them.
-        if b.ec.is_finite() {
+        if b.center_error_bound.is_finite() {
             for c in 0..D {
                 assert!(
-                    (b.center[c] - exact.center[c]).abs() <= b.ec + U * exact.center[c].abs() * 2.0,
+                    (b.center[c] - exact.center[c]).abs()
+                        <= b.center_error_bound + U * exact.center[c].abs() * 2.0,
                     "D {D} k {k}: centre"
                 );
             }
-            assert!((b.r2 - exact.r2).abs() <= b.er + U * exact.r2 * 2.0);
+            assert!((b.r2 - exact.r2).abs() <= b.squared_radius_error_bound + U * exact.r2 * 2.0);
         }
         // Containment agrees with the exact test, on the support (on the
         // sphere), on points nearby and on random points.

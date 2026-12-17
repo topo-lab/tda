@@ -483,7 +483,7 @@ pub fn cubical_nd(shape: &[usize], values: &[f64], coeff_field: i32) -> Result<D
 /// The field is checked first. Then two axes: [`cubical_2d`] (the field does
 /// not change the diagram); three: [`cubical_3d`]; any other number up to
 /// [`MAX_AXES`]: [`cubical_nd`]. npm's `minPersistence` (default 0) is
-/// [`crate::min_persistence::is_long`] applied to the pairs.
+/// [`crate::min_persistence::keeps_pair`] applied to the pairs.
 ///
 /// ```
 /// use topolab_tda::cubical::{cubical_persistence, Construction};

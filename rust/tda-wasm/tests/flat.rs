@@ -72,7 +72,9 @@ fn images_and_packed_diagrams_use_dimension_major_order_and_half_open_bars() {
         [2., 0., 1., 1., 0., 0.]
     );
     let image = api::persistence_image(&[1., 3.], 1, 1, false, 0., 2., 0., 4., 1., 1.).unwrap();
-    assert_eq!(image, [0., 2., 0., 4., 2.]);
+    assert_eq!(&image[..4], &[0., 2., 0., 4.]);
+    // 2 erf(1/√2) erf(2/√2), integrated over the full pixel.
+    assert!((image[4] - 1.303253880171155).abs() < 1e-15);
     let auto =
         api::persistence_image(&[0., 1., 2., 5.], 2, 3, true, 0., 0., 0., 0., 1., 0.).unwrap();
     assert_eq!(&auto[..4], &[-0.2, 2.2, 0., 3. * 1.1]);

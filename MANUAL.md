@@ -25,8 +25,8 @@ module.
 | **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion ([13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022)): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by the Rust core's persistent cohomology. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against barcodes recorded from GUDHI's `Zigzag_persistence`, and against Dionysus 2 on 24 sequences with true removals and reinsertions. |
 | **Persistence vineyards** | Stable | Rust core (`rust/tda-core/src/vineyard`) | `vineyard(complex, frames)`: every class of the diagram followed through a straight-line homotopy of the values on one complex over `Z/coeff` ([9](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)). The decomposition D = RU of the boundary matrix is computed once and repaired in linear time at each transposition of two simplices adjacent in the filtration order, every case of the paper; the vines come back as their breakpoints (time, birth, death and the simplices that carry the class), and `representatives: { times, dims? }` extracts representative cycles at chosen times. Checked against GUDHI 3.12 on 30 seeded simplicial, cubical and Rips homotopies over Z/2 and Z/3 at frames and interpolated times, and against the from-scratch reducer after every transposition in the Rust tests. `cubicalVineyard(images)`: the same for a sequence of images or volumes of one shape (the T-construction complex, cells as bitmap positions). `ripsVineyard(clouds)`: for moving points, on one flag complex valued by each cloud's longest edges, exact below `maxEdgeLength` |
 | **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from minimal enclosing balls ([38](https://topolab.ai/tda/docs/references/#welzl-1991)). `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram in homology dimensions below `maxSimplexDim` ([4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)) (bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision). Above dimension 3 it computes on the full complex. |
-| **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA ([7](https://topolab.ai/tda/docs/references/#canova-et-al)). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
-| **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values), cutoff `maxRadius` |
+| **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ripsTypeEllipsoidComplex`, `ripsTypeEllipsoidPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA ([7](https://topolab.ai/tda/docs/references/#canova-et-al)). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
+| **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidalCechComplex`, `ellipsoidalCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values), cutoff `maxRadius` |
 | **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Edge entry values are computed analytically [39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026). `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
 | **Box filtration** | Experimental | Rust (`rust/tda-core/src/boxes.rs`) | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Bar endpoints are multiples of the chosen step size [2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy). No LP solver: the paper's expansion program is solved by exact steepest descent with a closed-form line search |
 | **order-k Delaunay mosaic** | Stable | Rust (`rust/tda-core/src/kfold`, on the Rust triangulation and predicates) | `orderKDelaunayMosaic`, `orderKDelaunayMosaicPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (the "Almost Nerve" lemma ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018))), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
@@ -431,11 +431,12 @@ quantity has one cutoff name:
 
 | `scale` | Values | Functions | Cutoff |
 |---|---|---|---|
-| `'edgeLength'` | an edge length, twice a ball radius | `ripsComplex`, `ripsPersistence`, `ellipsoidRipsComplex`, `ellipsoidRipsPersistence` | `maxEdgeLength` |
-| `'radius'` | the radius of a ball | `cechComplex`, `cechPersistence`, `delaunayCechComplex`, `ellipsoidCechComplex`, `ellipsoidCechPersistence` | `maxRadius` |
+| `'edgeLength'` | an edge length, twice a ball radius | `ripsComplex`, `ripsPersistence` | `maxEdgeLength` |
+| `'twiceRadius'` | twice the ellipsoid radius 2r | `ripsTypeEllipsoidComplex`, `ripsTypeEllipsoidPersistence` | `maxFiltration` |
+| `'radius'` | the radius of a ball | `cechComplex`, `cechPersistence`, `delaunayCechComplex`, `ellipsoidalCechComplex`, `ellipsoidalCechPersistence` | `maxRadius` |
 | `'squaredRadius'` | a squared radius, negative at weighted vertices | `alphaComplex`, `alphaPersistence`, `chromaticAlphaComplex`, `coupledAlphaComplex`, `orderKDelaunayMosaic`, `orderKDelaunayMosaicPersistence` | `maxSquaredRadius` |
 | `'alphaSquare'` | the witness relaxation, a squared length | `witnessComplex` | `maxAlphaSquare` |
-| `'epsilon'` | the wing length ε | `wingComplex`, `wingPersistence` | `maxEpsilon` |
+| `'epsilon'` | the wing scale ε | `wingComplex`, `wingPersistence` | `maxEpsilon` |
 | `'stepLength'` | the ℓ∞ radius `j · stepSize` within which the boxes grow | `boxFiltration`, `boxFiltrationPersistence` | `stepSize`, `maxSteps` |
 | `'value'` | the caller's own values | `cubicalComplex`, `cubicalPersistence`, `zigzagPersistence`, a complex built by hand | none |
 
@@ -697,12 +698,12 @@ the last tetrahedra: genuine values, rarely wanted.
 
 Every cloud is built at its exact affine rank, so a cloud that is flat only up
 to rounding (points `o + s a + t b` with decimal `a`, `b`) is a 3D complex of
-very thin tetrahedra. `flatTolerance` (on `alphaComplex`, `alphaPersistence`
+very thin tetrahedra. `relativeProjectionTolerance` (on `alphaComplex`, `alphaPersistence`
 and `delaunayCechComplex`; a finite number `>= 0`, default off) asks for the
 projection instead: a cloud of full exact rank whose least-squares line
-(tried first) or plane moves no point farther than `flatTolerance` times its
+(tried first) or plane moves no point farther than `relativeProjectionTolerance` times its
 extent (the largest distance from the centroid) is projected onto it, and the
-result carries `flattened: { rank, maxDistance }` (the dimension used and the
+result carries `projectionInfo: { rank, maxDistance }` (the dimension used and the
 largest distance a point moved). The result is the exact complex of the
 projected points (computed in double), not of the input; exactly flat input
 is never changed. For unweighted input every radius-scale diagram is within
@@ -714,12 +715,12 @@ bound is claimed for weighted input.
 
 The Rips-type ellipsoid complex ([7](https://topolab.ai/tda/docs/references/#canova-et-al)). Each point gets an anisotropic ellipsoid oriented by a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion.
 
-This is a **flag complex**, which is what the paper builds and says it builds (Def. 2.2: "the Rips-type ellipsoid complex is a *flag complex*"). It is **not a nerve** and no nerve lemma applies to it. The paper's §2.1 considers the Čech-like nerve variant and rejects it as computationally too expensive; the package implements that variant separately as `ellipsoidCechComplex` below.
+This is a **flag complex**, which is what the paper builds and says it builds (Def. 2.2: "the Rips-type ellipsoid complex is a *flag complex*"). It is **not a nerve** and no nerve lemma applies to it. The paper's §2.1 considers the Čech-like nerve variant and rejects it as computationally too expensive; the package implements that variant separately as `ellipsoidalCechComplex` below.
 
-Values are **twice the birth radius**, on the Rips scale (`'edgeLength'`), so `axes: 1` (balls) reproduces `ripsComplex` exactly, and the cutoff is `maxEdgeLength`. This matches the reference implementation's own radius-to-Rips conversion.
+Values are **twice the birth radius**, on the 2r scale (`'twiceRadius'`), so `axes: 1` (balls) reproduces `ripsComplex` exactly, and the cutoff is `maxFiltration`. This matches the reference implementation's own radius-to-Rips conversion.
 
 ```js
-import { load, pointCloud, ellipsoidRipsComplex, ellipsoidRipsPersistence, ellipsoids } from '@topolab/tda';
+import { load, pointCloud, ripsTypeEllipsoidComplex, ripsTypeEllipsoidPersistence, ellipsoids } from '@topolab/tda';
 
 await load();
 
@@ -731,8 +732,8 @@ const rows = delta.map((d, i) => [round5(2 * Math.cos((2 * Math.PI * (i + d)) / 
 const points = pointCloud(rows);
 const opts = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
 
-console.log(ellipsoidRipsComplex(points, opts).filtrations.length); // 298
-const D = ellipsoidRipsPersistence(points, opts);
+console.log(ripsTypeEllipsoidComplex(points, opts).filtrations.length); // 298
+const D = ripsTypeEllipsoidPersistence(points, opts);
 console.log(Array.from(D.pairs[1]));            // [1.3574889277338271, 3.668906486762351]
 
 // The fitted ellipsoids, for drawing: at value f, ellipsoid i has semi-axes (f / 2) · semiAxes along frame.
@@ -748,7 +749,7 @@ with a 1e-4 floor. The paper reports `'pca'` performing slightly worse than a
 fixed ratio (Appendix 8.1, Fig. 14); `k = 17`, `q = 2` are its best reported
 classification settings (§8.2).
 
-Without `maxEdgeLength` every pair of ellipsoids eventually touches, so the
+Without `maxFiltration` every pair of ellipsoids eventually touches, so the
 proximity graph is complete and flag expansion enumerates all C(n,3) triples,
 as the Rips builder does for the same reason. A cutoff both keeps the graph
 sparse and lets the pruning bound skip pairs before the solver runs.
@@ -772,7 +773,7 @@ So the persistence of this filtration is the persistence of the growing union of
 Values are **the radius** (scale `'radius'`, cutoff `maxRadius`). Each edge enters at half its Rips-type value. A higher simplex can enter later than its last edge.
 
 ```js
-import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellipsoidRipsPersistence } from '@topolab/tda';
+import { load, pointCloud, ellipsoidalCechComplex, ellipsoidalCechPersistence, ripsTypeEllipsoidPersistence } from '@topolab/tda';
 
 await load();
 
@@ -783,7 +784,7 @@ const rows = delta.map((d, i) => [round5(2 * Math.cos((2 * Math.PI * (i + d)) / 
 const points = pointCloud(rows);
 const opts = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
 
-console.log(ellipsoidCechComplex(points, opts).filtrations.length); // 235
+console.log(ellipsoidalCechComplex(points, opts).filtrations.length); // 235
 
 // The longest bar of one dimension's pairs.
 const longest = (p) => {
@@ -791,8 +792,8 @@ const longest = (p) => {
   for (let i = 2; i < p.length; i += 2) if (p[i + 1] - p[i] > p[best + 1] - p[best]) best = i;
   return [p[best], p[best + 1]];
 };
-const nerve = ellipsoidCechPersistence(points, opts);
-const flag = ellipsoidRipsPersistence(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
+const nerve = ellipsoidalCechPersistence(points, opts);
+const flag = ripsTypeEllipsoidPersistence(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
 console.log(longest(nerve.pairs[1]));           // [0.6787444638669136, 2.1124389665719403]
 // The same loop in the flag complex, on the edge-length scale: created at twice the radius, destroyed at 3.67 (radius 1.83).
 console.log(longest(flag.pairs[1]));            // [1.3574889277338271, 3.668906486762351]
@@ -814,7 +815,11 @@ Cost: without `maxRadius` every family eventually shares a point, so the complex
 
 ### Wing complex (2D, flag / Rips-type)
 
-The curvature-adaptive wing complex ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)). **2D only.** The complex is the **flag complex (Rips-type)** of pairwise wing intersection, not a nerve. Values on the wing scale ε (`'epsilon'`, cutoff `maxEpsilon`).
+The (q, θ)-wing complex at scale ε ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)). **2D only.** The complex is the **flag complex (Rips-type)** of pairwise wing intersection, not a nerve. Values on the wing scale ε (`'epsilon'`, cutoff `maxEpsilon`).
+
+The (q, θ)-wing at scale ε has a shared half-segment of length qε and wing edges of length ε at angle θ. q ∈ [0,1] is the ratio of the shared half-segment to ε. θ is in radians, with 0 < θ ≤ π/2 in this implementation. ε is the scale. See [39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026), §3.1, Eqs. 3.2–3.5 and Definition 5.
+
+`neighborhoodScale` (Python and Rust `neighborhood_scale`) describes the fit. For fitted normals use the mean distance to the available k nearest other points plus 10⁻¹⁸. Use +∞ for supplied normals or an isolated point.
 
 `normals` is either a neighbour count `k >= 2` (the builder estimates unit normals by an osculating-circle fit on the `k` nearest neighbours) or the unit normals themselves, `[x0, y0, x1, y1, …]`.
 
@@ -913,10 +918,10 @@ Limits worth knowing:
   subdivision of the mosaic's rather than a different space.
 - Values are **squared** radii, as in the alpha complex. `maxSquaredRadius` is
   optional; a supplied value must be positive.
-- `diagnostics.clampedCells` counts mosaic **cells** with non-finite radii
-  from overflow or dependent support, over all radii. Finite radii are retained.
-  `diagnostics.squaredRadiusBound` is 4 · (bounding-box diagonal)², an
-  informational scale of the input. `diagnostics.incompleteRhomboidIntervals`
+- `diagnostics.cellsWithNonfiniteSquaredRadius` counts mosaic **cells** with a nonfinite squared radius,
+  including vertices, before cutoff and dimension filtering. Finite radii are retained.
+  `diagnostics.squaredRadiusReference` is four times the squared bounding-box diagonal,
+  or +∞ for a zero diagonal. Returned radii may exceed this reference. `diagnostics.incompleteRhomboidIntervals`
   must be 0.
 
 ### Box filtration (2D/3D, a nerve)
@@ -1017,7 +1022,7 @@ for (let i = 0; i < 40; i++) {
   const a = (2 * Math.PI * (i + 0.3 * random())) / 40;
   rows.push([round5(Math.cos(a)), round5(Math.sin(a))]);
 }
-const complex = witnessComplex(pointCloud(rows), { landmarks: 10, maxAlphaSquare: 2, maxSimplexDim: 2 });
+const complex = witnessComplex(pointCloud(rows), { numLandmarks: 10, maxAlphaSquare: 2, maxSimplexDim: 2 });
 console.log(complex.filtrations.length);        // 127
 console.log(Array.from(persistence(complex).pairs[1])); // [0, 1.9171547161999998]
 ```
@@ -1049,7 +1054,7 @@ console.log(Array.from(persistence(upper).pairs[1]));  // []
 ### Fused build and persistence
 
 `cechPersistence`, `alphaPersistence`, `orderKDelaunayMosaicPersistence`,
-`ellipsoidRipsPersistence`, `ellipsoidCechPersistence`, `wingPersistence` and
+`ripsTypeEllipsoidPersistence`, `ellipsoidalCechPersistence`, `wingPersistence` and
 `boxFiltrationPersistence` build their builder's complex and reduce it in one
 call; no simplex leaves WebAssembly. Each takes the builder's options plus
 `coeff` and `complex`. Its diagram has the pairs `persistence(xComplex(…))`
@@ -1157,6 +1162,14 @@ const [first, second] = persistenceLandscape([0, 4, 1, 3], { grid: [0, 1, 2, 3, 
 console.log(Array.from(first));                 // [0, 1, 2, 1, 0]
 console.log(Array.from(second));                // [0, 0, 1, 0, 0]
 ```
+
+### Filtration parameters across languages
+
+Prime modulus p for the coefficient field 𝔽ₚ. This describes `coeff`, `coeff_field` and `modulus`. The coefficients of representatives are elements of that field.
+
+Maximum edge length in input distance units, inclusive. The Rips filtration value of a simplex is its diameter. Ordinary Rips uses `maxEdgeLength` or `max_edge_length` for the Rust `threshold`.
+
+For alpha and the high-level order-k builder, pass a positive squared cutoff or omit it for no limit in TS and Python. Rust alpha and the corresponding high-level order-k entry points also interpret nonpositive values and NaN as unbounded. Weighted alpha compares power values. Chromatic alpha accepts zero as a real cutoff.
 
 ### Persistence images
 
@@ -1481,8 +1494,7 @@ simplex.
 > triangulations in Rⁿ only. It is not general-q volume-optimal cycles and it
 > is not HomCloud parity; see `docs/VOLUME_OPTIMAL_CYCLE.md`.
 
-Inverse persistent homology: given a finite pair, return the cycle that bounds
-the smallest volume, and that volume as a list of top-dimensional simplices.
+Inverse analysis with volume-optimal cycles. For a finite persistence pair, find a persistent volume with the fewest simplices and return its boundary as the representative cycle.
 `volumeOptimalCycles(complex, { dim })` answers for every finite pair of
 `H_dim`, `volumeOptimalCycles(complex, { dim, pair: [birth, death] })` for one.
 
@@ -1728,6 +1740,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `alphaPersistence` | function | Builds and reduces the alpha complex in one call to compute persistent homology up to dimension 3, with the same squared-radius range check as `alphaComplex`. |
 | `AlphaPersistence` | interface | The result of `alphaPersistence`. |
 | `AlphaPersistenceOptions` | interface | Options of `alphaPersistence`. |
+| `barcode` | function | The fibered barcode of a presented module: its barcode along each given line of non-negative slope. |
+| `Barcode` | interface | The barcode of a module along one line. |
 | `bettiCurve` | function | The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. |
 | `bettiNumbers` | function | The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs of Hₖ with `birth <= t < death`, an essential class (death `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the rank of Hₖ of the complex of the simplices valued `<= t`. |
 | `Bifiltration` | interface | A bifiltered cell complex: cell `k` has dimension `dims[k]` and facets `facets[offsets[k] .. offsets[k + 1]]` (cell indices; none for a vertex). |
@@ -1736,7 +1750,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `bigradedBetti` | function | The bigraded Betti numbers ξ₀, ξ₁, ξ₂ of a presented module (the grades of the generators, the relations and the relations among relations, with multiplicity) and its Hilbert function, the dimension of the module at every point of the plane. |
 | `BigradedBetti` | interface | The bigraded Betti numbers of a module and its Hilbert function. |
 | `BoxExtent` | interface | A box: its lower and its upper corner. |
-| `boxFiltration` | function | The box filtration of points in two or three dimensions, a nerve ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'stepLength'`), following the paper's rule: expansion is worth taking when it covers other points (each worth `weight`) for less than it costs in added width (each unit worth `1 − weight`). |
+| `boxFiltration` | function | Box filtration with the point cover, starting with one box per input point. |
 | `BoxFiltration` | interface | The box filtration: the complex (vertex `i` is the box grown from point `i`; values exactly the grid `{0, stepSize, …, numSteps · stepSize}`), the grid, the diagnostics and, on request, the grown boxes. |
 | `BoxFiltrationDiagnostics` | interface | Numerical diagnostics of the box filtration's expansion engine. |
 | `BoxFiltrationOptions` | interface | Options of `boxFiltration`. |
@@ -1744,7 +1758,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `BoxFiltrationPersistenceOptions` | interface | Options of `boxFiltrationPersistence`. |
 | `BuilderPersistence` | interface | The result of a builder's `…Persistence` function: the diagram, and with `complex: true` the complex it was computed from. |
 | `BuilderPersistenceOptions` | interface | Options every builder's `…Persistence` function takes beside the builder's own. |
-| `CapacityDetails` | interface | Numbers describe a failed buffer request and committed wasm memory. |
+| `CapacityDetails` | interface | The input record gives sizes and element counts. |
 | `CapacityError` | interface | A WebAssembly memory refusal; the next call needs no load(). |
 | `cechComplex` | function | The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). |
 | `CechComplexOptions` | interface | Options of `cechComplex`. |
@@ -1754,11 +1768,12 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `ChromaticAlphaComplexOptions` | interface | Options of the chromatic alpha construction. |
 | `ChromaticAlphaLayers` | interface | The shared chromatic alpha complex and its initial-colour subcomplexes. |
 | `ChromaticAlphaLayersOptions` | interface | Options for the initial-colour subcomplexes of `chromaticAlphaComplex`. |
+| `chromaticSubcomplexIndices` | function | Global simplex indices induced by the selected colours, in filtration order. |
 | `coarsenPresentation` | function | The minimal presentation of the module coarsened onto a grid, as RIVET coarsens with `--xbins` and `--ybins`: `xbins` values evenly spaced over `xRange`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 … xbins`), the same for `y`, and every grade rounded up to the grid. |
 | `CoarsenPresentationOptions` | interface | Options of `coarsenPresentation`. |
-| `colorSubcomplex` | function | Global simplex indices induced by the selected colours, in filtration order. |
 | `Complex` | interface | A filtered simplicial complex as three typed arrays (CSR): simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in increasing order, entered at `filtrations[i]`. |
 | `ComplexLike` | interface | What the functions that take a complex accept: a `Complex`, or the same three arrays as number arrays (converted, with integer checks), with or without `scale`. |
+| `ComplexWithOptionalProjection` | interface | The complex of `alphaComplex` or `delaunayCechComplex`. |
 | `coupledAlphaComplex` | function | Construct coupled alpha in 2D or 3D for subset X and its complement or for X and the entire cloud [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021). |
 | `CoupledAlphaComplexOptions` | interface | Options of `coupledAlphaComplex`. |
 | `cubicalComplex` | function | Every cell of the cubical complex of an image or a volume, T-construction (each value on a top-dimensional cell, every lower cell at the smallest value of the top cells containing it), by the Rust core: the cells, values and order of GUDHI's `Bitmap_cubical_complex`. |
@@ -1777,27 +1792,19 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `diagramWasserstein` | function | The exact Wasserstein distance of order `order` between two persistence diagrams of one homology dimension, each a flat `[birth, death, …]` array. |
 | `DiagramWassersteinOptions` | interface | Options of `diagramWasserstein`. |
 | `DistanceMatrix` | interface | A dense `n × n` distance matrix, row-major; only the strict lower triangle (`distances[i·n + j]`, `i > j`) is read, and no entry may be NaN or negative. |
+| `ellipsoidalCechComplex` | function | The ellipsoidal Čech complex, a nerve ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): the ellipsoids of `ripsTypeEllipsoidComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). |
+| `EllipsoidalCechComplexOptions` | interface | Options of `ellipsoidalCechComplex`. |
+| `ellipsoidalCechPersistence` | function | The persistence of `ellipsoidalCechComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
+| `EllipsoidalCechPersistenceOptions` | interface | Options of `ellipsoidalCechPersistence`. |
 | `EllipsoidAxes` | type | The semi-axes of the ellipsoids: a tangent-to-normal ratio `q >= 1` ([7](https://topolab.ai/tda/docs/references/#canova-et-al), §2.1), where the `d − 1` tangent semi-axes have length 1 and the normal one `1/q`, or `'pca'`, the semi-axes from the normalized local singular values with a 1e-4 floor (the paper's Appendix 8.1). |
-| `ellipsoidCechComplex` | function | The ellipsoidal Čech complex, a nerve ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): the ellipsoids of `ellipsoidRipsComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). |
-| `EllipsoidCechComplexOptions` | interface | Options of `ellipsoidCechComplex`. |
-| `ellipsoidCechPersistence` | function | The persistence of `ellipsoidCechComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
-| `EllipsoidCechPersistenceOptions` | interface | Options of `ellipsoidCechPersistence`. |
 | `EllipsoidGeometry` | interface | The ellipsoid fitted at one point, for drawing. |
 | `EllipsoidOptions` | interface | Options of `ellipsoids`, shared by the ellipsoid complexes. |
-| `ellipsoidRipsComplex` | function | The Rips-type ellipsoid complex of points in two or three dimensions ([7](https://topolab.ai/tda/docs/references/#canova-et-al)): each point gets an ellipsoid from a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion. |
-| `EllipsoidRipsComplexOptions` | interface | Options of `ellipsoidRipsComplex`. |
-| `ellipsoidRipsPersistence` | function | The persistence of `ellipsoidRipsComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
-| `EllipsoidRipsPersistenceOptions` | interface | Options of `ellipsoidRipsPersistence`. |
 | `ellipsoids` | function | The ellipsoids the two ellipsoid complexes fit at every point (the same fitting, so a drawing matches the complex), for renderers that draw them. |
-| `barcode` | function | The fibered barcode of a presented module: its barcode along each given line of non-negative slope. |
-| `Barcode` | interface | The barcode of a module along one line. |
 | `Firep` | interface | A chain complex of free bigraded modules `C2 → C1 → C0` over Z/2, RIVET's free implicit representation (FIRep): the module it presents is the homology at `C1`. |
 | `FirepMatrix` | interface | One map of a `Firep`: a column per generator of its source, with that generator's grade and the indices of its non-zero rows. |
 | `firepPresentation` | function | The minimal presentation of the homology of a chain complex of free bigraded modules at its middle (RIVET's FIRep input), over Z/2. |
 | `FirepPresentationOptions` | interface | Options of `firepPresentation`. |
 | `flatten` | function | A `{ vertices, filtration }[]` list as a `Complex` (same order of the simplices, each simplex's vertices sorted increasing), on `scale` (default `'value'`): the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex. |
-| `FlattenableComplex` | interface | The complex of `alphaComplex` or `delaunayCechComplex`. |
-| `Flattened` | interface | What `flatTolerance` did to a cloud: it was projected onto its least-squares line (`rank` 1) or plane (`rank` 2), and no point moved farther than `maxDistance` (input units, computed in double). |
 | `functionRipsPresentation` | function | The minimal presentation of the degree-`degree` homology of the function-Rips bifiltration of a point cloud or a distance matrix: the simplex on a set of points is present at `(a, r)` when every point has function value `<= a` and every pair is at distance `<= r`. |
 | `FunctionRipsPresentationOptions` | interface | Options of `functionRipsPresentation`. |
 | `Grid` | interface | An image or a volume: `values` row-major in NumPy's order, the last axis fastest. |
@@ -1817,7 +1824,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `PackedZigzag` | interface | Packed zigzag operations, without one JavaScript object per operation. |
 | `parseRivetInput` | function | Reads the text of a RIVET input data file into plain data, as `RivetInput`. |
 | `persistence` | function | The persistence diagram of a filtered simplicial complex: one a builder returned, or one the caller builds as `{ vertices, offsets, filtrations }` (`scale` is read when present, `'value'` otherwise). |
-| `persistenceImage` | function | The persistence image of one dimension's pairs ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)): each finite pair with `death > birth` adds `persistence^weightPower` times the Gaussian `exp(−((x − birth)² + (y − persistence)²) / (2 sigma²))`, evaluated at the pixel centres (by the Rust core; each pixel's terms are added in the order of the pairs). |
+| `persistenceImage` | function | The persistence image of one dimension's pairs ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)): each finite pair with `death > birth` adds `persistence^weightPower` times the normalized Gaussian integral over the pixel. |
 | `PersistenceImage` | interface | A persistence image: the pixel values row-major, `shape: [rows, columns]`, and the region covered. |
 | `PersistenceImageOptions` | interface | Options of `persistenceImage`. |
 | `persistenceLandscape` | function | The persistence landscape of one dimension's pairs `[birth, death, …]`: `λ_k(t)` is the k-th largest of `max(0, min(t − birth, death − t))` over the finite pairs, counted with multiplicity (0 when fewer than k pairs hold `t` strictly inside). |
@@ -1826,6 +1833,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `pointCloud` | function | A point cloud from one array of coordinates per point. |
 | `PointCloud` | interface | A point cloud: `n` points of `d` coordinates, row-major (`coords[i·d + c]`). |
 | `Presentation` | interface | A minimal presentation of a two-parameter persistence module: generators and relations with grades `(x, y)`, and each relation as a sum of generators. |
+| `ProjectionInfo` | interface | What `relativeProjectionTolerance` did to a cloud: it was projected onto its least-squares line (`rank` 1) or plane (`rank` 2), and no point moved farther than `maxDistance` (input units, computed in double). |
 | `removeOp` | function | Remove cell `cell`, at `value` if given. |
 | `RemoveOp` | interface | A removal of a cell from a zigzag (made by `removeOp`). |
 | `RepresentativesOptions` | interface | Which representatives `ripsPersistence` returns, and of which dimensions. |
@@ -1836,6 +1844,10 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `RipsPersistenceOptions` | interface | Options of `ripsPersistence`. |
 | `RipsRepresentative` | interface | One representative of a Rips pair as an object (what `materialize` builds from `RipsRepresentatives`). |
 | `RipsRepresentatives` | interface | The representatives of the pairs of a Rips diagram, as typed arrays (`materialize()` builds the objects). |
+| `ripsTypeEllipsoidComplex` | function | The Rips-type ellipsoid complex of points in two or three dimensions ([7](https://topolab.ai/tda/docs/references/#canova-et-al)): each point gets an ellipsoid from a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion. |
+| `RipsTypeEllipsoidComplexOptions` | interface | Options of `ripsTypeEllipsoidComplex`. |
+| `ripsTypeEllipsoidPersistence` | function | The persistence of `ripsTypeEllipsoidComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
+| `RipsTypeEllipsoidPersistenceOptions` | interface | Options of `ripsTypeEllipsoidPersistence`. |
 | `ripsVineyard` | function | Compute the persistence vineyard of a moving point cloud, following the classes of the Vietoris–Rips persistence diagram across frames over `Z/coeff`. |
 | `RipsVineyard` | interface | Result of `ripsVineyard`: the vineyard and its shared complex. |
 | `RipsVineyardOptions` | interface | Options for `ripsVineyard`. |
@@ -1857,7 +1869,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `volumeOptimalCycles` | function | Experimental: volume-optimal cycles in dimension `dim`, by the merge-tree / Alexander-duality method ([35](https://topolab.ai/tda/docs/references/#obayashi-2018), §5). |
 | `VolumeOptimalCycles` | interface | Volume-optimal cycles as typed arrays (`materialize()` builds the objects). |
 | `VolumeOptimalCyclesOptions` | interface | Options of `volumeOptimalCycles`. |
-| `wingComplex` | function | The curvature-adaptive wing complex of a planar point cloud, a flag complex (not a nerve) ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)). |
+| `wingComplex` | function | The (q, θ)-wing complex at scale ε of a planar point cloud, a flag complex (not a nerve) ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)). |
 | `WingComplexOptions` | interface | Options of `wingComplex`. |
 | `WingGeometry` | interface | One wing of the wing complex, for drawing; the same normals the complex uses, so a drawing matches the diagram. |
 | `WingNormalSource` | type | How the unit normal α a wing was built from was obtained: `'supplied'` (the caller's, normalised), `'osculating'` (an osculating-circle fit on the k nearest neighbours ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026), Eq. 3.1)), `'tangent'` (the fit was singular or its radius exceeded 1e6 times the local scale, so the 90° rotation of the PCA tangent pointing away from the neighbourhood centroid), or `'isolated'` (no neighbours: `+e_x`, a placeholder). |
@@ -1977,7 +1989,7 @@ Options (`CechComplexOptions`):
 ##### `delaunayCechComplex(points, opts)`
 
 ```typescript
-delaunayCechComplex(points: PointCloud, opts: DelaunayCechComplexOptions): FlattenableComplex
+delaunayCechComplex(points: PointCloud, opts: DelaunayCechComplexOptions): ComplexWithOptionalProjection
 ```
 
 The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). Its diagram agrees with the full Čech diagram below `maxSimplexDim`. Repeated points keep their first copy. Cospherical points are triangulated by exact predicates with a symbolic perturbation of fixed priority, so the complex is a pure function of the input.
@@ -1988,12 +2000,12 @@ Options (`DelaunayCechComplexOptions`):
 
 - `maxRadius: number` — Largest enclosing-ball radius kept, positive (`Infinity` keeps the whole triangulation). Required.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3 (the triangulation has none above the point dimension).
-- `flatTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud in 2 or 3 dimensions of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flatTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact Delaunay–Čech complex of the projected points, with `flattened`. Exactly flat input is never changed.
+- `relativeProjectionTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud in 2 or 3 dimensions of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `relativeProjectionTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact Delaunay–Čech complex of the projected points, with `projectionInfo`. Exactly flat input is never changed.
 
 ##### `alphaComplex(points, opts?)`
 
 ```typescript
-alphaComplex(points: PointCloud, opts?: AlphaComplexOptions): FlattenableComplex
+alphaComplex(points: PointCloud, opts?: AlphaComplexOptions): ComplexWithOptionalProjection
 ```
 
 The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), and a vertex enters at minus its weight only when the site lies in its own power cell. Of the points at one position the heaviest is the vertex (the smallest index on a tie); the others are hidden, as are points whose power cell is empty. Without a cutoff, near-degenerate input can end with astronomically large values for the last tetrahedra, genuine values but rarely wanted; the filtration is monotone, so a cutoff leaves a closed complex.
@@ -2004,7 +2016,7 @@ Options (`AlphaComplexOptions`):
 
 - `weights?: Float64Array<ArrayBufferLike> | number[]` — The weight of each point, a squared radius (finite, non-negative): the regular triangulation's weight, not a coordinate. Default: all 0, the unweighted alpha complex.
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
-- `flatTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flatTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact (weighted) alpha complex of the projected points, weights unchanged, with `flattened`. Exactly flat input is never changed.
+- `relativeProjectionTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `relativeProjectionTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact (weighted) alpha complex of the projected points, weights unchanged, with `projectionInfo`. Exactly flat input is never changed.
 
 ##### `chromaticAlphaComplex(points, opts)`
 
@@ -2024,10 +2036,10 @@ Options (`ChromaticAlphaLayersOptions`):
 - `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
 - `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.
 
-##### `colorSubcomplex(complex, colors, subset)`
+##### `chromaticSubcomplexIndices(complex, colors, subset)`
 
 ```typescript
-colorSubcomplex(complex: Complex, colors: ArrayLike<number>, subset: ArrayLike<number>): Uint32Array<ArrayBufferLike>
+chromaticSubcomplexIndices(complex: Complex, colors: ArrayLike<number>, subset: ArrayLike<number>): Uint32Array<ArrayBufferLike>
 ```
 
 Global simplex indices induced by the selected colours, in filtration order. Throws `RangeError` if any vertex lacks a colour.
@@ -2057,7 +2069,7 @@ The Euclidean (relaxed weak) witness complex of a point cloud ([11](https://topo
 
 Options (`WitnessComplexOptions`):
 
-- `landmarks: number` — The number of landmarks, chosen by farthest-point sampling, a positive integer. Required.
+- `numLandmarks: number` — The number of landmarks, chosen by farthest-point sampling, a positive integer. Required.
 - `maxAlphaSquare: number` — The maximum α² (a squared length), non-negative. Required.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
 
@@ -2075,42 +2087,42 @@ Options (`OrderKDelaunayMosaicOptions`):
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3 (the mosaic's own dimension).
 
-##### `ellipsoidRipsComplex(points, opts)`
+##### `ripsTypeEllipsoidComplex(points, opts)`
 
 ```typescript
-ellipsoidRipsComplex(points: PointCloud, opts: EllipsoidRipsComplexOptions): Complex
+ripsTypeEllipsoidComplex(points: PointCloud, opts: RipsTypeEllipsoidComplexOptions): Complex
 ```
 
-The Rips-type ellipsoid complex of points in two or three dimensions ([7](https://topolab.ai/tda/docs/references/#canova-et-al)): each point gets an ellipsoid from a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion. A flag complex, as the paper builds it (Definition 2.2), not a nerve. Values are twice the birth radius, on the Rips scale (`'edgeLength'`), so `axes: 1` (balls) reproduces `ripsComplex`.
+The Rips-type ellipsoid complex of points in two or three dimensions ([7](https://topolab.ai/tda/docs/references/#canova-et-al)): each point gets an ellipsoid from a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion. A flag complex, as the paper builds it (Definition 2.2), not a nerve. Values are twice the birth radius, on the 2r scale (`'twiceRadius'`), so `axes: 1` (balls) reproduces `ripsComplex`.
 
-Complexes above 2^25 simplices are refused with a `RangeError` whose message starts with `input too large:`. Without `maxEdgeLength`, or with one at which the centroid of the points lies in every ellipsoid (every pair is then an edge), the count of every set of at most `maxSimplexDim + 1` points is checked before any pair is solved. Otherwise, when the vertices and edges alone exceed the limit, the pairs stop at the first edge past it; when only the higher cliques do, they are refused while they are enumerated.
+Complexes above 2^25 simplices are refused with a `RangeError` whose message starts with `input too large:`. Without `maxFiltration`, or with one at which the centroid of the points lies in every ellipsoid (every pair is then an edge), the count of every set of at most `maxSimplexDim + 1` points is checked before any pair is solved. Otherwise, when the vertices and edges alone exceed the limit, the pairs stop at the first edge past it; when only the higher cliques do, they are refused while they are enumerated.
 
 If a nonzero edge length rounds to zero or an edge length overflows, a `RangeError` is raised. Rescale the points and the cutoff by the same factor.
 
-Options (`EllipsoidRipsComplexOptions`):
+Options (`RipsTypeEllipsoidComplexOptions`):
 
-- `maxEdgeLength?: number` — Drop the simplices valued above this edge length, positive (`Infinity` keeps all). Default `Infinity`.
+- `maxFiltration?: number` — Drop the simplices valued above this value of 2r (inclusive cutoff), positive (`Infinity` keeps all). Default `Infinity`.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 2.
-- `neighbors: number` — The local PCA neighbourhood size, an integer `>= 2` (it counts the point itself and is clamped to the number of points). Required.
+- `neighbors: number` — Use the k nearest points including the centre, capped at the sample size. Choose a fixed tangent-to-normal axis ratio q ≥ 1 or estimate relative axis lengths by PCA. Rust calls neighbors neighborhood_size and uses axes_mode with axes_ratio for a fixed ratio.
 - `axes: EllipsoidAxes` — The semi-axes: a ratio `>= 1` or `'pca'`. Required.
 
-##### `ellipsoidCechComplex(points, opts)`
+##### `ellipsoidalCechComplex(points, opts)`
 
 ```typescript
-ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex
+ellipsoidalCechComplex(points: PointCloud, opts: EllipsoidalCechComplexOptions): Complex
 ```
 
-The ellipsoidal Čech complex, a nerve ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): the ellipsoids of `ellipsoidRipsComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). The ellipsoids are convex, so the cover is good and the nerve lemma applies: its persistence is the persistence of the growing union of ellipsoids. It is a subcomplex of `ellipsoidRipsComplex` on the same input, each shared simplex entering no earlier here (at half the value, on the radius scale), and `axes: 1` reproduces `cechComplex`, simplex for simplex, with values equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16 in 3D).
+The ellipsoidal Čech complex, a nerve ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): the ellipsoids of `ripsTypeEllipsoidComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). The ellipsoids are convex, so the cover is good and the nerve lemma applies: its persistence is the persistence of the growing union of ellipsoids. It is a subcomplex of `ripsTypeEllipsoidComplex` on the same input, each shared simplex entering no earlier here (at half the value, on the radius scale), and `axes: 1` reproduces `cechComplex`, simplex for simplex, with values equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16 in 3D).
 
 Complexes above 2^25 simplices are refused while they are built (a `RangeError` whose message starts with `input too large:`). Without `maxRadius`, or with one at which the centroid of the points lies in every ellipsoid, the complex is every set of at most `maxSimplexDim + 1` points, and that count is checked before anything is solved.
 
 If a nonzero radius rounds to zero or a radius overflows, a `RangeError` is raised. Rescale the points and the cutoff by the same factor.
 
-Options (`EllipsoidCechComplexOptions`):
+Options (`EllipsoidalCechComplexOptions`):
 
 - `maxRadius?: number` — Drop the simplices valued above this radius, positive (`Infinity` keeps all). Default `Infinity`; without one every triple reaches the solver, so pass one.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 2.
-- `neighbors: number` — The local PCA neighbourhood size, an integer `>= 2` (it counts the point itself and is clamped to the number of points). Required.
+- `neighbors: number` — Use the k nearest points including the centre, capped at the sample size. Choose a fixed tangent-to-normal axis ratio q ≥ 1 or estimate relative axis lengths by PCA. Rust calls neighbors neighborhood_size and uses axes_mode with axes_ratio for a fixed ratio.
 - `axes: EllipsoidAxes` — The semi-axes: a ratio `>= 1` or `'pca'`. Required.
 
 ##### `wingComplex(points, opts)`
@@ -2119,14 +2131,14 @@ Options (`EllipsoidCechComplexOptions`):
 wingComplex(points: PointCloud, opts: WingComplexOptions): Complex
 ```
 
-The curvature-adaptive wing complex of a planar point cloud, a flag complex (not a nerve) ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)). Pair births are analytic; the 1-skeleton is expanded to a flag complex by the Rust core. Values on the wing scale ε (`'epsilon'`).
+The (q, θ)-wing complex at scale ε of a planar point cloud, a flag complex (not a nerve) ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)). Pair births are analytic; the 1-skeleton is expanded to a flag complex by the Rust core. The (q, θ)-wing at scale ε has a shared half-segment of length qε and wing edges of length ε at angle θ. Values on the wing scale ε (`'epsilon'`).
 
 Options (`WingComplexOptions`):
 
 - `maxEpsilon?: number` — Drop the edges that enter above this ε, positive. Default `Infinity`.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
-- `q: number` — The spine ratio q (spine half-length over wing length), in [0, 1]. Required.
-- `theta: number` — The wing angle θ, in (0, π/2]. Required.
+- `q: number` — Ratio of the shared half-segment to ε, in [0, 1]. Required.
+- `theta: number` — The wing angle θ in radians, in (0, π/2]. Required.
 - `normals: number | Float64Array<ArrayBufferLike> | number[]` — The unit normal at every point, `[x0, y0, x1, y1, …]`, or the number of nearest neighbours (an integer `>= 2`) from which to estimate them by an osculating-circle fit. Required.
 
 ##### `boxFiltration(points, opts)`
@@ -2135,7 +2147,7 @@ Options (`WingComplexOptions`):
 boxFiltration(points: PointCloud, opts: BoxFiltrationOptions): BoxFiltration
 ```
 
-The box filtration of points in two or three dimensions, a nerve ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'stepLength'`), following the paper's rule: expansion is worth taking when it covers other points (each worth `weight`) for less than it costs in added width (each unit worth `1 − weight`). Simplices enter when their boxes first intersect; boxes have the Helly property, so the flag complex of the intersection graph is the nerve and the nerve theorem applies.
+Box filtration with the point cover, starting with one box per input point. For points in two or three dimensions this is a nerve ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'stepLength'`), following the paper's rule: expansion is worth taking when it covers other points (each worth `weight`) for less than it costs in added width (each unit worth `1 − weight`). Simplices enter when their boxes first intersect; boxes have the Helly property, so the flag complex of the intersection graph is the nerve and the nerve theorem applies.
 
 Every value is a multiple of `stepSize`: compare diagrams only at equal `stepSize`. Deterministic, bit for bit: the steps are integer and the intersection tests exact. Duplicate, collinear and coincident points are accepted.
 
@@ -2169,7 +2181,7 @@ The ellipsoids the two ellipsoid complexes fit at every point (the same fitting,
 
 Options (`EllipsoidOptions`):
 
-- `neighbors: number` — The local PCA neighbourhood size, an integer `>= 2` (it counts the point itself and is clamped to the number of points). Required.
+- `neighbors: number` — Use the k nearest points including the centre, capped at the sample size. Choose a fixed tangent-to-normal axis ratio q ≥ 1 or estimate relative axis lengths by PCA. Rust calls neighbors neighborhood_size and uses axes_mode with axes_ratio for a fixed ratio.
 - `axes: EllipsoidAxes` — The semi-axes: a ratio `>= 1` or `'pca'`. Required.
 
 ##### `wings(points, opts)`
@@ -2182,8 +2194,8 @@ The wings `wingComplex` builds, for renderers that draw them.
 
 Options (`WingOptions`):
 
-- `q: number` — The spine ratio q (spine half-length over wing length), in [0, 1]. Required.
-- `theta: number` — The wing angle θ, in (0, π/2]. Required.
+- `q: number` — Ratio of the shared half-segment to ε, in [0, 1]. Required.
+- `theta: number` — The wing angle θ in radians, in (0, π/2]. Required.
 - `normals: number | Float64Array<ArrayBufferLike> | number[]` — The unit normal at every point, `[x0, y0, x1, y1, …]`, or the number of nearest neighbours (an integer `>= 2`) from which to estimate them by an osculating-circle fit. Required.
 
 #### Persistence (`@topolab/tda`)
@@ -2253,7 +2265,7 @@ Options (`AlphaPersistenceOptions`):
 
 - `weights?: Float64Array<ArrayBufferLike> | number[]` — The weight of each point, a squared radius (finite, non-negative): the regular triangulation's weight, not a coordinate. Default: all 0, the unweighted alpha complex.
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
-- `flatTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flatTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact (weighted) alpha complex of the projected points, weights unchanged, with `flattened`. Exactly flat input is never changed.
+- `relativeProjectionTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `relativeProjectionTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact (weighted) alpha complex of the projected points, weights unchanged, with `projectionInfo`. Exactly flat input is never changed.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
@@ -2275,37 +2287,37 @@ Options (`OrderKDelaunayMosaicPersistenceOptions`):
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
-##### `ellipsoidRipsPersistence(points, opts)`
+##### `ripsTypeEllipsoidPersistence(points, opts)`
 
 ```typescript
-ellipsoidRipsPersistence(points: PointCloud, opts: EllipsoidRipsPersistenceOptions): BuilderPersistence<Complex>
+ripsTypeEllipsoidPersistence(points: PointCloud, opts: RipsTypeEllipsoidPersistenceOptions): BuilderPersistence<Complex>
 ```
 
-The persistence of `ellipsoidRipsComplex`, built and reduced in one call: homology up to `maxSimplexDim`.
+The persistence of `ripsTypeEllipsoidComplex`, built and reduced in one call: homology up to `maxSimplexDim`.
 
-Options (`EllipsoidRipsPersistenceOptions`):
+Options (`RipsTypeEllipsoidPersistenceOptions`):
 
-- `maxEdgeLength?: number` — Drop the simplices valued above this edge length, positive (`Infinity` keeps all). Default `Infinity`.
+- `maxFiltration?: number` — Drop the simplices valued above this value of 2r (inclusive cutoff), positive (`Infinity` keeps all). Default `Infinity`.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 2.
-- `neighbors: number` — The local PCA neighbourhood size, an integer `>= 2` (it counts the point itself and is clamped to the number of points). Required.
+- `neighbors: number` — Use the k nearest points including the centre, capped at the sample size. Choose a fixed tangent-to-normal axis ratio q ≥ 1 or estimate relative axis lengths by PCA. Rust calls neighbors neighborhood_size and uses axes_mode with axes_ratio for a fixed ratio.
 - `axes: EllipsoidAxes` — The semi-axes: a ratio `>= 1` or `'pca'`. Required.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
-##### `ellipsoidCechPersistence(points, opts)`
+##### `ellipsoidalCechPersistence(points, opts)`
 
 ```typescript
-ellipsoidCechPersistence(points: PointCloud, opts: EllipsoidCechPersistenceOptions): BuilderPersistence<Complex>
+ellipsoidalCechPersistence(points: PointCloud, opts: EllipsoidalCechPersistenceOptions): BuilderPersistence<Complex>
 ```
 
-The persistence of `ellipsoidCechComplex`, built and reduced in one call: homology up to `maxSimplexDim`.
+The persistence of `ellipsoidalCechComplex`, built and reduced in one call: homology up to `maxSimplexDim`.
 
-Options (`EllipsoidCechPersistenceOptions`):
+Options (`EllipsoidalCechPersistenceOptions`):
 
 - `maxRadius?: number` — Drop the simplices valued above this radius, positive (`Infinity` keeps all). Default `Infinity`; without one every triple reaches the solver, so pass one.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 2.
-- `neighbors: number` — The local PCA neighbourhood size, an integer `>= 2` (it counts the point itself and is clamped to the number of points). Required.
+- `neighbors: number` — Use the k nearest points including the centre, capped at the sample size. Choose a fixed tangent-to-normal axis ratio q ≥ 1 or estimate relative axis lengths by PCA. Rust calls neighbors neighborhood_size and uses axes_mode with axes_ratio for a fixed ratio.
 - `axes: EllipsoidAxes` — The semi-axes: a ratio `>= 1` or `'pca'`. Required.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
@@ -2323,8 +2335,8 @@ Options (`WingPersistenceOptions`):
 
 - `maxEpsilon?: number` — Drop the edges that enter above this ε, positive. Default `Infinity`.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
-- `q: number` — The spine ratio q (spine half-length over wing length), in [0, 1]. Required.
-- `theta: number` — The wing angle θ, in (0, π/2]. Required.
+- `q: number` — Ratio of the shared half-segment to ε, in [0, 1]. Required.
+- `theta: number` — The wing angle θ in radians, in (0, π/2]. Required.
 - `normals: number | Float64Array<ArrayBufferLike> | number[]` — The unit normal at every point, `[x0, y0, x1, y1, …]`, or the number of nearest neighbours (an integer `>= 2`) from which to estimate them by an osculating-circle fit. Required.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
@@ -2506,7 +2518,7 @@ Options (`PersistenceLandscapeOptions`):
 persistenceImage(pairs: Vec, opts: PersistenceImageOptions): PersistenceImage
 ```
 
-The persistence image of one dimension's pairs ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)): each finite pair with `death > birth` adds `persistence^weightPower` times the Gaussian `exp(−((x − birth)² + (y − persistence)²) / (2 sigma²))`, evaluated at the pixel centres (by the Rust core; each pixel's terms are added in the order of the pairs). The Gaussian is not normalised: ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)) and GUDHI's `PersistenceImage` divide it by `2π sigma²`, so their values are these times `1 / (2π sigma²)`. The result is a `Grid`-shaped image (it can be fed to `cubicalPersistence`).
+The persistence image of one dimension's pairs ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)): each finite pair with `death > birth` adds `persistence^weightPower` times the normalized Gaussian integral over the pixel. The two normal CDF differences use the pixel edges, centre (birth, persistence) and standard deviation sigma. The diagonal has zero weight. The result is a `Grid`-shaped image (it can be fed to `cubicalPersistence`).
 
 Options (`PersistenceImageOptions`):
 
@@ -2685,13 +2697,13 @@ Options (`RivetPresentationOptions`):
 | `CL4Decomposition` | interface | The decomposition of the homology in degree `q` of a ladder filtration on CL(n), `n ≤ 4`. |
 | `CL4Indecomposable` | interface | One of the 76 indecomposables of CL(4). |
 | `clnCatalogue` | function | The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zero in `cl4Catalogue` — 3, 11, 29 and 76 of them for n = 1…4. |
-| `CLnIndecomposable` | interface | An indecomposable of CL(n), `n ≤ 4`, through its extension by zero into CL(4) (the first `4 − n` columns padded with zero spaces). |
+| `CLnIndecomposable` | interface | An indecomposable representation of the equioriented commutative ladder CL(n). |
 | `connectedPersistenceDiagram` | function | The connected persistence diagram (Definition 4.7) as a `topolab.cpd.v2` record. |
 | `courseRank` | function | The course function (4.1) of the degree-`q` homology: the multiplicity of the longest interval in the tour along an alternating zigzag course, labels as `[column, row]` (`F(1) → F(2) ← F(3) → …`). |
 | `CpdLineSegmentV2` | interface | A line segment of `topolab.cpd.v2`, endpoints by coordinate. |
 | `CpdPointV2` | interface | A point of `topolab.cpd.v2`: `(birth, death)` with death EXCLUSIVE. |
 | `CpdRecordMeta` | interface | What a record says about its data; everything else is filled in. |
-| `CpdRecordV2` | interface | The `topolab.cpd.v2` record: the connected persistence diagram with line segments between the rows (https://topolab.ai/tda/docs/guides/commutative-ladders/). |
+| `CpdRecordV2` | interface | The versioned record uses an exclusive right endpoint, one greater than the last included column. |
 | `decomposeCL4` | function | The exact indecomposable decomposition of the degree-`q` homology over GF(p) of a ladder filtration on CL(n), `n ≤ 4`: 76 zigzag persistence computations (one per course), then `d = A⁻¹ r` solved exactly. |
 | `FlatLadderFiltration` | interface | A ladder filtration in the flat form the engine takes and returns. |
 | `flattenLadderFiltration` | function | The flat form of a filtration (no copy when it already is flat). |
@@ -2850,7 +2862,7 @@ The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zer
 | `augmentedArrangement` | function | **Experimental.** The augmented arrangement of a presented module ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015)): the lines of non-negative slope cut into cells, each with a barcode template, so that the barcode along any line costs locating its cell and one push per grade. |
 | `AugmentedArrangement` | interface | The augmented arrangement of a presented module, built once by `augmentedArrangement` and held in the module's memory. |
 | `prepareComplex` | function | **Experimental.** Validate, copy and prepare `complex` once, for repeated persistence queries (other fields, other `minPersistence` cutoffs). |
-| `PreparedComplex` | interface | A complex validated, copied and prepared once by `prepareComplex` (canonical simplex order and boundary indices held in the module's memory), answering `PreparedComplex.persistence` without repeating that work. |
+| `PreparedComplex` | interface | A validated, reusable copy of a filtered complex for repeated persistence queries. |
 
 #### Prepared complexes (`@topolab/tda/experimental`)
 
@@ -3417,3 +3429,61 @@ zigzag path also refuses with `TOO_LARGE` when passed as packed records, without
 the 4 GiB check's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
 verify both refusals and a working next small call. These are behavior checks,
 not a new capacity sweep or a physical-device claim.
+
+### Diagram matching inputs
+
+First persistence diagram D and second persistence diagram E. Rust names these arguments `dgm1` and `dgm2`, respectively.
+
+### Geometry and ladder arguments
+
+Supply one normal vector per point, or a neighbour count k for estimating normals. Rust receives the count as [k]. For example, use `normals: [1, 0, 0, 1, -1, 0]` for three points or `normals: 2` for a fit. Rust takes `&[1., 0., 0., 1., -1., 0.]` or `&[2.]`.
+
+The three box diagnostics `descentSteps`, `expansions` and `iterationCapHits` count the following events in order. Number of descent and widening moves, number of box expansion subproblems solved, and number of subproblems that reached the iteration limit.
+
+Homology degree q in H_q. Ladder options call this `dim` or `q`. Rust’s `LadderFiltration::dim` gives simplex dimension.
+
+Maximum wing scale ε, inclusive. This is `maxEpsilon` in TypeScript, `max_epsilon` in Python and `max_eps` in Rust.
+
+The mosaic diagnostics report these three counts in order. Number of mosaic cells before filtering and splitting, including vertices. Number of octahedra split into tetrahedra. Number of 4-rhomboids found.
+
+Rust pair indexes the full pair vector. TS pairIndex and Python pair_index index the pairs within the representative’s homology degree. Consecutive simplex offsets delimit coefficient entries and consecutive vertex offsets delimit vertex IDs.
+
+Indices of the cells that create and destroy each class along the vine. For simplicial vineyards these index simplices. For cubical vineyards they index cubical cells. Unpaired indices use `u32::MAX` in Rust and −1 in the bindings.
+
+A matched pair identifies entries in a diagram matching. Rust exposes `distances::MatchedPair` and `distances::DistanceError` in TDA and `persistence::Pair` and `OtError` in OT. See [30](https://topolab.ai/tda/docs/references/#kerber-morozov-and-nigmetov-2017), §2.
+
+### Zigzag endpoints
+
+Index pairs use operation indices, with the destruction operation excluded. Rust stores (degree, start, end) with −1 for persistence after the final operation. Bindings group by degree and use +∞. Optional value pairs use ordered filtration endpoints and omit zero lengths.
+
+Optional box extents at each step, including step zero. For each box store the lower coordinates followed by the upper coordinates.
+
+### Arrangement and ladder dimensions
+
+Number of two-dimensional cells (faces) in the line arrangement. The distinct barcode templates have a separate count.
+
+Dimension vector on CL(n), one dimension per vertex, indexed by (row − 1)n + column − 1.
+
+For the Rips vineyard, keep an edge if its minimum length over all frames is at most the limit. Different edges may qualify in different frames. Evaluate retained simplices at their full frame values.
+
+Maximum simplex dimension d. The construction keeps the d-skeleton. Homology below d has the needed cofaces. For a limit that applies only to the output, `maxDim` gives the maximum homology degree.
+
+### Projection onto a lower-dimensional space
+
+Try the least-squares line, then plane, for full-rank input. Accept displacement up to the relative tolerance times the greatest distance from the centroid. Report rank and maximum displacement in input units.
+
+### Repeated queries and geometry
+
+`prepareComplex` (Python `prepare_complex`) creates a `PreparedComplex`. A validated, reusable copy of a filtered complex for repeated persistence queries. Each query reruns the reduction. See [7](https://topolab.ai/tda/docs/references/#canova-et-al), Definition 1.4.
+
+The minimal intersection radius (MIR) is the smallest radius at which the ellipsoids have a common point. The Rust `mir` and `mir_with` certificate endpoints are in radius units r. See [22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye), §§1–2.
+
+`boxFiltration` (Python `box_filtration`) builds a box filtration with the point cover, starting with one box per input point. See [2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy), §2.
+
+Cubical and Rips vineyards track persistence pairs by interpolating cell filtration values linearly between frames on a fixed complex. See [9](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006), §§3–4.
+
+### Commutative ladders
+
+For the connected persistence diagram (cPD), see [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Definitions 4.2 and 4.7 and §6. δ̃ on a one-row interval gives the corresponding diagram multiplicity. See Definition 4.5 and Proposition 4.6. The course describes the traversal. `CpdRecordMeta` describes the data saved with the cPD. The versioned record uses an exclusive right endpoint, one greater than the last included column.
+
+`CLnIndecomposable` (Rust `ClnIndecomposable`) represents an indecomposable representation of the equioriented commutative ladder CL(n). This catalogue covers 1 ≤ n ≤ 4. See [18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016), §3 and [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Remark 6.1.

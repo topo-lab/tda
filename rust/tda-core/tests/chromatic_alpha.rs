@@ -76,13 +76,15 @@ fn agrees_with_chromatic_tda() {
 
 #[test]
 fn tied_sites_have_consistent_restrictions_and_stable_labels() {
-    use topolab_tda::chromatic_alpha::color_subcomplex;
+    use topolab_tda::chromatic_alpha::chromatic_subcomplex_indices;
     let p = [0., 0., 0., 0., 0., 0., 0., 0., 0., 2., 0., 0., 1., 0., 0.];
     let labels = [4, 4, 9, 4, 9];
     let k = chromatic_alpha_complex(&p, 3, &labels, f64::INFINITY, None).unwrap();
     assert!(k.vertices.contains(&1));
-    assert!(color_subcomplex(&k, &labels, &[]).unwrap().is_empty());
-    let ids = color_subcomplex(&k, &labels, &[4]).unwrap();
+    assert!(chromatic_subcomplex_indices(&k, &labels, &[])
+        .unwrap()
+        .is_empty());
+    let ids = chromatic_subcomplex_indices(&k, &labels, &[4]).unwrap();
     let values: Vec<_> = ids.iter().map(|&i| k.values[i as usize]).collect();
     assert_eq!(values, [0., 0., 0., 0., 1.]);
     for d in [0, 1, 2] {

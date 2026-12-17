@@ -6,7 +6,7 @@ import {
   pointCloud,
   chromaticAlphaComplex,
   coupledAlphaComplex,
-  colorSubcomplex,
+  chromaticSubcomplexIndices,
   materialize,
   flatten,
   persistence
@@ -58,7 +58,7 @@ for (const c of cases)
     nested.rows.forEach((row, j) => {
       assert.deepEqual(
         row,
-        colorSubcomplex(
+        chromaticSubcomplexIndices(
           full,
           layers,
           layers.filter((x) => x <= j)
@@ -70,7 +70,7 @@ for (const c of cases)
     for (const [selection, r, R, image, betti] of c.probes) {
       const key = selection.join(',');
       if (!subsets.has(key)) {
-        const row = [...colorSubcomplex(full, colors, selection)].map((i) => simplices[i]);
+        const row = [...chromaticSubcomplexIndices(full, colors, selection)].map((i) => simplices[i]);
         const ids = colors.map((_, i) => i).filter((i) => selection.includes(colors[i]));
         const sub = chromaticAlphaComplex(pointCloud(ids.map((i) => c.points[i])), {
           colors: ids.map((i) => colors[i])
@@ -106,7 +106,7 @@ test('coupled alpha with X and all points uses both copies of X and carries the 
       });
       assert.deepEqual(full, manual);
       const simplices = materialize(full);
-      const row = [...colorSubcomplex(full, allPoints ? labels : colors, [0])].map((i) => simplices[i]);
+      const row = [...chromaticSubcomplexIndices(full, allPoints ? labels : colors, [0])].map((i) => simplices[i]);
       for (const [sel, r, R, image, betti] of c.probes.filter(([sel]) => sel.join() === '0')) {
         assert.deepEqual(
           ranks(
@@ -150,7 +150,7 @@ test('layers must be a positive integer and labels must fit the requested rows',
     { name: 'RangeError', message: 'layer index outside layer count' });
   const { complex, rows } = chromaticAlphaComplex(points, { colors, layers: 3 });
   assert.deepEqual(complex, chromaticAlphaComplex(points, { colors }));
-  assert.deepEqual(rows[0], colorSubcomplex(complex, colors, [0]));
+  assert.deepEqual(rows[0], chromaticSubcomplexIndices(complex, colors, [0]));
   assert.deepEqual(rows[1], rows[2]);
 });
 

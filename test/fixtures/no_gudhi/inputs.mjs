@@ -118,17 +118,17 @@ export function builderCases() {
   add('kfold_k4_cloud24_cut', 'kfold', [cloud(24, 3, 2424), 4, 0.3, 3], { fields: [2, 3] });
 
   // Rips-type ellipsoid complex (flag)
-  add('ellipsoid_rips_circle', 'ellipsoidRips', [circle.points, 2, 8, 2, 2, 1.5]);
-  add('ellipsoid_rips_pca_rings', 'ellipsoidRips', [rings.points, 3, 8, 'pca', 2, 0.8]);
-  add('ellipsoid_rips_dogbone_dim3', 'ellipsoidRips', [dogbone.points, 2, 6, 3, 3, 0.9], { fields: [2, 3] });
-  add('ellipsoid_rips_q1_is_rips', 'ellipsoidRips', [cloud(25, 2, 2525), 2, 5, 1, 2, 0.6]);
-  add('ellipsoid_rips_dim0', 'ellipsoidRips', [cloud(12, 3, 1212), 3, 4, 2, 0, undefined], { fields: [2] });
-  add('ellipsoid_rips_dim1_nocut', 'ellipsoidRips', [cloud(15, 2, 1515), 2, 4, 2, 1, undefined], { fields: [2, 3] });
+  add('rips_type_ellipsoid_circle', 'ripsTypeEllipsoid', [circle.points, 2, 8, 2, 2, 1.5]);
+  add('rips_type_ellipsoid_pca_rings', 'ripsTypeEllipsoid', [rings.points, 3, 8, 'pca', 2, 0.8]);
+  add('rips_type_ellipsoid_dogbone_dim3', 'ripsTypeEllipsoid', [dogbone.points, 2, 6, 3, 3, 0.9], { fields: [2, 3] });
+  add('rips_type_ellipsoid_q1_is_rips', 'ripsTypeEllipsoid', [cloud(25, 2, 2525), 2, 5, 1, 2, 0.6]);
+  add('rips_type_ellipsoid_dim0', 'ripsTypeEllipsoid', [cloud(12, 3, 1212), 3, 4, 2, 0, undefined], { fields: [2] });
+  add('rips_type_ellipsoid_dim1_nocut', 'ripsTypeEllipsoid', [cloud(15, 2, 1515), 2, 4, 2, 1, undefined], { fields: [2, 3] });
 
   // Ellipsoidal Čech complex (nerve)
-  add('ellipsoid_cech_circle', 'ellipsoidCech', [circle.points, 2, 8, 2, 2, 1.5]);
-  add('ellipsoid_cech_sphere_pca', 'ellipsoidCech', [sphere40.points, 3, 8, 'pca', 2, 0.9], { fields: [2, 3] });
-  add('ellipsoid_cech_cloud_dim3', 'ellipsoidCech', [cloud(18, 3, 1818), 3, 6, 2.5, 3, 0.8], { fields: [2, 3] });
+  add('ellipsoidal_cech_circle', 'ellipsoidalCech', [circle.points, 2, 8, 2, 2, 1.5]);
+  add('ellipsoidal_cech_sphere_pca', 'ellipsoidalCech', [sphere40.points, 3, 8, 'pca', 2, 0.9], { fields: [2, 3] });
+  add('ellipsoidal_cech_cloud_dim3', 'ellipsoidalCech', [cloud(18, 3, 1818), 3, 6, 2.5, 3, 0.8], { fields: [2, 3] });
 
   // Wing complex (2D flag)
   add('wing_circle_k6', 'wing', [wingPts, 1 / 3, Math.PI / 2, 6, 2, 1.0]);
@@ -192,11 +192,11 @@ export function builderErrorCases() {
     { name: 'kfold_negative_dim', builder: 'kfold', args: [cloud(8, 3, 808), 1, undefined, -1] },
     { name: 'kfold_too_few_points', builder: 'kfold', args: [cloud(4, 3, 404), 2, undefined, 3] },
     { name: 'kfold_bad_k', builder: 'kfold', args: [cloud(8, 3, 808), 0, undefined, 3] },
-    { name: 'ellipsoid_rips_bad_dimension', builder: 'ellipsoidRips', args: [cloud(8, 4, 804), 4, 3, 2, 2, undefined] },
-    { name: 'ellipsoid_rips_bad_k', builder: 'ellipsoidRips', args: [cloud(8, 2, 802), 2, 1, 2, 2, undefined] },
-    { name: 'ellipsoid_rips_bad_ratio', builder: 'ellipsoidRips', args: [cloud(8, 2, 802), 2, 3, 0.5, 2, undefined] },
-    { name: 'ellipsoid_cech_negative_dim', builder: 'ellipsoidCech', args: [cloud(8, 2, 802), 2, 3, 2, -1, undefined] },
-    { name: 'ellipsoid_cech_bad_cutoff', builder: 'ellipsoidCech', args: [cloud(8, 2, 802), 2, 3, 2, 2, -1] },
+    { name: 'rips_type_ellipsoid_bad_dimension', builder: 'ripsTypeEllipsoid', args: [cloud(8, 4, 804), 4, 3, 2, 2, undefined] },
+    { name: 'rips_type_ellipsoid_bad_k', builder: 'ripsTypeEllipsoid', args: [cloud(8, 2, 802), 2, 1, 2, 2, undefined] },
+    { name: 'rips_type_ellipsoid_bad_ratio', builder: 'ripsTypeEllipsoid', args: [cloud(8, 2, 802), 2, 3, 0.5, 2, undefined] },
+    { name: 'ellipsoidal_cech_negative_dim', builder: 'ellipsoidalCech', args: [cloud(8, 2, 802), 2, 3, 2, -1, undefined] },
+    { name: 'ellipsoidal_cech_bad_cutoff', builder: 'ellipsoidalCech', args: [cloud(8, 2, 802), 2, 3, 2, 2, -1] },
     { name: 'wing_odd_length', builder: 'wing', args: [[0, 0, 1], 0.5, 1, 3, 2, Infinity] },
     { name: 'wing_bad_q', builder: 'wing', args: [cloud(8, 2, 802), 2, 1, 3, 2, Infinity] },
     { name: 'wing_bad_normals_length', builder: 'wing', args: [cloud(8, 2, 802), 0.5, 1, [1, 0, 0], 2, Infinity] },

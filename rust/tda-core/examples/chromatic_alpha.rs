@@ -2,8 +2,8 @@
 use serde_json::{json, Value};
 use topolab_tda::alpha::FlatSimplices;
 use topolab_tda::chromatic_alpha::{
-    chromatic_alpha_complex, chromatic_alpha_layers, color_subcomplex, coupled_alpha_complex,
-    coupled_alpha_subset_x_and_all_points,
+    chromatic_alpha_complex, chromatic_alpha_layers, chromatic_subcomplex_indices,
+    coupled_alpha_complex, coupled_alpha_subset_x_and_all_points,
 };
 use topolab_tda::persistence::complex_persistence;
 use topolab_tda::Pair;
@@ -53,8 +53,8 @@ fn examples() -> Value {
     let colors: Vec<_> = (0..p.len() as u32 / 2).map(|i| i % 2).collect();
     let k = chromatic_alpha_complex(&p, 2, &colors, f64::INFINITY, None).unwrap();
     let mono = chromatic_alpha_complex(&p, 2, &vec![0; colors.len()], f64::INFINITY, None).unwrap();
-    let red = color_subcomplex(&k, &colors, &[0]).unwrap();
-    let blue = color_subcomplex(&k, &colors, &[1]).unwrap();
+    let red = chromatic_subcomplex_indices(&k, &colors, &[0]).unwrap();
+    let blue = chromatic_subcomplex_indices(&k, &colors, &[1]).unwrap();
     let ranks =
         [(0., 0.), (0.2, 0.5), (0.2, 1.5)].map(|(r, upper)| image_ranks(&k, &red, r, upper));
     let circles = json!({
@@ -71,7 +71,7 @@ fn examples() -> Value {
     let mut labels: Vec<_> = colors.iter().copied().filter(|&c| c == 0).collect();
     labels.resize(labels.len() + colors.len(), 1);
     let inclusion = |k: &FlatSimplices, labels: &[u32]| {
-        let row = color_subcomplex(k, labels, &[0]).unwrap();
+        let row = chromatic_subcomplex_indices(k, labels, &[0]).unwrap();
         json!({"simplices":k.values.len(),"source":row.len(),"ranks":image_ranks(k,&row,0.6,0.7)})
     };
     let coupled = json!({"subset-x-and-complement":inclusion(&complement,&colors),"subset-x-and-all-points":inclusion(&all_points,&labels)});
@@ -83,7 +83,7 @@ fn examples() -> Value {
         chromatic_alpha_complex(&cloud("tetrahedron"), 3, &colors, f64::INFINITY, None).unwrap();
     let selections: [&[u32]; 4] = [&[0, 1], &[0, 2], &[1, 2], &[0, 1, 2]];
     let h2 = selections.map(|selection| {
-        let row = color_subcomplex(&tetra, &colors, selection).unwrap();
+        let row = chromatic_subcomplex_indices(&tetra, &colors, selection).unwrap();
         let bars = diagram(
             &tetra,
             row.iter().map(|&i| (i as usize, tetra.values[i as usize])),

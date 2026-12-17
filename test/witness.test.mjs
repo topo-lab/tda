@@ -53,7 +53,7 @@ await load();
 
 /** The 0.2 argument list (flat points, dimension, landmarks, relaxation, simplex cap) as a 0.3 call. */
 const witness = (points, d, landmarks, maxAlphaSquare, maxSimplexDim) =>
-  witnessComplex({ coords: Float64Array.from(points), d }, { landmarks, maxAlphaSquare, maxSimplexDim });
+  witnessComplex({ coords: Float64Array.from(points), d }, { numLandmarks: landmarks, maxAlphaSquare, maxSimplexDim });
 
 function summarize(result) {
   const byKey = new Map();
@@ -201,13 +201,13 @@ test('witnessComplex - landmarks validation', () => {
 
   assert.throws(
     () => witness(points, 2, 0, 1.0, 2),
-    { name: 'RangeError', message: 'landmarks must be an integer from 1 to 2147483647, got 0' },
+    { name: 'RangeError', message: 'numLandmarks must be an integer from 1 to 2147483647, got 0' },
     'Should reject landmarks = 0'
   );
 
   assert.throws(
     () => witness(points, 2, -1, 1.0, 2),
-    { name: 'RangeError', message: 'landmarks must be an integer from 1 to 2147483647, got -1' },
+    { name: 'RangeError', message: 'numLandmarks must be an integer from 1 to 2147483647, got -1' },
     'Should reject negative landmarks'
   );
 });

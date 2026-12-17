@@ -12,15 +12,15 @@
  * Labelling: this one IS a nerve, and the argument is one line. Ellipsoids are
  * convex, so every subfamily intersection is convex and hence empty or
  * contractible; that makes the cover good at every radius and the nerve lemma
- * applies. `ellipsoidRipsComplex` is the *flag* complex over the same
+ * applies. `ripsTypeEllipsoidComplex` is the *flag* complex over the same
  * ellipsoids and is not a nerve, because pairwise intersection does not imply a
  * common point.
  *
  * Convention trap worth stating twice: this builder emits the radius (scale
  * 'radius', cutoff `maxRadius`), the scale of `cechComplex`, while
- * `ellipsoidRipsComplex` emits 2 * radius (scale 'edgeLength', cutoff
- * `maxEdgeLength`). Comparisons against the latter double these values, and
- * a cutoff `maxEdgeLength: c` there is `maxRadius: c / 2` here. Doubling and
+ * `ripsTypeEllipsoidComplex` emits 2 * radius (scale 'twiceRadius', cutoff
+ * `maxFiltration`). Comparisons against the latter double these values, and
+ * a cutoff `maxFiltration: c` there is `maxRadius: c / 2` here. Doubling and
  * halving are exact in binary floating point.
  */
 
@@ -85,9 +85,9 @@ async function dataset(name) {
   return { points: { coords: Float64Array.from(points), d: dimension } };
 }
 
-test('ellipsoidCechComplex - builds a closed, monotone filtered complex', () => {
+test('ellipsoidalCechComplex - builds a closed, monotone filtered complex', () => {
   const points = randomCloud(24, 2, 0xCEC4);
-  const result = tda.ellipsoidCechComplex(points, { neighbors: 8, axes: 2, maxSimplexDim: 3, maxRadius: 0.75 });
+  const result = tda.ellipsoidalCechComplex(points, { neighbors: 8, axes: 2, maxSimplexDim: 3, maxRadius: 0.75 });
   const counts = dimensionCounts(result);
 
   assert.strictEqual(result.scale, 'radius');
@@ -115,7 +115,7 @@ test('ellipsoidCechComplex - builds a closed, monotone filtered complex', () => 
   }
 });
 
-test('ellipsoidCechComplex - 1-skeleton is the Rips-type one at half the value', () => {
+test('ellipsoidalCechComplex - 1-skeleton is the Rips-type one at half the value', () => {
   // MIR of a two-element family IS the pairwise touch radius, so the nerve and
   // the flag complex must agree on edges exactly, not to a tolerance: the Čech
   // builder reuses the same pairwise solver on the same fitted ellipsoids, and
@@ -123,8 +123,8 @@ test('ellipsoidCechComplex - 1-skeleton is the Rips-type one at half the value',
   for (const d of [2, 3]) {
     for (const axes of [1, 2, 'pca']) {
       const points = randomCloud(20, d, 0xE06E + d);
-      const nerve = tda.ellipsoidCechComplex(points, { neighbors: 7, axes, maxSimplexDim: 2 });
-      const flag = tda.ellipsoidRipsComplex(points, { neighbors: 7, axes, maxSimplexDim: 2 });
+      const nerve = tda.ellipsoidalCechComplex(points, { neighbors: 7, axes, maxSimplexDim: 2 });
+      const flag = tda.ripsTypeEllipsoidComplex(points, { neighbors: 7, axes, maxSimplexDim: 2 });
       const flagEdges = new Map(
         tda.materialize(flag).filter((s) => s.vertices.length === 2)
           .map((s) => [key(s.vertices), s.filtration]));
@@ -139,15 +139,15 @@ test('ellipsoidCechComplex - 1-skeleton is the Rips-type one at half the value',
   }
 });
 
-test('ellipsoidCechComplex - is a subcomplex of the flag complex, never the reverse', () => {
+test('ellipsoidalCechComplex - is a subcomplex of the flag complex, never the reverse', () => {
   // The structural claim. Two facts, both measured:
   //   * every nerve simplex is a flag simplex, born no earlier there (on the
   //     flag complex's scale, twice the radius);
   //   * the containment is strict once a cutoff is active, because a triple can
   //     touch pairwise long before it shares a point.
   const points = randomCloud(40, 3, 0x5AB3);
-  const nerve = tda.ellipsoidCechComplex(points, { neighbors: 8, axes: 2, maxSimplexDim: 3, maxRadius: 0.8 });
-  const flag = tda.ellipsoidRipsComplex(points, { neighbors: 8, axes: 2, maxSimplexDim: 3, maxEdgeLength: 1.6 });
+  const nerve = tda.ellipsoidalCechComplex(points, { neighbors: 8, axes: 2, maxSimplexDim: 3, maxRadius: 0.8 });
+  const flag = tda.ripsTypeEllipsoidComplex(points, { neighbors: 8, axes: 2, maxSimplexDim: 3, maxFiltration: 1.6 });
   const flagValues = valueMap(flag);
 
   for (const s of simplicesOf(nerve)) {
@@ -174,15 +174,15 @@ test('ellipsoidCechComplex - is a subcomplex of the flag complex, never the reve
     `expected fewer nerve tetrahedra: ${nerveCounts[3]} vs ${flagCounts[3]}`);
 });
 
-test('ellipsoidCechComplex - without a cutoff the two complexes differ only in their values', () => {
+test('ellipsoidalCechComplex - without a cutoff the two complexes differ only in their values', () => {
   // Worth pinning because it is the counter-intuitive half of the story: every
   // pair of ellipsoids eventually touches AND every family eventually shares a
   // point, so an uncapped nerve has the same simplices as the uncapped flag
   // complex. The constructions differ in WHEN simplices arrive, which is what
   // the persistence sees — not in which simplices exist.
   const points = randomCloud(18, 2, 0x0FF);
-  const nerve = tda.ellipsoidCechComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 });
-  const flag = tda.ellipsoidRipsComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 });
+  const nerve = tda.ellipsoidalCechComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 });
+  const flag = tda.ripsTypeEllipsoidComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 });
   assert.strictEqual(nerve.filtrations.length, flag.filtrations.length);
   assert.deepStrictEqual(dimensionCounts(nerve), dimensionCounts(flag));
 
@@ -198,7 +198,7 @@ test('ellipsoidCechComplex - without a cutoff the two complexes differ only in t
     'expected at least some triangles to be born strictly later in the nerve');
 });
 
-test('ellipsoidCechComplex - isotropic limit reproduces the Euclidean Čech complex', () => {
+test('ellipsoidalCechComplex - isotropic limit reproduces the Euclidean Čech complex', () => {
   // The reduction that makes the label checkable against existing code: with
   // axes = 1 every ellipsoid is the unit ball, so the minimal intersection
   // radius of a family is the minimum enclosing ball radius of its centres and
@@ -208,7 +208,7 @@ test('ellipsoidCechComplex - isotropic limit reproduces the Euclidean Čech comp
   for (const d of [2, 3]) {
     const points = randomCloud(20, d, 0x1234 + d);
     const radius = 0.8;
-    const nerve = tda.ellipsoidCechComplex(points, { neighbors: 6, axes: 1, maxSimplexDim: 3, maxRadius: radius });
+    const nerve = tda.ellipsoidalCechComplex(points, { neighbors: 6, axes: 1, maxSimplexDim: 3, maxRadius: radius });
     const cech = tda.cechComplex(points, { maxRadius: radius, maxSimplexDim: 3 });
 
     assert.strictEqual(nerve.scale, cech.scale, `d ${d}: the two scales differ`);
@@ -231,7 +231,7 @@ test('ellipsoidCechComplex - isotropic limit reproduces the Euclidean Čech comp
     `worst relative deviation from cechComplex is ${worst.toExponential(3)} (measured 3.1e-16)`);
 });
 
-test('ellipsoidCechComplex - values are radii: half the edge-length scale', () => {
+test('ellipsoidalCechComplex - values are radii: half the edge-length scale', () => {
   // The scale this builder reports, pinned three ways.
   //
   // (1) axes = 1: the complex IS cechComplex's, the same simplices with the
@@ -241,7 +241,7 @@ test('ellipsoidCechComplex - values are radii: half the edge-length scale', () =
   //     difference between the two solvers can order the tie either way.
   for (const d of [2, 3]) {
     const points = randomCloud(16, d, 0x5CA1E + d);
-    const nerve = tda.ellipsoidCechComplex(points, { neighbors: 6, axes: 1, maxSimplexDim: 3, maxRadius: 0.9 });
+    const nerve = tda.ellipsoidalCechComplex(points, { neighbors: 6, axes: 1, maxSimplexDim: 3, maxRadius: 0.9 });
     const cech = tda.cechComplex(points, { maxRadius: 0.9, maxSimplexDim: 3 });
     assert.strictEqual(nerve.scale, 'radius');
     const got = valueMap(nerve);
@@ -270,8 +270,8 @@ test('ellipsoidCechComplex - values are radii: half the edge-length scale', () =
   const q = 1.5;
   for (const d of [2, 3]) {
     const points = randomCloud(18, d, 0x2AD1 + d);
-    const nerve = tda.ellipsoidCechComplex(points, { neighbors: 6, axes: q, maxSimplexDim: 3, maxRadius: 0.9 });
-    const flag = valueMap(tda.ellipsoidRipsComplex(points, { neighbors: 6, axes: q, maxSimplexDim: 1, maxEdgeLength: 1.8 }));
+    const nerve = tda.ellipsoidalCechComplex(points, { neighbors: 6, axes: q, maxSimplexDim: 3, maxRadius: 0.9 });
+    const flag = valueMap(tda.ripsTypeEllipsoidComplex(points, { neighbors: 6, axes: q, maxSimplexDim: 1, maxFiltration: 1.8 }));
     const meb = valueMap(tda.cechComplex(points, { maxRadius: 0.9, maxSimplexDim: 3 }));
     for (const g of tda.ellipsoids(points, { neighbors: 6, axes: q })) {
       assert.deepStrictEqual([g.semiAxes[0], g.semiAxes[d - 1]], [1, 1 / q]);
@@ -301,9 +301,9 @@ test('ellipsoidCechComplex - values are radii: half the edge-length scale', () =
   }
 });
 
-test('ellipsoidCechComplex - maxSimplexDim 0 gives vertices only', () => {
+test('ellipsoidalCechComplex - maxSimplexDim 0 gives vertices only', () => {
   const points = randomCloud(9, 2, 0x0D1);
-  const result = tda.ellipsoidCechComplex(points, { neighbors: 4, axes: 2, maxSimplexDim: 0 });
+  const result = tda.ellipsoidalCechComplex(points, { neighbors: 4, axes: 2, maxSimplexDim: 0 });
   assert.strictEqual(simplicesOf(result).length, 9);
   for (const s of simplicesOf(result)) {
     assert.strictEqual(s.vertices.length, 1);
@@ -311,11 +311,11 @@ test('ellipsoidCechComplex - maxSimplexDim 0 gives vertices only', () => {
   }
 });
 
-test('ellipsoidCechComplex - the cutoff drops exactly what it should', () => {
+test('ellipsoidalCechComplex - the cutoff drops exactly what it should', () => {
   const points = randomCloud(20, 2, 0xCAB);
-  const uncapped = tda.ellipsoidCechComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 });
+  const uncapped = tda.ellipsoidalCechComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2 });
   const cap = 0.65;
-  const capped = tda.ellipsoidCechComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2, maxRadius: cap });
+  const capped = tda.ellipsoidalCechComplex(points, { neighbors: 7, axes: 2, maxSimplexDim: 2, maxRadius: cap });
   const have = valueMap(capped);
 
   let expected = 0;
@@ -331,50 +331,50 @@ test('ellipsoidCechComplex - the cutoff drops exactly what it should', () => {
   assert.ok(capped.filtrations.length < uncapped.filtrations.length);
 });
 
-test('ellipsoidCechComplex - rejects invalid arguments', () => {
+test('ellipsoidalCechComplex - rejects invalid arguments', () => {
   const points = randomCloud(8, 2, 0xBAD);
   const range = (message) => ({ name: 'RangeError', message });
 
-  assert.throws(() => tda.ellipsoidCechComplex({ coords: points.coords, d: 4 }, { neighbors: 5, axes: 2 }),
+  assert.throws(() => tda.ellipsoidalCechComplex({ coords: points.coords, d: 4 }, { neighbors: 5, axes: 2 }),
     range(/^points\.d must be 2 or 3, got 4$/));
-  assert.throws(() => tda.ellipsoidCechComplex({ coords: points.coords, d: 1 }, { neighbors: 5, axes: 2 }),
+  assert.throws(() => tda.ellipsoidalCechComplex({ coords: points.coords, d: 1 }, { neighbors: 5, axes: 2 }),
     range(/^points\.d must be 2 or 3, got 1$/));
-  assert.throws(() => tda.ellipsoidCechComplex({ coords: Float64Array.of(0, 1, 2), d: 2 }, { neighbors: 5, axes: 2 }),
+  assert.throws(() => tda.ellipsoidalCechComplex({ coords: Float64Array.of(0, 1, 2), d: 2 }, { neighbors: 5, axes: 2 }),
     range(/^points\.coords must hold a positive whole number of points of 2 coordinates, got length 3$/));
-  assert.throws(() => tda.ellipsoidCechComplex({ coords: Float64Array.of(0, 1), d: 2 }, { neighbors: 5, axes: 2 }),
+  assert.throws(() => tda.ellipsoidalCechComplex({ coords: Float64Array.of(0, 1), d: 2 }, { neighbors: 5, axes: 2 }),
     range(/^points must hold at least 2 points, got 1$/));
-  assert.throws(() => tda.ellipsoidCechComplex(points, { neighbors: 1, axes: 2 }),
+  assert.throws(() => tda.ellipsoidalCechComplex(points, { neighbors: 1, axes: 2 }),
     range(/^neighbors must be an integer from 2 to 2147483647, got 1$/));
-  assert.throws(() => tda.ellipsoidCechComplex(points, { neighbors: 5.5, axes: 2 }),
+  assert.throws(() => tda.ellipsoidalCechComplex(points, { neighbors: 5.5, axes: 2 }),
     range(/^neighbors must be an integer from 2 to 2147483647, got 5\.5$/));
-  assert.throws(() => tda.ellipsoidCechComplex(points, { neighbors: 5, axes: 0.5 }),
+  assert.throws(() => tda.ellipsoidalCechComplex(points, { neighbors: 5, axes: 0.5 }),
     range(/^axes must be a finite ratio >= 1 or 'pca', got 0\.5$/));
-  assert.throws(() => tda.ellipsoidCechComplex(points, { neighbors: 5, axes: 'ratio' }),
+  assert.throws(() => tda.ellipsoidalCechComplex(points, { neighbors: 5, axes: 'ratio' }),
     { name: 'TypeError', message: /^axes must be a number or 'pca', got string ratio$/ });
-  assert.throws(() => tda.ellipsoidCechComplex(points, { neighbors: 5, axes: Infinity }),
+  assert.throws(() => tda.ellipsoidalCechComplex(points, { neighbors: 5, axes: Infinity }),
     range(/^axes must be a finite ratio >= 1 or 'pca', got Infinity$/));
-  assert.throws(() => tda.ellipsoidCechComplex(points, { neighbors: 5, axes: 2, maxSimplexDim: -1 }),
+  assert.throws(() => tda.ellipsoidalCechComplex(points, { neighbors: 5, axes: 2, maxSimplexDim: -1 }),
     range(/^maxSimplexDim must be an integer from 0 to 2147483647, got -1$/));
-  assert.throws(() => tda.ellipsoidCechComplex(points, { neighbors: 5, axes: 2, maxRadius: 0 }),
+  assert.throws(() => tda.ellipsoidalCechComplex(points, { neighbors: 5, axes: 2, maxRadius: 0 }),
     range(/^maxRadius must be positive, got 0$/));
-  assert.throws(() => tda.ellipsoidCechComplex(points, { neighbors: 5, axes: 2, maxRadius: -3 }),
+  assert.throws(() => tda.ellipsoidalCechComplex(points, { neighbors: 5, axes: 2, maxRadius: -3 }),
     range(/^maxRadius must be positive, got -3$/));
 });
 
-test('ellipsoidCechComplex - requires the module to be loaded', async () => {
+test('ellipsoidalCechComplex - requires the module to be loaded', async () => {
   const points = { coords: Float64Array.of(0, 0, 1, 1), d: 2 };
   tda.unload();
   try {
     assert.throws(
-      () => tda.ellipsoidCechComplex(points, { neighbors: 2, axes: 2, maxSimplexDim: 1 }),
+      () => tda.ellipsoidalCechComplex(points, { neighbors: 2, axes: 2, maxSimplexDim: 1 }),
       { name: 'Error', message: '@topolab/tda is not loaded: await load() first' });
   } finally {
     await tda.load();
   }
-  assert.ok(tda.ellipsoidCechComplex(points, { neighbors: 2, axes: 2, maxSimplexDim: 1 }).filtrations.length > 0);
+  assert.ok(tda.ellipsoidalCechComplex(points, { neighbors: 2, axes: 2, maxSimplexDim: 1 }).filtrations.length > 0);
 });
 
-test('ellipsoidCechComplex - feeds persistence and outlives the flag complex on a loop', async () => {
+test('ellipsoidalCechComplex - feeds persistence and outlives the flag complex on a loop', async () => {
   // End to end, and the reason the construction is worth having. The flag
   // complex fills a loop as soon as its triples touch pairwise, which is
   // earlier than they share a point, so it kills the loop early. The nerve
@@ -390,14 +390,14 @@ test('ellipsoidCechComplex - feeds persistence and outlives the flag complex on 
   };
 
   const nerveOptions = { neighbors: 8, axes: 2, maxSimplexDim: 2, maxRadius: 2.25 };
-  const nerveComplex = tda.ellipsoidCechComplex(points, nerveOptions);
+  const nerveComplex = tda.ellipsoidalCechComplex(points, nerveOptions);
   const nerveDiagram = tda.persistence(nerveComplex, { coeff: 2 });
   assert.strictEqual(nerveDiagram.scale, 'radius');
   // The one-call form reduces the same complex: the same diagram, pair for pair.
-  assert.deepStrictEqual(tda.ellipsoidCechPersistence(points, { ...nerveOptions, coeff: 2 }), nerveDiagram);
+  assert.deepStrictEqual(tda.ellipsoidalCechPersistence(points, { ...nerveOptions, coeff: 2 }), nerveDiagram);
   const nerve = bars(nerveDiagram);
   const flag = bars(tda.persistence(
-    tda.ellipsoidRipsComplex(points, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 4.5 }), { coeff: 2 }));
+    tda.ripsTypeEllipsoidComplex(points, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxFiltration: 4.5 }), { coeff: 2 }));
 
   // Measured (60 points, k = 8, q = 2):
   //   nerve H1: 1.6534 [0.139, 1.792] (radius), then 0.0237 -> a 69.8x
@@ -421,13 +421,13 @@ test('ellipseEdgeAndFaceTie', () => {
     1.03, 0.01, 0.78, 0.61, 0.01, 1.05, -0.6, 0.8, -1, 0, 0.01, -0.98, 0.6, -0.8,
   ]) };
   const options = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
-  const h1 = tda.ellipsoidCechPersistence(points, options).pairs[1];
+  const h1 = tda.ellipsoidalCechPersistence(points, options).pairs[1];
   assert.strictEqual(h1.length / 2, 1);
   assert.ok(Math.abs(h1[0] - 0.8412099102346904) < 1e-6);
   assert.ok(Math.abs(h1[1] - 1.9054046634371795) < 1e-9);
-  const cut = tda.ellipsoidCechPersistence(points, { ...options, maxRadius: 1.8239542 });
+  const cut = tda.ellipsoidalCechPersistence(points, { ...options, maxRadius: 1.8239542 });
   assert.strictEqual(cut.pairs[1].length / 2, 1);
-  const values = valueMap(tda.ellipsoidCechComplex(points, options));
+  const values = valueMap(tda.ellipsoidalCechComplex(points, options));
   assert.ok(values.has('0,4'));
   assert.strictEqual(values.get('0,4,5'), values.get('0,4'));
   assert.strictEqual(values.get('0,4,6'), values.get('0,4'));

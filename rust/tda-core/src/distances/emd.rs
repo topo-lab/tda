@@ -36,7 +36,7 @@
 //! No constant in the solver has the dimension of a cost: costs are only
 //! compared with costs, sums of costs and their own rounding, so multiplying
 //! every cost by `k` changes nothing but the rounding of `kC` (see the last
-//! paragraph of **Certified pivots**).
+//! paragraph of **Reduced-cost checks**).
 //!
 //! **Integer masses.** If every mass is a whole multiple `k·w` of the
 //! smallest positive mass `w` (as computed in floating point) and the two
@@ -70,7 +70,8 @@
 //! block's best so far. Tree arcs and arcs never priced read `+∞` from a
 //! pricing copy of the costs.
 //!
-//! **Certified pivots.** The potentials `π` are updated incrementally and
+//! **Reduced-cost checks.** Check each candidate arc’s reduced cost.
+//! Pivot only when its sign is provably negative. The potentials `π` are updated incrementally and
 //! only guide the search. A candidate enters only if its reduced cost, summed
 //! over its cycle in the tree (the arc's cost, then the costs on the two tree
 //! paths to their meeting point, accumulated with error-free sums), is
@@ -652,7 +653,7 @@ impl<'a> NetworkSimplex<'a> {
         }
     }
 
-    /// Solve: block-search passes with certified pivots; when a pass finds no
+    /// Solve: block-search passes with reduced-cost checks; when a pass finds no
     /// candidate, a full pass with fresh potentials; stop when that pivots on
     /// nothing.
     fn solve(&mut self) -> Result<(), OtError> {

@@ -453,7 +453,7 @@ export interface IntervalApproximation {
   readonly compressed: Uint32Array;
   /** `δ(I)`: the interval approximation (Definition 3.25); may be negative. */
   readonly delta: Int32Array;
-  /** `δ̃(I)` (Definition 4.5): on a row, that row's persistence diagram (Proposition 4.6). */
+  /** δ̃ on a one-row interval gives the corresponding diagram multiplicity. See [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Definition 4.5 and Proposition 4.6. */
   readonly deltaTilde: Int32Array;
   /** A negative δ: by Proposition 6.2 the module has a non-interval summand. */
   readonly hasNegative: boolean;
@@ -499,7 +499,7 @@ export interface CpdLineSegmentV2 {
   readonly note: string | null;
 }
 
-/** The `topolab.cpd.v2` record: the connected persistence diagram with line segments between the rows (https://topolab.ai/tda/docs/guides/commutative-ladders/). */
+/** The versioned record uses an exclusive right endpoint, one greater than the last included column. The `topolab.cpd.v2` record contains the connected persistence diagram with line segments between the rows (https://topolab.ai/tda/docs/guides/commutative-ladders/). */
 export interface CpdRecordV2 {
   readonly schema: 'topolab.cpd.v2';
   readonly title: string;
@@ -700,7 +700,8 @@ export function cl4Catalogue(): { readonly indecomposables: readonly CL4Indecomp
 }
 
 /**
- * An indecomposable of CL(n), `n ≤ 4`, through its extension by zero into
+ * An indecomposable representation of the equioriented commutative ladder CL(n). This catalogue covers 1 ≤ n ≤ 4.
+ * The catalogue uses extension by zero into
  * CL(4) (the first `4 − n` columns padded with zero spaces).
  */
 export interface CLnIndecomposable {

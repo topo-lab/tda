@@ -134,20 +134,20 @@ fn power_of_two_scales_give_the_same_mosaic_and_scaled_values() {
             // Overflow counts are in input units, so unlike the mosaic they
             // change with scale.
             let infinite = s.values.iter().filter(|v| !v.is_finite()).count();
-            assert_eq!(d.clamped_cells == 0, infinite == 0);
-            assert!(d.clamped_cells <= d.num_mosaic_cells);
-            assert!(d.clamped_cells <= infinite);
+            assert_eq!(d.cells_with_nonfinite_squared_radius == 0, infinite == 0);
+            assert!(d.cells_with_nonfinite_squared_radius <= d.num_mosaic_cells);
+            assert!(d.cells_with_nonfinite_squared_radius <= infinite);
             if infinite == s.len() {
-                assert_eq!(d.clamped_cells, d.num_mosaic_cells);
+                assert_eq!(d.cells_with_nonfinite_squared_radius, d.num_mosaic_cells);
             }
-            d.clamped_cells = 0;
-            du.clamped_cells = 0;
-            d.squared_radius_bound = 0.0;
-            du.squared_radius_bound = 0.0;
+            d.cells_with_nonfinite_squared_radius = 0;
+            du.cells_with_nonfinite_squared_radius = 0;
+            d.squared_radius_reference = 0.0;
+            du.squared_radius_reference = 0.0;
             assert_eq!(d, du, "seed {seed}, k {k}, 2^{j}: diagnostics");
             assert_eq!(
-                s.diagnostics.squared_radius_bound.to_bits(),
-                scaled(unit.diagnostics.squared_radius_bound, 2 * j).to_bits()
+                s.diagnostics.squared_radius_reference.to_bits(),
+                scaled(unit.diagnostics.squared_radius_reference, 2 * j).to_bits()
             );
         }
     }

@@ -118,7 +118,7 @@ pub struct Diagnostics {
     pub num_top_rhomboids: usize,
     /// Mosaic cells (vertices included) whose squared radius is `+inf`
     /// from overflow or a dependent support, over all radii.
-    pub clamped_cells: usize,
+    pub cells_with_nonfinite_squared_radius: usize,
     /// `A_I` side tests redone in exact arithmetic.
     pub exact_sign_fallbacks: usize,
     /// Rhomboids left without a radius by the interval sweep, plus cells not
@@ -131,9 +131,8 @@ pub struct Diagnostics {
     pub used_exact_fallback: bool,
     /// Simplices emitted more than once (0).
     pub duplicate_simplices: usize,
-    /// Historical clipping threshold, `4 (bounding-box diagonal)^2`
-    /// (or `+inf` for a zero diagonal); informational only.
-    pub squared_radius_bound: f64,
+    /// Four times the squared bounding-box diagonal, or +∞ for a zero diagonal. Returned radii may exceed this reference.
+    pub squared_radius_reference: f64,
 }
 
 /// The order-k Delaunay mosaic: the mosaic vertices and the closed simplicial
@@ -242,7 +241,7 @@ pub fn order_k_delaunay_mosaic(
 /// `max_squared_radius` (npm's default `Infinity`: a non-positive value or
 /// NaN keeps every simplex here); `maxSimplexDim` is `max_simplex_dim`
 /// (default 3); `coeff` is `coeff_field` (default 2); `minPersistence`
-/// (default 0) is [`crate::min_persistence::is_long`] applied to the pairs;
+/// (default 0) is [`crate::min_persistence::keeps_pair`] applied to the pairs;
 /// `complex: true` is these steps called apart.
 ///
 /// # Errors

@@ -227,7 +227,7 @@ fn alpha_and_k_fold_values_in_the_subnormal_range_are_the_nearest_doubles() {
                     continue;
                 };
                 // Values beyond the builder's bound are +inf by design.
-                let bound = c.diagnostics.squared_radius_bound;
+                let bound = c.diagnostics.squared_radius_reference;
                 if c.values[s] == f64::INFINITY && exact[d][i].round() >= bound * (1.0 - 1e-9) {
                     continue;
                 }

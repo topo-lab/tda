@@ -52,5 +52,5 @@ fn two_horizontal_neighbourhoods_reject_unrepresentable_vertical_contact() {
     opts.fit.axes_ratio = 2.;
     let ok = cech::simplices(&points, 2, &opts).unwrap();
     assert_eq!(ok.offsets.len(), 11);
-    assert!(ok.values.contains(&(2. * gap)));
+    assert!(ok.values.contains(&gap));
 }

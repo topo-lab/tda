@@ -20,7 +20,7 @@
 //! [`DiagramMatching`]: the distance and the matched index pairs, `None`
 //! standing for the diagonal.
 //!
-//! The files of this module other than this one are verbatim copies of the
+//! The files of this module other than this one are copies with localized documentation and diagnostics of the
 //! module `persistence` of the crate `topolab-ot` and of the network simplex
 //! and helpers it calls, so the distances of `topolab-tda` and `topolab-ot`
 //! are one code. Their powers come from [`musl_math`]'s `pow`, so the
@@ -65,4 +65,29 @@ mod persistence;
 pub(crate) mod util;
 
 pub use error::OtError as DistanceError;
-pub use persistence::{bottleneck, wasserstein, DiagramMatching, Pair as MatchedPair};
+pub use persistence::{bottleneck, DiagramMatching, Pair as MatchedPair};
+
+/// Exact q-Wasserstein distance of diagrams D and E with ground norm p.
+/// The returned distance already includes the 1/q power.
+pub fn wasserstein(
+    dgm1: &[f64],
+    dgm2: &[f64],
+    order: f64,
+    internal_p: f64,
+) -> Result<DiagramMatching, DistanceError> {
+    persistence::wasserstein(dgm1, dgm2, order, internal_p).map_err(|e| match e {
+        DistanceError::TooLarge {
+            needed,
+            unit,
+            limit,
+            ..
+        } => DistanceError::TooLarge {
+            what: "distances::wasserstein",
+            needed,
+            unit,
+            limit,
+            hint: "Use fewer points or distances::bottleneck.",
+        },
+        other => other,
+    })
+}

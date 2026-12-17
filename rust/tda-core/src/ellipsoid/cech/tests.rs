@@ -1,5 +1,5 @@
 use super::*;
-use crate::ellipsoid::{fit_ellipsoids, pair_birth, AxesMode};
+use crate::ellipsoid::{fit_ellipsoids, pair_minimal_intersection_radius, AxesMode};
 
 /// An ellipsoid given by its precision matrix `M` (all the MIR solver reads).
 fn precision(m: [f64; 4], c: [f64; 2]) -> Ellipsoid {
@@ -118,7 +118,7 @@ fn two_members_agree_with_the_pair_solver() {
     let fits = fit_ellipsoids(&pts, 3, &o).unwrap();
     for i in 0..10 {
         let (a, b) = (&fits[i], &fits[i + 10]);
-        let p = pair_birth(a, b, 1e-12, 200).unwrap();
+        let p = pair_minimal_intersection_radius(a, b, 1e-12, 200).unwrap();
         let m = mir(&[a, b], 1e-12, 256).unwrap();
         assert!((m.radius_lower - p.radius).abs() <= 1e-9 * p.radius, "{i}");
     }
@@ -218,7 +218,7 @@ fn the_complex_halves_the_values_and_keeps_the_rips_edges() {
     );
     assert_eq!(
         complex(&pts, 2, 4, 2.0, 16, 0.6).unwrap_err(),
-        Error::Invalid("ellipsoid_cech_complex: maxSimplexDim must be at most 15, got 16".into())
+        Error::Invalid("ellipsoidal_cech_complex: maxSimplexDim must be at most 15, got 16".into())
     );
 }
 
@@ -236,7 +236,7 @@ fn the_budget_is_a_runtime_error() {
     assert_eq!(
         simplices(&pts, 2, &o).unwrap_err(),
         Error::TooLarge(
-            "ellipsoid_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
+            "ellipsoidal_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
                 .into()
         )
     );
@@ -260,7 +260,7 @@ fn without_a_cutoff_the_nerve_is_counted_before_it_is_solved() {
     assert_eq!(
         simplices(&pts, 2, &opts(161)).unwrap_err(),
         Error::TooLarge(
-            "ellipsoid_cech_complex: more than 161 simplices; use a smaller maxRadius or maxSimplexDim"
+            "ellipsoidal_cech_complex: more than 161 simplices; use a smaller maxRadius or maxSimplexDim"
                 .into()
         )
     );
@@ -308,9 +308,9 @@ fn a_candidate_is_never_inherited_from_an_edge() {
     assert_eq!(s.values.len(), 7);
     let (edges, triangle) = (&s.values[3..6], s.values[6]);
     assert!(edges.iter().all(|&e| triangle > e), "{triangle} {edges:?}");
-    // 2 * circumradius of (1, 0.2), (0.2, 1), (0, 0).
+    // Circumradius of (1, 0.2), (0.2, 1), (0, 0).
     assert!(
-        (triangle - 2.0 * 0.612_825_877_028_341_1).abs() < 1e-8,
+        (triangle - 0.612_825_877_028_341_1).abs() < 1e-8,
         "{triangle}"
     );
 }
@@ -435,7 +435,7 @@ fn ellipsoid_contact_is_unchanged_by_a_duplicate_or_an_interior_point() {
         )
         .unwrap();
         let edge = s.values[5]; // (0, 2)
-        assert!((edge - 1.25).abs() < 1e-12);
+        assert!((edge - 0.625).abs() < 1e-12);
         assert_eq!(s.values[10], edge); // (0, 1, 2)
         assert_eq!(s.values[12], edge); // (0, 2, 3)
         assert_eq!(s.values[14], edge);
@@ -466,7 +466,7 @@ fn an_unconverged_pair_cannot_replace_a_tighter_intersection_bound() {
             .windows(2)
             .position(|w| &s.vertices[w[0] as usize..w[1] as usize] == vertices)
             .unwrap();
-        0.5 * s.values[i]
+        s.values[i]
     };
     let reference = 1.8239544052133159;
     assert!(radius(&[0, 4]) < reference - 1e-6);

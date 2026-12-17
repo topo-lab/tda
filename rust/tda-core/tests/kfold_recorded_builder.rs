@@ -54,7 +54,7 @@ fn packed(c: &OrderKDelaunayMosaic) -> Vec<f64> {
     for x in [
         d.num_octahedra,
         d.num_top_rhomboids,
-        d.clamped_cells,
+        d.cells_with_nonfinite_squared_radius,
         d.exact_sign_fallbacks,
         d.incomplete_rhomboid_intervals,
         d.hidden_level_vertices,
@@ -63,7 +63,7 @@ fn packed(c: &OrderKDelaunayMosaic) -> Vec<f64> {
     }
     out.push(if d.used_exact_fallback { 1.0 } else { 0.0 });
     out.push(d.duplicate_simplices as f64);
-    out.push(d.squared_radius_bound);
+    out.push(d.squared_radius_reference);
     out.push(d.num_points as f64);
     out
 }

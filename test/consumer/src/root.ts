@@ -14,17 +14,17 @@ import {
   cechComplex,
   cechPersistence,
   chromaticAlphaComplex,
-  colorSubcomplex,
+  chromaticSubcomplexIndices,
   coupledAlphaComplex,
   cubicalComplex,
   cubicalPersistence,
   delaunayCechComplex,
   diagramBottleneck,
   diagramWasserstein,
-  ellipsoidCechComplex,
-  ellipsoidCechPersistence,
-  ellipsoidRipsComplex,
-  ellipsoidRipsPersistence,
+  ellipsoidalCechComplex,
+  ellipsoidalCechPersistence,
+  ripsTypeEllipsoidComplex,
+  ripsTypeEllipsoidPersistence,
   ellipsoids,
   flatten,
   insertOp,
@@ -68,10 +68,10 @@ import {
   type DiagramMatching,
   type DiagramWassersteinOptions,
   type DistanceMatrix,
-  type EllipsoidCechPersistenceOptions,
+  type EllipsoidalCechPersistenceOptions,
   type EllipsoidGeometry,
-  type EllipsoidRipsComplexOptions,
-  type FlattenableComplex,
+  type RipsTypeEllipsoidComplexOptions,
+  type ComplexWithOptionalProjection,
   type Grid,
   type ImageBounds,
   type InsertOp,
@@ -192,18 +192,18 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   const C: BuilderPersistence = cechPersistence(square, { maxRadius: 2, maxSimplexDim: 2, complex: true });
   same(firstPair(C.pairs[1], 'Čech H1'), [0.5, half], 'Čech H1 of the square', 1e-12);
   expect(C.complex !== undefined && C.complex.scale === 'radius', 'cechPersistence({ complex: true })');
-  const dc: FlattenableComplex = delaunayCechComplex(square, { maxRadius: Infinity });
-  expect(dc.flattened === undefined, 'no flattening asked for');
+  const dc: ComplexWithOptionalProjection = delaunayCechComplex(square, { maxRadius: Infinity });
+  expect(dc.projectionInfo === undefined, 'no flattening asked for');
   same(firstPair(persistence(dc).pairs[1], 'Delaunay–Čech H1'), [0.5, half], 'Delaunay–Čech H1', 1e-12);
 
   // Alpha is 3D: the regular tetrahedron's faces close a cavity at squared radius 8/3, filled at 3.
   const tetra: PointCloud = pointCloud([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]);
   const alphaOpts: AlphaComplexOptions = { weights: [0, 0, 0, 0] };
-  const alpha: FlattenableComplex = alphaComplex(tetra, alphaOpts);
+  const alpha: ComplexWithOptionalProjection = alphaComplex(tetra, alphaOpts);
   expect(alpha.scale === 'squaredRadius' && alpha.filtrations.length === 15, 'alpha complex of the tetrahedron');
   const A: AlphaPersistence = alphaPersistence(tetra, { complex: true, coeff: 2 });
   same(firstPair(A.pairs[2], 'alpha H2'), [8 / 3, 3], 'alpha H2 of the tetrahedron', 1e-12);
-  const alphaFromPersistence: FlattenableComplex | undefined = A.complex;
+  const alphaFromPersistence: ComplexWithOptionalProjection | undefined = A.complex;
   expect(alphaFromPersistence?.filtrations.length === alpha.filtrations.length, 'alphaPersistence({ complex: true })');
 
   const colors = [0, 0, 0, 1];
@@ -218,12 +218,12 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   const chromatic: Complex = chromaticAlphaComplex(tetra, layerOpts);
   const prefixOptions: ChromaticAlphaLayersOptions = { ...layerOpts, layers: 3 };
   const layers: ChromaticAlphaLayers = chromaticAlphaComplex(tetra, prefixOptions);
-  const firstTwo: Uint32Array = colorSubcomplex(chromatic, layerOpts.colors, [0, 1]);
+  const firstTwo: Uint32Array = chromaticSubcomplexIndices(chromatic, layerOpts.colors, [0, 1]);
   same(firstTwo, Array.from(layers.rows[1]!), 'the second layer equals the induced two-colour subcomplex');
   same(layers.rows.map((row) => row.length), [3, 7, 15], 'nested subcomplexes of a tetrahedron');
 
   // --- witness, order-k Delaunay mosaic ----------------------------------------------
-  const witnessOpts: WitnessComplexOptions = { landmarks: 10, maxAlphaSquare: 2, maxSimplexDim: 2 };
+  const witnessOpts: WitnessComplexOptions = { numLandmarks: 10, maxAlphaSquare: 2, maxSimplexDim: 2 };
   const witness: Complex = witnessComplex(pointCloud(witnessRows()), witnessOpts);
   expect(witness.filtrations.length === 127, `witness complex: ${witness.filtrations.length} simplices`);
   same(persistence(witness).pairs[1] ?? [], [0, 1.9171547161999998], 'witness H1');
@@ -240,18 +240,18 @@ export async function useRoot(expectedVersion: string): Promise<void> {
 
   // --- ellipsoids ----------------------------------------------------------
   const ellipse: PointCloud = pointCloud(ellipseRows);
-  const ellipsoidOpts: EllipsoidRipsComplexOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
-  expect(ellipsoidRipsComplex(ellipse, ellipsoidOpts).filtrations.length === 298, 'ellipsoid Rips complex size');
-  const ER: BuilderPersistence = ellipsoidRipsPersistence(ellipse, ellipsoidOpts);
+  const ellipsoidOpts: RipsTypeEllipsoidComplexOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
+  expect(ripsTypeEllipsoidComplex(ellipse, ellipsoidOpts).filtrations.length === 298, 'ellipsoid Rips complex size');
+  const ER: BuilderPersistence = ripsTypeEllipsoidPersistence(ellipse, ellipsoidOpts);
   same(ER.pairs[1] ?? [], [1.3574889277338271, 3.668906486762351], 'ellipsoid Rips H1');
   const fitted: EllipsoidGeometry[] = ellipsoids(ellipse, { neighbors: 4, axes: 2 });
   const first = fitted[0];
   expect(first !== undefined, 'one ellipsoid per point');
   same(first.center, [2, 0], 'first ellipsoid centre', 1e-12);
   same(first.semiAxes, [1, 0.5], 'first ellipsoid semi-axes', 1e-12);
-  const nerveOpts: EllipsoidCechPersistenceOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
-  expect(ellipsoidCechComplex(ellipse, nerveOpts).filtrations.length === 235, 'ellipsoid Čech complex size');
-  const nerve: BuilderPersistence = ellipsoidCechPersistence(ellipse, nerveOpts);
+  const nerveOpts: EllipsoidalCechPersistenceOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
+  expect(ellipsoidalCechComplex(ellipse, nerveOpts).filtrations.length === 235, 'ellipsoid Čech complex size');
+  const nerve: BuilderPersistence = ellipsoidalCechPersistence(ellipse, nerveOpts);
   expect((nerve.pairs[1]?.length ?? 0) / 2 === 2 && nerve.scale === 'radius', 'ellipsoid Čech H1 count');
 
   // --- wings ---------------------------------------------------------------

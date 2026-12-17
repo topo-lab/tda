@@ -119,6 +119,10 @@ impl OtError {
                 num(*index as f64),
                 num(*value)
             ),
+            OtError::TooLarge { what: "distances::wasserstein", needed, limit, .. } => format!(
+                "distances::wasserstein exceeds the cost-entry limit. Use fewer points or distances::bottleneck. Required {} cost entries, limit {}.",
+                num(*needed as f64),num(*limit as f64)
+            ),
             OtError::TooLarge {
                 what,
                 needed,

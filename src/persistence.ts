@@ -27,7 +27,7 @@ import type { CapacityError, CapacityDetails } from './memory.js';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = any;
 
-const SCALES: readonly Scale[] = ['edgeLength', 'radius', 'squaredRadius', 'alphaSquare', 'epsilon', 'stepLength', 'value'];
+const SCALES: readonly Scale[] = ['edgeLength', 'twiceRadius', 'radius', 'squaredRadius', 'alphaSquare', 'epsilon', 'stepLength', 'value'];
 
 const INT32_MIN = -2147483648;
 const INT32_MAX = 2147483647;
@@ -168,7 +168,7 @@ export function persistence(complex: ComplexLike, opts?: PersistenceOptions): Di
   // with no values goes to the engine, which refuses it.
   if (isEmptyComplex(c)) return diagramOf(new Float64Array(0), c.top, c.scale, coeff);
   return call('persistence', (m) =>
-    diagramOf(m.persistenceFlat(c.vertices, c.offsets, c.filtrations, coeff), c.top, c.scale, coeff, minPersistence)
+    diagramOf(m.persistenceFlat(c.vertices, c.offsets, c.filtrations, coeff), c.top, c.scale, coeff, minPersistence, 'persistence')
   );
 }
 
@@ -381,7 +381,7 @@ export function ripsPersistence(points: PointCloud | DistanceMatrix, opts?: Rips
       const flat: Float64Array = matrix
         ? m.ripsPersistenceFromDistanceMatrixFlat(...head, maxDim, maxEdgeLength, coeff)
         : m.ripsPersistenceFlat(...head, maxDim, maxEdgeLength, coeff);
-      return diagramOf(flat, maxDim, 'edgeLength', coeff, minPersistence);
+      return diagramOf(flat, maxDim, 'edgeLength', coeff, minPersistence, 'ripsPersistence');
     }
     const kindCode = request.kind === 'cocycles' ? 1 : 0;
     const raw = matrix
@@ -444,10 +444,10 @@ export function cubicalPersistence(image: Grid, opts?: CubicalPersistenceOptions
       throw new RangeError(`construction 'V' takes a 2-D image (image.shape of length 2), got ${image.shape.length} axes`);
     }
     return call('cubicalPersistence', (m) =>
-      diagramOf(m.cubicalVertexPersistenceFlat(image.values, image.shape[1], image.shape[0]), top, 'value', coeff, minPersistence)
+      diagramOf(m.cubicalVertexPersistenceFlat(image.values, image.shape[1], image.shape[0]), top, 'value', coeff, minPersistence, 'cubicalPersistence')
     );
   }
-  return call('cubicalPersistence', (m) => diagramOf(m.cubicalPersistenceFlat(extents, image.values, coeff), top, 'value', coeff, minPersistence));
+  return call('cubicalPersistence', (m) => diagramOf(m.cubicalPersistenceFlat(extents, image.values, coeff), top, 'value', coeff, minPersistence, 'cubicalPersistence'));
 }
 
 // ---------------------------------------------------------------------------
@@ -638,9 +638,9 @@ export function zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagP
     const raw = m.zigzagPersistenceFlat(records, withValues);
     const indices: Float64Array = raw.indices;
     for (let i = 2; i < indices.length; i += 3) if (indices[i] === -1) indices[i] = Infinity;
-    const indexPairs = diagramOf(indices, top, 'value', 2, withValues ? 0 : minPersistence).pairs;
+    const indexPairs = diagramOf(indices, top, 'value', 2, withValues ? 0 : minPersistence, 'zigzagPersistence').pairs;
     const result: ZigzagPersistence = { indexPairs, scale: 'value', coeff: 2 };
-    if (withValues) result.pairs = diagramOf(raw.values, top, 'value', 2, minPersistence).pairs;
+    if (withValues) result.pairs = diagramOf(raw.values, top, 'value', 2, minPersistence, 'zigzagPersistence').pairs;
     return result;
   });
 }

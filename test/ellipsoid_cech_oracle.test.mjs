@@ -1,5 +1,5 @@
 /**
- * ellipsoidCechComplex and ellipsoidCechPersistence against
+ * ellipsoidalCechComplex and ellipsoidalCechPersistence against
  * test/fixtures/ellipsoid_rust/cech.txt, recorded by record.mjs there. Each case is replayed from the points and options stored
  * in the file and compared line by line: every field of the result in its
  * order, every number by its bits, and each refusal by class and message. The

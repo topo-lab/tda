@@ -345,8 +345,8 @@ fn rips_options(max_dim: u32, threshold: f64, modulus: u32) -> tda_core::rips::R
 
 /// `longPairsFlat`: the pairs with `death - birth > min_persistence` or
 /// `death = +inf`.
-pub fn long_pairs(flat: &[f64], min_persistence: f64) -> Vec<f64> {
-    tda_core::min_persistence::long_pairs(flat, min_persistence)
+pub fn filter_pairs(flat: &[f64], min_persistence: f64) -> Vec<f64> {
+    tda_core::min_persistence::filter_pairs(flat, min_persistence)
 }
 
 /// `ripsComplexFlat`.
@@ -833,7 +833,8 @@ fn reps_result(
     r: Result<tda_core::rips::RipsRepresentatives, Error>,
     min_persistence: f64,
 ) -> Out<Representatives> {
-    let out = tda_core::min_persistence::long_representatives(r.map_err(status)?, min_persistence);
+    let out =
+        tda_core::min_persistence::filter_representatives(r.map_err(status)?, min_persistence);
     pack_representatives(out)
 }
 
@@ -990,8 +991,23 @@ fn diagram_name(name: &'static str) -> &'static str {
 /// `diagramWasserstein` over its entry limit) is the package's size-limit
 /// refusal: ot-core's message after `input too large: `.
 fn diagram_failure(e: OtError) -> Failure {
-    if let OtError::TooLarge { .. } = e {
-        return too_large(e.message_with(js_number));
+    if let OtError::TooLarge {
+        needed,
+        unit,
+        limit,
+        ..
+    } = e
+    {
+        return too_large(
+            OtError::TooLarge {
+                what: "diagramWasserstein",
+                needed,
+                unit,
+                limit,
+                hint: "(about 4096 finite points per side); use fewer points or diagramBottleneck",
+            }
+            .message_with(js_number),
+        );
     }
     let range = !matches!(e, OtError::IterationLimit | OtError::Infeasible);
     let renamed = match e {

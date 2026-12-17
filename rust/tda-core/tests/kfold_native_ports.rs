@@ -62,7 +62,7 @@ fn packed(c: &OrderKDelaunayMosaic) -> Vec<f64> {
     for x in [
         d.num_octahedra,
         d.num_top_rhomboids,
-        d.clamped_cells,
+        d.cells_with_nonfinite_squared_radius,
         d.exact_sign_fallbacks,
         d.incomplete_rhomboid_intervals,
         d.hidden_level_vertices,
@@ -71,7 +71,7 @@ fn packed(c: &OrderKDelaunayMosaic) -> Vec<f64> {
     }
     out.push(if d.used_exact_fallback { 1.0 } else { 0.0 });
     out.push(d.duplicate_simplices as f64);
-    out.push(d.squared_radius_bound);
+    out.push(d.squared_radius_reference);
     out.push(d.num_points as f64);
     out
 }
@@ -321,12 +321,12 @@ fn at_k_1_the_cover_is_the_alpha_complex_above_the_historical_bound() {
         .map(|(key, _)| alpha_map[key])
         .collect();
     assert!(clamped.is_empty(), "finite alpha radii must be retained");
-    assert!(kf.values.iter().any(|&v| v > d.squared_radius_bound));
-    assert_eq!(clamped.len(), d.clamped_cells);
+    assert!(kf.values.iter().any(|&v| v > d.squared_radius_reference));
+    assert_eq!(clamped.len(), d.cells_with_nonfinite_squared_radius);
     assert!(
-        clamped.iter().all(|&va| va > d.squared_radius_bound),
+        clamped.iter().all(|&va| va > d.squared_radius_reference),
         "a clamped cell has an alpha value below the bound {}: {clamped:?}",
-        d.squared_radius_bound
+        d.squared_radius_reference
     );
 }
 

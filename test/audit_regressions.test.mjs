@@ -129,7 +129,7 @@ test('point-cloud builders reject NaN/Infinity coordinates instead of dropping t
   assert.throws(() => tda.ripsComplex(inf3, { maxEdgeLength: 2 }), { name: 'RangeError', message: 'points.coords[9] must be finite, got Infinity' });
   assert.throws(() => tda.cechComplex(nan3, { maxRadius: 2 }), msg);
   assert.throws(() => tda.orderKDelaunayMosaic(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0], 3), { k: 1 }), { name: 'RangeError', message: /points\.coords\[12\]/ });
-  assert.throws(() => tda.witnessComplex(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0, 2, 2, 2], 3), { landmarks: 3, maxAlphaSquare: 4 }), { name: 'RangeError', message: /points\.coords\[12\]/ });
+  assert.throws(() => tda.witnessComplex(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0, 2, 2, 2], 3), { numLandmarks: 3, maxAlphaSquare: 4 }), { name: 'RangeError', message: /points\.coords\[12\]/ });
   assert.throws(() => tda.ripsPersistence(nan3), msg);
 });
 

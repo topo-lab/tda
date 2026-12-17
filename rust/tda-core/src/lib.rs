@@ -1,3 +1,9 @@
+//! # Dimensions and coefficients
+//! Both `max_simplex_dim` and `max_simplex_dimension` specify the same limit.
+//! Maximum simplex dimension k. Construct at most the k-skeleton.
+//! `coeff`, `coeff_field` and `modulus` all specify the same parameter.
+//! Prime modulus p for the coefficient field 𝔽ₚ. Representative coefficients are field elements.
+//!
 //! Persistent homology engines for topolab TDA.
 //!
 //! * [`rips`]: Vietoris–Rips persistence of a point cloud or a distance
@@ -144,6 +150,7 @@ pub struct Pair {
 #[non_exhaustive]
 pub enum Error {
     /// The input violates a documented precondition.
+    /// Invalid input. An argument fails the documented preconditions.
     InvalidInput(String),
     /// The input is valid but exceeds an implementation limit.
     TooLarge(String),

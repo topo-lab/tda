@@ -154,20 +154,20 @@ test('the scales table: each function reports its row\'s scale and checks its ro
   const calls = {
     ripsComplex: (o) => tda.ripsComplex(P2, { maxEdgeLength: Infinity, maxSimplexDim: 2, ...o }),
     ripsPersistence: (o) => tda.ripsPersistence(P2, o),
-    ellipsoidRipsComplex: (o) => tda.ellipsoidRipsComplex(P2, { ...ellipsoid, ...o }),
-    ellipsoidRipsPersistence: (o) => tda.ellipsoidRipsPersistence(P2, { ...ellipsoid, ...o }),
+    ripsTypeEllipsoidComplex: (o) => tda.ripsTypeEllipsoidComplex(P2, { ...ellipsoid, ...o }),
+    ripsTypeEllipsoidPersistence: (o) => tda.ripsTypeEllipsoidPersistence(P2, { ...ellipsoid, ...o }),
     cechComplex: (o) => tda.cechComplex(P2, { maxRadius: Infinity, maxSimplexDim: 2, ...o }),
     cechPersistence: (o) => tda.cechPersistence(P2, { maxRadius: Infinity, ...o }),
     delaunayCechComplex: (o) => tda.delaunayCechComplex(P2, { maxRadius: Infinity, ...o }),
-    ellipsoidCechComplex: (o) => tda.ellipsoidCechComplex(P2, { ...ellipsoid, ...o }),
-    ellipsoidCechPersistence: (o) => tda.ellipsoidCechPersistence(P2, { ...ellipsoid, ...o }),
+    ellipsoidalCechComplex: (o) => tda.ellipsoidalCechComplex(P2, { ...ellipsoid, ...o }),
+    ellipsoidalCechPersistence: (o) => tda.ellipsoidalCechPersistence(P2, { ...ellipsoid, ...o }),
     alphaComplex: (o) => tda.alphaComplex(P3, o),
     alphaPersistence: (o) => tda.alphaPersistence(P3, o),
     chromaticAlphaComplex: (o) => tda.chromaticAlphaComplex(P2, { colors: [0, 1, 2, 0, 1, 2, 0, 1], ...o }),
     coupledAlphaComplex: (o) => tda.coupledAlphaComplex(P2, { colors: [0, 1, 0, 1, 0, 1, 0, 1], maxSimplexDim: 2, ...o }),
     orderKDelaunayMosaic: (o) => tda.orderKDelaunayMosaic(P3, { k: 2, ...o }),
     orderKDelaunayMosaicPersistence: (o) => tda.orderKDelaunayMosaicPersistence(P3, { k: 2, ...o }),
-    witnessComplex: (o) => tda.witnessComplex(P2, { landmarks: 4, maxAlphaSquare: 1, ...o }),
+    witnessComplex: (o) => tda.witnessComplex(P2, { numLandmarks: 4, maxAlphaSquare: 1, ...o }),
     wingComplex: (o) => tda.wingComplex(P2, { ...wing, ...o }),
     wingPersistence: (o) => tda.wingPersistence(P2, { ...wing, ...o }),
     boxFiltration: (o) => tda.boxFiltration(P2, { ...box, ...o }),
@@ -216,9 +216,9 @@ test('defaults and the dimensions a diagram lists, as the README states them', a
   assert.equal(tda.ripsPersistence(P).pairs.length, 2, 'ripsPersistence: H0 to H1 by default');
   assert.equal(top(tda.ripsComplex(P, { maxEdgeLength: Infinity })), 3, 'ripsComplex: maxSimplexDim 3 by default');
   assert.equal(top(tda.cechComplex(P, { maxRadius: Infinity })), 3, 'cechComplex: maxSimplexDim 3 by default');
-  assert.equal(top(tda.ellipsoidRipsComplex(P, { neighbors: 3, axes: 2 })), 2, 'ellipsoidRipsComplex: maxSimplexDim 2 by default');
-  assert.equal(top(tda.ellipsoidCechComplex(P, { neighbors: 3, axes: 2 })), 2, 'ellipsoidCechComplex: maxSimplexDim 2 by default');
-  assert.equal(tda.ellipsoidRipsPersistence(P, { neighbors: 3, axes: 2 }).pairs.length, 3);
+  assert.equal(top(tda.ripsTypeEllipsoidComplex(P, { neighbors: 3, axes: 2 })), 2, 'ripsTypeEllipsoidComplex: maxSimplexDim 2 by default');
+  assert.equal(top(tda.ellipsoidalCechComplex(P, { neighbors: 3, axes: 2 })), 2, 'ellipsoidalCechComplex: maxSimplexDim 2 by default');
+  assert.equal(tda.ripsTypeEllipsoidPersistence(P, { neighbors: 3, axes: 2 }).pairs.length, 3);
   assert.equal(tda.cechPersistence(P, { maxRadius: Infinity }).pairs.length, 4, 'cechPersistence: up to maxSimplexDim (3)');
   const tet = tda.pointCloud([[0, 0, 0], [1, 0, 0], [0.5, Math.sqrt(3) / 2, 0], [0.5, Math.sqrt(3) / 6, Math.sqrt(2 / 3)]]);
   assert.equal(tda.alphaPersistence(tet).pairs.length, 4, 'alphaPersistence: up to 3');

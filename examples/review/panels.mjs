@@ -21,7 +21,7 @@ export const CHIP_TEXT = {
   alpha: 'alpha complex (exact combinatorics)',
   kfold: 'exact (order-k Delaunay nerve)',
   cech: 'true nerve (Cech)',
-  ellipsoidCech: 'true nerve (ellipsoidal Cech)',
+  ellipsoidalCech: 'true nerve (ellipsoidal Cech)',
   box: 'nerve (= flag, by Helly for boxes); step-quantized',
 };
 
@@ -72,10 +72,10 @@ function ellipsoid2d(dataset, glyphsOn) {
     dataset,
     complex: 'ellipsoid',
     title: 'Ellipsoid-Rips',
-    params: `neighbors ${ELL_K} | axes ${ELL_RATIO} | maxEdgeLength ${cut} | maxSimplexDim 2`,
+    params: `neighbors ${ELL_K} | axes ${ELL_RATIO} | maxFiltration ${cut} | maxSimplexDim 2`,
     glyphsOn,
     build: (tda, data) => ({
-      result: tda.ellipsoidRipsComplex(cloudOf(data), {
+      result: tda.ripsTypeEllipsoidComplex(cloudOf(data), {
         neighbors: ELL_K,
         axes: ELL_RATIO,
         maxEdgeLength: cut,
@@ -107,17 +107,17 @@ function cech2d(dataset) {
   };
 }
 
-function ellipsoidCech2d(dataset, glyphsOn) {
+function ellipsoidalCech2d(dataset, glyphsOn) {
   const cut = CUTOFF_2D[dataset];
   return {
     id: `${dataset}-ellipsoid-cech`,
     dataset,
-    complex: 'ellipsoidCech',
+    complex: 'ellipsoidalCech',
     title: 'Ellipsoid-Cech',
     params: `neighbors ${ELL_K} | axes ${ELL_RATIO} | maxRadius ${cut / 2} | maxSimplexDim 2 | filtration = radius`,
     glyphsOn,
     build: (tda, data) => ({
-      result: tda.ellipsoidCechComplex(cloudOf(data), {
+      result: tda.ellipsoidalCechComplex(cloudOf(data), {
         neighbors: ELL_K,
         axes: ELL_RATIO,
         maxRadius: cut / 2,
@@ -213,13 +213,13 @@ export const PANELS = [
   rips2d('noisy_circle_2d'),
   cech2d('noisy_circle_2d'),
   ellipsoid2d('noisy_circle_2d', false),
-  ellipsoidCech2d('noisy_circle_2d', false),
+  ellipsoidalCech2d('noisy_circle_2d', false),
   box2d('noisy_circle_2d'),
   wing2d('noisy_circle_2d'),
 
   rips2d('ellipse_2d'),
   ellipsoid2d('ellipse_2d', true), // ellipse glyph overlay on by default here
-  ellipsoidCech2d('ellipse_2d', true),
+  ellipsoidalCech2d('ellipse_2d', true),
   wing2d('ellipse_2d'),
 
   rips2d('dogbone_2d'),
@@ -243,10 +243,10 @@ export const PANELS = [
     dataset: 'sphere_3d',
     complex: 'ellipsoid',
     title: 'Ellipsoid-Rips (dim 3)',
-    params: `neighbors ${ELL_K} | axes ${ELL_RATIO} | maxEdgeLength 0.8 | maxSimplexDim 3`,
+    params: `neighbors ${ELL_K} | axes ${ELL_RATIO} | maxFiltration 0.8 | maxSimplexDim 3`,
     glyphsOn: false,
     build: (tda, data) => ({
-      result: tda.ellipsoidRipsComplex(cloudOf(data), {
+      result: tda.ripsTypeEllipsoidComplex(cloudOf(data), {
         neighbors: ELL_K,
         axes: ELL_RATIO,
         maxEdgeLength: 0.8,

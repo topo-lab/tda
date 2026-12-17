@@ -281,14 +281,14 @@ def min_persistence(v: object) -> float:
     return float(v)  # type: ignore[arg-type]
 
 
-def flat_tolerance(v: object) -> float:
-    """The ``flat_tolerance`` option: a finite non-negative number, or
+def relative_projection_tolerance(v: object) -> float:
+    """The ``relative_projection_tolerance`` option: a finite non-negative number, or
     ``None`` (off, the engine's NaN)."""
     if v is None:
         return math.nan
-    num(v, "flat_tolerance")
+    num(v, "relative_projection_tolerance")
     if not math.isfinite(v) or not (v >= 0):  # type: ignore[arg-type, operator]
-        raise ValueError(f"flat_tolerance must be a finite non-negative number, got {js_number(v)}")  # type: ignore[arg-type]
+        raise ValueError(f"relative_projection_tolerance must be a finite non-negative number, got {js_number(v)}")  # type: ignore[arg-type]
     return float(v)  # type: ignore[arg-type]
 
 

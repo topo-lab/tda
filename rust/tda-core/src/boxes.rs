@@ -46,6 +46,7 @@ pub const EXTRA_CAPACITY: usize = 10;
 #[non_exhaustive]
 pub enum Error {
     /// An argument the builder refuses; a `RangeError` in JavaScript.
+    /// Invalid input. An argument fails the documented preconditions.
     Invalid(String),
     /// More than the builder can hold; an `Error` in JavaScript. The flag
     /// builder's own limit arrives with the core's `input too large: ` prefix.
@@ -423,6 +424,7 @@ pub struct BoxFiltration {
     /// after box, the `dimension` lower then the `dimension` upper
     /// coordinates (`(num_steps + 1) * num_boxes * 2 * dimension` values);
     /// empty otherwise.
+    /// Optional box extents at each step, including step zero. For each box store the lower coordinates followed by the upper coordinates. Flat order is step, box, lower then upper coordinates.
     pub box_extents: Vec<f64>,
     /// 2 or 3.
     pub dimension: i32,
@@ -748,7 +750,7 @@ pub fn box_filtration(
 /// (required); `maxSteps` is `max_steps` (npm's default, the paper's m, is a
 /// non-positive value here); `maxSimplexDim` is `max_simplex_dim` (default
 /// 3); `coeff` is `coeff_field` (default 2); `minPersistence` (default 0) is
-/// [`crate::min_persistence::is_long`] applied to the pairs; `complex: true`
+/// [`crate::min_persistence::keeps_pair`] applied to the pairs; `complex: true`
 /// and `boxExtents` are [`box_filtration`] and [`Complex::persistence`]
 /// called apart.
 ///

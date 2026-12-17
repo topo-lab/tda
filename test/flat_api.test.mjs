@@ -694,11 +694,11 @@ describe('flat API against the recorded object API', () => {
       rips: { maxDim: a[3] - 1, maxEdgeLength: a[2] } }),
     cech: (a) => ({ points: cloud(a[0], a[1]), opts: { maxRadius: a[2], maxSimplexDim: a[3] }, complex: tda.cechComplex, scale: 'radius',
       fused: tda.cechPersistence, fusedComplex: tda.delaunayCechComplex }),
-    ellipsoidRips: (a) => ({ points: cloud(a[0], a[1]), opts: { neighbors: a[2], axes: a[3], maxSimplexDim: a[4], maxEdgeLength: a[5] },
-      complex: tda.ellipsoidRipsComplex, fused: tda.ellipsoidRipsPersistence, scale: 'edgeLength' }),
+    ripsTypeEllipsoid: (a) => ({ points: cloud(a[0], a[1]), opts: { neighbors: a[2], axes: a[3], maxSimplexDim: a[4], maxFiltration: a[5] },
+      complex: tda.ripsTypeEllipsoidComplex, fused: tda.ripsTypeEllipsoidPersistence, scale: 'twiceRadius' }),
     // values are the radius now, half the recorded 2·radius; the cutoff maxRadius = maxFiltration / 2
-    ellipsoidCech: (a) => ({ points: cloud(a[0], a[1]), opts: { neighbors: a[2], axes: a[3], maxSimplexDim: a[4], maxRadius: a[5] / 2 },
-      complex: tda.ellipsoidCechComplex, fused: tda.ellipsoidCechPersistence, scale: 'radius', factor: 2 }),
+    ellipsoidalCech: (a) => ({ points: cloud(a[0], a[1]), opts: { neighbors: a[2], axes: a[3], maxSimplexDim: a[4], maxRadius: a[5] / 2 },
+      complex: tda.ellipsoidalCechComplex, fused: tda.ellipsoidalCechPersistence, scale: 'radius', factor: 2 }),
     wing: (a) => ({ points: cloud(a[0], 2), opts: { q: a[1], theta: a[2], normals: a[3], maxSimplexDim: a[4], maxEpsilon: a[5] },
       complex: tda.wingComplex, fused: tda.wingPersistence, scale: 'epsilon' }),
     box: (a) => ({ points: cloud(a[0], a[1]), opts: { stepSize: a[2], weight: a[3], maxSteps: a[4], maxSimplexDim: a[5], boxes: a[6] },
@@ -707,7 +707,7 @@ describe('flat API against the recorded object API', () => {
       complex: tda.orderKDelaunayMosaic, fused: tda.orderKDelaunayMosaicPersistence, scale: 'squaredRadius' }),
     alpha: (a) => ({ points: cloud(a[0].flatMap((q) => [q.x, q.y, q.z]), 3), opts: { weights: a[0].map((q) => q.weight) },
       complex: tda.alphaComplex, fused: tda.alphaPersistence, scale: 'squaredRadius' }),
-    witness: (a) => ({ points: cloud(a[0], a[1]), opts: { landmarks: a[2], maxAlphaSquare: a[3], maxSimplexDim: a[4] },
+    witness: (a) => ({ points: cloud(a[0], a[1]), opts: { numLandmarks: a[2], maxAlphaSquare: a[3], maxSimplexDim: a[4] },
       complex: tda.witnessComplex, scale: 'alphaSquare' }),
   };
   /**
@@ -886,9 +886,9 @@ describe('flat API against the recorded object API', () => {
   test('the merged Flat twins and computePersistenceFlat are gone', () => {
     for (const name of [
       'computeRipsComplexFlat', 'computeWeightedAlphaComplexFlat', 'computeOrderKDelaunayMosaicFlat',
-      'computeEllipsoidRipsComplexFlat', 'computeWingComplexFlat', 'computeBoxFiltrationFlat', 'computePersistenceFlat',
+      'computeRipsTypeEllipsoidComplexFlat', 'computeWingComplexFlat', 'computeBoxFiltrationFlat', 'computePersistenceFlat',
       // merged by the integration (the Čech builders were another branch's)
-      'computeCechComplexFlat', 'computeDelaunayCechComplexFlat', 'computeEllipsoidCechComplexFlat',
+      'computeCechComplexFlat', 'computeDelaunayCechComplexFlat', 'computeEllipsoidalCechComplexFlat',
     ]) {
       assert.equal(tda[name], undefined, `${name} is gone`);
     }

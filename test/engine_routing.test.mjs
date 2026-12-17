@@ -26,7 +26,7 @@
  *     lexicographic), like every other builder: the weighted alpha rows compare it
  *     re-sorted into GUDHI's order (the recorded stream, byte for byte) and
  *     check the documented order, and compare their pairs as multisets.
- *   - ellipsoidCechComplex values are the radius, half the recorded values:
+ *   - ellipsoidalCechComplex values are the radius, half the recorded values:
  *     its complex and pairs are doubled (exact) before they are compared, and
  *     its cutoff is maxRadius = maxFiltration / 2.
  *   - an empty complex has an empty diagram: what the
@@ -759,11 +759,11 @@ describe('routed engines against the recorded oracle', () => {
       rips: { maxDim: a[3] - 1, maxEdgeLength: a[2] } }),
     cech: (a) => ({ points: cloud(a[0], a[1]), opts: { maxRadius: a[2], maxSimplexDim: a[3] }, complex: tda.cechComplex,
       fused: tda.cechPersistence, fusedComplex: tda.delaunayCechComplex }),
-    ellipsoidRips: (a) => ({ points: cloud(a[0], a[1]), opts: { neighbors: a[2], axes: a[3], maxSimplexDim: a[4], maxEdgeLength: a[5] },
-      complex: tda.ellipsoidRipsComplex, fused: tda.ellipsoidRipsPersistence }),
+    ripsTypeEllipsoid: (a) => ({ points: cloud(a[0], a[1]), opts: { neighbors: a[2], axes: a[3], maxSimplexDim: a[4], maxFiltration: a[5] },
+      complex: tda.ripsTypeEllipsoidComplex, fused: tda.ripsTypeEllipsoidPersistence }),
     // values are the radius now, half the recorded 2·radius; the cutoff maxRadius = maxFiltration / 2
-    ellipsoidCech: (a) => ({ points: cloud(a[0], a[1]), opts: { neighbors: a[2], axes: a[3], maxSimplexDim: a[4], maxRadius: a[5] / 2 },
-      complex: tda.ellipsoidCechComplex, fused: tda.ellipsoidCechPersistence, factor: 2 }),
+    ellipsoidalCech: (a) => ({ points: cloud(a[0], a[1]), opts: { neighbors: a[2], axes: a[3], maxSimplexDim: a[4], maxRadius: a[5] / 2 },
+      complex: tda.ellipsoidalCechComplex, fused: tda.ellipsoidalCechPersistence, factor: 2 }),
     wing: (a) => ({ points: cloud(a[0], 2), opts: { q: a[1], theta: a[2], normals: a[3], maxSimplexDim: a[4], maxEpsilon: a[5] },
       complex: tda.wingComplex, fused: tda.wingPersistence }),
     box: (a) => ({ points: cloud(a[0], a[1]), opts: { stepSize: a[2], weight: a[3], maxSteps: a[4], maxSimplexDim: a[5], boxes: a[6] },
@@ -772,7 +772,7 @@ describe('routed engines against the recorded oracle', () => {
       complex: tda.orderKDelaunayMosaic, fused: tda.orderKDelaunayMosaicPersistence }),
     alpha: (a) => ({ points: cloud(a[0].flatMap((q) => [q.x, q.y, q.z]), 3), opts: { weights: a[0].map((q) => q.weight) },
       complex: tda.alphaComplex, fused: tda.alphaPersistence, wasOrdered: true }),
-    witness: (a) => ({ points: cloud(a[0], a[1]), opts: { landmarks: a[2], maxAlphaSquare: a[3], maxSimplexDim: a[4] },
+    witness: (a) => ({ points: cloud(a[0], a[1]), opts: { numLandmarks: a[2], maxAlphaSquare: a[3], maxSimplexDim: a[4] },
       complex: tda.witnessComplex }),
   };
   /** A complex's arrays with its values times `factor` (the recorded scale). */

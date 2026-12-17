@@ -32,6 +32,7 @@ use linalg::{by_dim, cholesky, cholesky_solve, dot, eigen_symmetric, quad_form, 
 #[non_exhaustive]
 pub enum Error {
     /// An argument the builder refuses; a `RangeError` in JavaScript.
+    /// Invalid input. An argument fails the documented preconditions.
     Invalid(String),
     /// A failure on accepted input: a fitted shape that is not positive
     /// definite. An `Error` in JavaScript.
@@ -110,7 +111,7 @@ pub enum AxesMode {
 /// The fitting and solver options (`EllipsoidOptions` of the header).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Options {
-    /// k, counting the point itself; clamped to the number of points.
+    /// Use the k nearest points including the centre, capped at the sample size. Choose a fixed tangent-to-normal axis ratio q ≥ 1 or estimate relative axis lengths by PCA.
     pub neighborhood_size: i32,
     /// See [`AxesMode`].
     pub axes_mode: AxesMode,
@@ -490,9 +491,10 @@ fn fit_one(
     Ok(e)
 }
 
-/// The touch radius of two ellipsoids with its certified enclosure.
+/// Minimal intersection radius r of two ellipsoids. Returns the lower estimate,
+/// both enclosure endpoints, the optimizer, iterations and convergence.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct PairBirth {
+pub struct PairMinimalIntersectionRadius {
     /// `radius_lower`, the value the filtration uses.
     pub radius: f64,
     /// Lower end of the enclosure.
@@ -553,18 +555,18 @@ fn enclose(e_lo: &DualEval, e_hi: &DualEval, lo: f64, hi: f64) -> (f64, f64) {
 /// (`ellipsoid_pair_birth`). Both must have the same dimension.
 /// Returns [`Error::Invalid`] if the contact radius rounds to zero for
 /// distinct centres or overflows. Rescale the points in that case.
-pub fn pair_birth(
+pub fn pair_minimal_intersection_radius(
     a: &Ellipsoid,
     b: &Ellipsoid,
     tolerance: f64,
     max_iterations: i32,
-) -> Result<PairBirth, Error> {
+) -> Result<PairMinimalIntersectionRadius, Error> {
     by_dim(a.dim, |dim| {
         pair_birth_in(a, b, tolerance, max_iterations, dim, 0)
     })
 }
 
-/// [`pair_birth`] in dimension `dim` (inlined into [`by_dim`]'s arms).
+/// [`pair_minimal_intersection_radius`] in dimension `dim` (inlined into [`by_dim`]'s arms).
 #[inline(always)]
 fn pair_birth_in(
     a: &Ellipsoid,
@@ -575,7 +577,7 @@ fn pair_birth_in(
     // The edge stream uses twice the radius. Apply the factor before
     // rounding back to subnormal units.
     double: i32,
-) -> Result<PairBirth, Error> {
+) -> Result<PairMinimalIntersectionRadius, Error> {
     let mut v = [0.; MAX_DIM];
     let mut largest = 0.0_f64;
     for d in 0..dim {
@@ -622,8 +624,8 @@ fn solve_pair(
     max_iterations: i32,
     dim: usize,
     v: [f64; MAX_DIM],
-) -> PairBirth {
-    let mut out = PairBirth {
+) -> PairMinimalIntersectionRadius {
+    let mut out = PairMinimalIntersectionRadius {
         radius: 0.0,
         radius_lower: 0.0,
         radius_upper: 0.0,
@@ -743,7 +745,7 @@ pub struct Edge {
     pub filtration: f64,
 }
 
-/// The ellipsoids and the edge stream (`ellipsoid_rips_edges`).
+/// The ellipsoids and the edge stream (`rips_type_ellipsoid_edges`).
 #[derive(Clone, Debug)]
 pub struct RipsEdges {
     /// The fitted ellipsoids, one per point.
@@ -930,7 +932,7 @@ pub fn entry_options(
     Ok(options)
 }
 
-/// The Rips-type ellipsoid complex (`buildEllipsoidRips`): the vertices at
+/// The Rips-type ellipsoid complex (`buildRipsTypeEllipsoid`): the vertices at
 /// 0, the edges at `2 r*` up to `max_filtration` (non-positive: no cutoff),
 /// every clique up to `max_simplex_dim` at its largest edge. With
 /// `max_simplex_dim < 1` nothing is fitted.
@@ -1000,19 +1002,19 @@ fn flag_with_budget(
 }
 
 /// The persistence of the Rips-type ellipsoid complex in one call, as the
-/// npm package's `ellipsoidRipsPersistence(points, { neighbors, axes,
-/// maxEdgeLength, maxSimplexDim, coeff })`: [`rips_complex`], then
+/// npm package's `ripsTypeEllipsoidPersistence(points, { neighbors, axes,
+/// maxFiltration, maxSimplexDim, coeff })`: [`rips_complex`], then
 /// [`Complex::persistence`] over Z/`coeff_field`. Homology up to
 /// `max_simplex_dim`. An empty complex has an empty diagram (the field is
 /// still checked).
 ///
 /// The npm options: `neighbors` is `neighborhood_size` (required); `axes`
 /// is `axes_ratio` (a ratio `>= 1`, or a non-positive value for npm's
-/// `'pca'`; required); `maxEdgeLength` is `max_filtration` (npm's default
+/// `'pca'`; required); `maxFiltration` is `max_filtration` (npm's default
 /// `Infinity`: a non-positive value keeps every edge here);
 /// `maxSimplexDim` is `max_simplex_dim` (default 2); `coeff` is
 /// `coeff_field` (default 2); `minPersistence` (default 0) is
-/// [`crate::min_persistence::is_long`] applied to the pairs; `complex: true`
+/// [`crate::min_persistence::keeps_pair`] applied to the pairs; `complex: true`
 /// is the two steps called apart.
 ///
 /// # Errors
@@ -1190,7 +1192,7 @@ mod tests {
         // Rips edge length bit for bit.
         let a = ball(&[0.0, 0.0, 0.0]);
         let b = ball(&[0.3, -1.7, 2.9]);
-        let r = pair_birth(&a, &b, 1e-6, 64).unwrap();
+        let r = pair_minimal_intersection_radius(&a, &b, 1e-6, 64).unwrap();
         let d = (0.3f64 * 0.3 + 1.7 * 1.7 + 2.9 * 2.9).sqrt();
         assert_eq!(2.0 * r.radius, d);
         assert!(r.converged);
@@ -1199,7 +1201,7 @@ mod tests {
     #[test]
     fn coincident_centres_are_born_at_zero() {
         let a = ball(&[1.0, 2.0]);
-        let r = pair_birth(&a, &a.clone(), 1e-6, 64).unwrap();
+        let r = pair_minimal_intersection_radius(&a, &a.clone(), 1e-6, 64).unwrap();
         assert_eq!(r.radius, 0.0);
         assert_eq!(r.iterations, 0);
     }
@@ -1349,7 +1351,7 @@ mod fit_contracts {
         v[0] = -1.;
         let failed = solve_pair(&a, &b, 1e-8, 30, 2, v);
         assert_eq!(
-            pair_birth(&a, &b, 1e-8, 30).unwrap_err(),
+            pair_minimal_intersection_radius(&a, &b, 1e-8, 30).unwrap_err(),
             Error::Invalid(VALUE_UNDERFLOW.into())
         );
         assert!(!failed.converged);
@@ -1361,7 +1363,7 @@ mod fit_contracts {
         a.shape = vec![1e-40, 0., 0., 1.];
         a.inverse_shape[0] = 1e40;
         b.shape = vec![1., 0., 0., 1.];
-        let contact = pair_birth(&a, &b, 1e-8, 100).unwrap();
+        let contact = pair_minimal_intersection_radius(&a, &b, 1e-8, 100).unwrap();
         assert!(contact.radius_lower <= 1. && contact.radius_upper >= 1.);
     }
 }
@@ -1389,7 +1391,8 @@ mod contact_contracts {
         };
         // A negative tolerance disables early exit by interval width.
         // The stationary point still terminates the iteration.
-        let contact = pair_birth(&disk(1., 0.), &disk(2., 1.), -1., 100).unwrap();
+        let contact =
+            pair_minimal_intersection_radius(&disk(1., 0.), &disk(2., 1.), -1., 100).unwrap();
         assert!(contact.converged && contact.iterations > 0);
         assert_eq!(contact.radius_lower, contact.radius_upper);
         assert!((contact.mu - 2. / 3.).abs() <= f64::EPSILON);

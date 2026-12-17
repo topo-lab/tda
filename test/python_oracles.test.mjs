@@ -128,7 +128,7 @@ fixtures.cech.forEach((c, i) => test(`Python exhaustive enclosing-ball Cech #${i
   pairs(positive(intervals(tda.persistence(closeLikeGudhi(tda.materialize(result))))), positive(c.pairs), 'Cech persistence');
 }));
 fixtures.witness.forEach((c, i) => test(`Python Euclidean weak witness #${i}`, () => {
-  const result = tda.witnessComplex(cloud(c.points, c.dimension), { landmarks: c.landmarks, maxAlphaSquare: 0.8, maxSimplexDim: 2 });
+  const result = tda.witnessComplex(cloud(c.points, c.dimension), { numLandmarks: c.landmarks, maxAlphaSquare: 0.8, maxSimplexDim: 2 });
   complex(tda.materialize(result), c.simplices, 'witness');
   pairs(intervals(tda.persistence(result)), c.pairs, 'witness persistence');
 }));

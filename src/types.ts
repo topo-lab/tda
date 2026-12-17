@@ -12,8 +12,8 @@ export type { PointCloud };
  * The quantity a filtration's values measure, carried by every complex and
  * diagram.
  *
- * - `'edgeLength'`: an edge length, twice a ball radius (Rips, ellipsoid
- *   Rips; cutoff `maxEdgeLength`);
+ * - `'edgeLength'`: an edge length, twice a ball radius (ordinary Rips, cutoff `maxEdgeLength`).
+ * - `'twiceRadius'` measures 2r (Rips-type ellipsoid, cutoff `maxFiltration`).
  * - `'radius'`: the radius of a ball (Čech, Delaunay–Čech, ellipsoid Čech;
  *   cutoff `maxRadius`);
  * - `'squaredRadius'`: a squared radius, negative at weighted vertices
@@ -21,7 +21,7 @@ export type { PointCloud };
  *   nested layers, and the order-k Delaunay mosaic; cutoff `maxSquaredRadius`);
  * - `'alphaSquare'`: the witness parameter α², a squared
  *   length (cutoff `maxAlphaSquare`);
- * - `'epsilon'`: the wing length ε (wing complex; cutoff `maxEpsilon`);
+ * - `'epsilon'`: the wing scale ε (wing complex; cutoff `maxEpsilon`);
  * - `'stepLength'`: the box filtration value `j · stepSize` after j steps of
  *   length π = `stepSize` (cutoffs `stepSize`, `maxSteps`);
  * - `'value'`: the caller's own values (cubical complexes, a complex the
@@ -29,6 +29,7 @@ export type { PointCloud };
  */
 export type Scale =
   | 'edgeLength'
+  | 'twiceRadius'
   | 'radius'
   | 'squaredRadius'
   | 'alphaSquare'

@@ -4,12 +4,12 @@
 //   node test/fixtures/ellipsoid_rust/record.mjs <path/to/dist> rips "<what was built>"
 //   node test/fixtures/ellipsoid_rust/record.mjs <path/to/dist> cech "<what was built>"
 //
-// `rips` writes rips.txt (ellipsoids, ellipsoidRipsComplex,
-// ellipsoidRipsPersistence), `cech` writes cech.txt (ellipsoidCechComplex,
-// ellipsoidCechPersistence). Record from the reference build, never from
+// `rips` writes rips.txt (ellipsoids, ripsTypeEllipsoidComplex,
+// ripsTypeEllipsoidPersistence), `cech` writes cech.txt (ellipsoidalCechComplex,
+// ellipsoidalCechPersistence). Record from the reference build, never from
 // the build under test. Format: ../geometric_rust/common.mjs. `args` is
 // what the entry point received: neighbors, the ratio (0 for 'pca'), then for the complexes
-// maxSimplexDim and the cutoff (maxEdgeLength or maxRadius, 0 for none); `-`
+// maxSimplexDim and the cutoff (maxFiltration or maxRadius, 0 for none); `-`
 // for a call the TypeScript checks refuse.
 //
 // Cases: the datasets of the ellipsoid tests and seeded clouds (uniform,
@@ -36,9 +36,9 @@ const ratioOf = (axes) => (axes === 'pca' ? 0 : axes);
 const cases = [];
 const add = (name, api, cloud, options, args) => cases.push({ name, api, options, cloud, args });
 const ellipsoids = (name, cloud, o) => add(name, 'ellipsoids', cloud, o, [o.neighbors, ratioOf(o.axes)]);
-const rips = (name, cloud, o, api = 'ellipsoidRipsComplex') =>
-  add(name, api, cloud, o, [o.neighbors, ratioOf(o.axes), o.maxSimplexDim ?? 2, o.maxEdgeLength ?? 0]);
-const cech = (name, cloud, o, api = 'ellipsoidCechComplex') =>
+const rips = (name, cloud, o, api = 'ripsTypeEllipsoidComplex') =>
+  add(name, api, cloud, o, [o.neighbors, ratioOf(o.axes), o.maxSimplexDim ?? 2, o.maxFiltration ?? 0]);
+const cech = (name, cloud, o, api = 'ellipsoidalCechComplex') =>
   add(name, api, cloud, o, [o.neighbors, ratioOf(o.axes), o.maxSimplexDim ?? 2, o.maxRadius ?? 0]);
 const refused = (name, api, cloud, o) => add(name, api, cloud, o, null);
 
@@ -71,7 +71,7 @@ function ripsCases() {
     ellipsoids(`${name}_k${k}_${axes}`, cloud, { neighbors: k, axes });
     ellipsoids(`${name}_k6_pca`, cloud, { neighbors: 6, axes: 'pca' });
     rips(`${name}_rips_k${k}_${axes}`, cloud, { neighbors: k, axes, maxSimplexDim: 2 });
-    rips(`${name}_rips_k5_3_cut`, cloud, { neighbors: 5, axes: 3, maxSimplexDim: 3, maxEdgeLength: cloud.d === 3 ? 0.72 : 0.6 });
+    rips(`${name}_rips_k5_3_cut`, cloud, { neighbors: 5, axes: 3, maxSimplexDim: 3, maxFiltration: cloud.d === 3 ? 0.72 : 0.6 });
     i++;
   }
   for (const axes of axesList) {
@@ -81,22 +81,22 @@ function ripsCases() {
   for (let s = 0; s < 10; s++) {
     const d = 2 + (s % 2);
     const axes = s % 4 === 3 ? 'pca' : 1 + s * 1.7;
-    rips(`seeded_${s}`, uniform(400 + s, 14 + s, d, 1 + s), { neighbors: 2 + (s % 6), axes, maxSimplexDim: 2, maxEdgeLength: 0.8 * (1 + s) });
+    rips(`seeded_${s}`, uniform(400 + s, 14 + s, d, 1 + s), { neighbors: 2 + (s % 6), axes, maxSimplexDim: 2, maxFiltration: 0.8 * (1 + s) });
   }
   rips('uniform_dim0', uniform(40, 12, 2), { neighbors: 4, axes: 2, maxSimplexDim: 0 });
-  rips('uniform_dim1_cut', uniform(41, 14, 3), { neighbors: 4, axes: 'pca', maxSimplexDim: 1, maxEdgeLength: 0.5 });
-  rips('uniform_dim4', uniform(42, 9, 3), { neighbors: 4, axes: 2, maxSimplexDim: 4, maxEdgeLength: 1.2 });
+  rips('uniform_dim1_cut', uniform(41, 14, 3), { neighbors: 4, axes: 'pca', maxSimplexDim: 1, maxFiltration: 0.5 });
+  rips('uniform_dim4', uniform(42, 9, 3), { neighbors: 4, axes: 2, maxSimplexDim: 4, maxFiltration: 1.2 });
   rips('two_points', { coords: [0, 0, 1, 2], d: 2 }, { neighbors: 2, axes: 4, maxSimplexDim: 1 });
   rips('two_points_pca', { coords: [0, 0, 1, 2], d: 2 }, { neighbors: 2, axes: 'pca', maxSimplexDim: 1 });
   rips('all_coincident', { coords: [1, 1, 1, 1, 1, 1, 1, 1, 1], d: 3 }, { neighbors: 3, axes: 'pca', maxSimplexDim: 2 });
-  rips('cut_tiny', uniform(43, 10, 2), { neighbors: 4, axes: 2, maxSimplexDim: 2, maxEdgeLength: 1e-9 });
+  rips('cut_tiny', uniform(43, 10, 2), { neighbors: 4, axes: 2, maxSimplexDim: 2, maxFiltration: 1e-9 });
   // Ratios of 1e8: the fitted shape can fail Cholesky, an Error from the engine.
   for (let s = 0; s < 40; s++) {
     const cloud = s % 2 ? uniform(500 + s, 15, 3) : circle(15, 1, 1e-2, 500 + s);
     const o = { neighbors: 12, axes: 1e8, maxSimplexDim: 1 };
     let failed = false;
     try {
-      pkg.ellipsoidRipsComplex({ coords: Float64Array.from(cloud.coords), d: cloud.d }, o);
+      pkg.ripsTypeEllipsoidComplex({ coords: Float64Array.from(cloud.coords), d: cloud.d }, o);
     } catch (e) {
       failed = e.message.startsWith('ellipsoid_complex: fitted shape matrix');
     }
@@ -104,17 +104,17 @@ function ripsCases() {
     if (failed && s < 10) ellipsoids(`ellipsoids_axes_1e8_${s}`, cloud, { neighbors: 12, axes: 1e8 });
   }
   // The persistence entry point.
-  rips('persistence_circle', dataset('noisy_circle_2d', 20), { neighbors: 5, axes: 3, maxSimplexDim: 2 }, 'ellipsoidRipsPersistence');
-  rips('persistence_sphere', dataset('sphere_3d', 14), { neighbors: 6, axes: 'pca', maxSimplexDim: 2, maxEdgeLength: 1, complex: true, coeff: 3 },
-    'ellipsoidRipsPersistence');
-  rips('persistence_min', uniform(44, 14, 2), { neighbors: 4, axes: 2, maxSimplexDim: 2, minPersistence: 0.05 }, 'ellipsoidRipsPersistence');
-  rips('persistence_refused_1e8', uniform(509, 15, 3), { neighbors: 12, axes: 1e8, maxSimplexDim: 1 }, 'ellipsoidRipsPersistence');
+  rips('persistence_circle', dataset('noisy_circle_2d', 20), { neighbors: 5, axes: 3, maxSimplexDim: 2 }, 'ripsTypeEllipsoidPersistence');
+  rips('persistence_sphere', dataset('sphere_3d', 14), { neighbors: 6, axes: 'pca', maxSimplexDim: 2, maxFiltration: 1, complex: true, coeff: 3 },
+    'ripsTypeEllipsoidPersistence');
+  rips('persistence_min', uniform(44, 14, 2), { neighbors: 4, axes: 2, maxSimplexDim: 2, minPersistence: 0.05 }, 'ripsTypeEllipsoidPersistence');
+  rips('persistence_refused_1e8', uniform(509, 15, 3), { neighbors: 12, axes: 1e8, maxSimplexDim: 1 }, 'ripsTypeEllipsoidPersistence');
   // TypeScript refusals.
-  refused('refused_axes', 'ellipsoidRipsComplex', uniform(1, 5, 2), { neighbors: 3, axes: 0.5 });
-  refused('refused_neighbors', 'ellipsoidRipsComplex', uniform(1, 5, 2), { neighbors: 1, axes: 2 });
-  refused('refused_dimension', 'ellipsoidRipsComplex', uniform(1, 5, 4), { neighbors: 3, axes: 2 });
+  refused('refused_axes', 'ripsTypeEllipsoidComplex', uniform(1, 5, 2), { neighbors: 3, axes: 0.5 });
+  refused('refused_neighbors', 'ripsTypeEllipsoidComplex', uniform(1, 5, 2), { neighbors: 1, axes: 2 });
+  refused('refused_dimension', 'ripsTypeEllipsoidComplex', uniform(1, 5, 4), { neighbors: 3, axes: 2 });
   refused('refused_one_point', 'ellipsoids', uniform(1, 1, 2), { neighbors: 3, axes: 2 });
-  refused('refused_cutoff', 'ellipsoidRipsComplex', uniform(1, 5, 2), { neighbors: 3, axes: 2, maxEdgeLength: 0 });
+  refused('refused_cutoff', 'ripsTypeEllipsoidComplex', uniform(1, 5, 2), { neighbors: 3, axes: 2, maxFiltration: 0 });
 }
 
 function cechCases() {
@@ -148,12 +148,12 @@ function cechCases() {
   cech('max_dim_16_refused', uniform(64, 6, 2), { neighbors: 3, axes: 2, maxSimplexDim: 16, maxRadius: 0.5 });
   cech('max_dim_15', uniform(65, 6, 2), { neighbors: 3, axes: 2, maxSimplexDim: 15, maxRadius: 0.5 });
   cech('axes_1e8_refused', uniform(509, 15, 3), { neighbors: 12, axes: 1e8, maxSimplexDim: 2, maxRadius: 0.5 });
-  cech('persistence_circle', dataset('noisy_circle_2d', 20), { neighbors: 5, axes: 3, maxSimplexDim: 2, maxRadius: 0.5 }, 'ellipsoidCechPersistence');
+  cech('persistence_circle', dataset('noisy_circle_2d', 20), { neighbors: 5, axes: 3, maxSimplexDim: 2, maxRadius: 0.5 }, 'ellipsoidalCechPersistence');
   cech('persistence_sphere', dataset('sphere_3d', 14), { neighbors: 6, axes: 'pca', maxSimplexDim: 3, maxRadius: 0.6, complex: true, coeff: 5 },
-    'ellipsoidCechPersistence');
-  refused('refused_axes', 'ellipsoidCechComplex', uniform(1, 5, 2), { neighbors: 3, axes: 0.5 });
-  refused('refused_max_dim', 'ellipsoidCechComplex', uniform(1, 5, 2), { neighbors: 3, axes: 2, maxSimplexDim: -1 });
-  refused('refused_cutoff', 'ellipsoidCechComplex', uniform(1, 5, 2), { neighbors: 3, axes: 2, maxRadius: -1 });
+    'ellipsoidalCechPersistence');
+  refused('refused_axes', 'ellipsoidalCechComplex', uniform(1, 5, 2), { neighbors: 3, axes: 0.5 });
+  refused('refused_max_dim', 'ellipsoidalCechComplex', uniform(1, 5, 2), { neighbors: 3, axes: 2, maxSimplexDim: -1 });
+  refused('refused_cutoff', 'ellipsoidalCechComplex', uniform(1, 5, 2), { neighbors: 3, axes: 2, maxRadius: -1 });
 }
 
 (family === 'rips' ? ripsCases : cechCases)();

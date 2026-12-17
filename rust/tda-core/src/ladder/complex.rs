@@ -238,7 +238,8 @@ impl LadderFiltration {
     }
 
     /// The largest simplex dimension, `None` without simplices.
-    pub fn max_dim(&self) -> Option<u8> {
+    /// Maximum dimension of a simplex in this filtration.
+    pub fn max_simplex_dim(&self) -> Option<u8> {
         self.dims.iter().copied().max()
     }
 
@@ -272,14 +273,14 @@ impl LadderFiltration {
         e != NEVER && e <= v.col
     }
 
-    /// The same filtration restricted to simplices of dimension `≤ max_dim`
-    /// (still closed and monotone). `H_q` only needs `max_dim = q + 1`.
-    pub fn truncated(&self, max_dim: u8) -> LadderFiltration {
-        if self.max_dim().is_none_or(|d| d <= max_dim) {
+    /// The same filtration restricted to simplices of dimension `≤ max_simplex_dim`
+    /// (still closed and monotone). `H_q` only needs `max_simplex_dim = q + 1`.
+    pub fn truncated(&self, max_simplex_dim: u8) -> LadderFiltration {
+        if self.max_simplex_dim().is_none_or(|d| d <= max_simplex_dim) {
             return self.clone();
         }
         let keep: Vec<usize> = (0..self.len())
-            .filter(|&s| self.dims[s] <= max_dim)
+            .filter(|&s| self.dims[s] <= max_simplex_dim)
             .collect();
         let mut new_index = vec![u32::MAX; self.len()];
         for (k, &s) in keep.iter().enumerate() {

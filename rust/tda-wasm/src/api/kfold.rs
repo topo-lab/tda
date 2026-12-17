@@ -22,16 +22,16 @@ pub struct OrderKMosaicExtras {
     pub num_octahedra: f64,
     /// `numTopRhomboids`.
     pub num_top_rhomboids: f64,
-    /// `numClampedCells`.
-    pub num_clamped_cells: f64,
+    /// `numCellsWithNonfiniteSquaredRadius`.
+    pub num_cells_with_nonfinite_squared_radius: f64,
     /// `numExactSignFallbacks`.
     pub num_exact_sign_fallbacks: f64,
     /// `numIncompleteRhomboidIntervals`.
     pub num_incomplete_rhomboid_intervals: f64,
     /// `usedExactFallback`.
     pub used_exact_fallback: bool,
-    /// `squaredRadiusBound`.
-    pub squared_radius_bound: f64,
+    /// `squaredRadiusReference`.
+    pub squared_radius_reference: f64,
 }
 
 /// `buildKFold` (`tda_order_k_delaunay_mosaic`): the engine's refusals verbatim, without
@@ -59,11 +59,11 @@ fn unpack(cover: kfold::OrderKDelaunayMosaic) -> Out<(Complex, OrderKMosaicExtra
         num_mosaic_cells: d.num_mosaic_cells as f64,
         num_octahedra: d.num_octahedra as f64,
         num_top_rhomboids: d.num_top_rhomboids as f64,
-        num_clamped_cells: d.clamped_cells as f64,
+        num_cells_with_nonfinite_squared_radius: d.cells_with_nonfinite_squared_radius as f64,
         num_exact_sign_fallbacks: d.exact_sign_fallbacks as f64,
         num_incomplete_rhomboid_intervals: d.incomplete_rhomboid_intervals as f64,
         used_exact_fallback: d.used_exact_fallback,
-        squared_radius_bound: d.squared_radius_bound,
+        squared_radius_reference: d.squared_radius_reference,
         mosaic_vertices: cover.mosaic_vertices,
     };
     Ok((complex, extras))

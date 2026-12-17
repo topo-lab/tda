@@ -141,7 +141,7 @@ pub fn version() -> String {
 pub fn long_pairs_flat(flat: &[f64], min_persistence: f64) -> Vec<f64> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(3, 15);
-    api::long_pairs(flat, min_persistence)
+    api::filter_pairs(flat, min_persistence)
 }
 
 #[wasm_bindgen(js_name = ripsComplexFlat)]

@@ -24,7 +24,7 @@ __all__ = ["AugmentedArrangement", "PreparedComplex", "augmented_arrangement", "
 class PreparedComplex:
     """A complex validated, copied and prepared once by ``prepare_complex``
     (canonical simplex order and boundary indices held in native memory),
-    answering ``persistence`` without repeating that work. Use it as a
+    answering ``persistence`` without repeating that work. Each query reruns the reduction. Use it as a
     context manager, or call ``dispose`` when done; the snapshot is also
     freed when the object is collected."""
 

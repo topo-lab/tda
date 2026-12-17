@@ -3,13 +3,13 @@
 For each input point, intersect its closed ball of radius r with its Voronoi cell among points of the same colour. The nerve of these sets is the chromatic alpha complex [10](https://topolab.ai/tda/docs/references/#cultrera-di-montesano-et-al), §3. The builder returns the chromatic Delaunay triangulation with the squared radius at which each simplex enters. In 2D it supports up to four nonempty colours, and in 3D up to three. Points retain their input indices.
 
 ```js
-import { load, pointCloud, chromaticAlphaComplex, colorSubcomplex } from '@topolab/tda';
+import { load, pointCloud, chromaticAlphaComplex, chromaticSubcomplexIndices } from '@topolab/tda';
 
 await load();
 const p = pointCloud([[0, 0], [2, 0], [0, 2]]);
 const colors = [0, 1, 2];
 const k = chromaticAlphaComplex(p, { colors });
-const redAndBlue = colorSubcomplex(k, colors, [0, 2]); // simplex indices in k
+const redAndBlue = chromaticSubcomplexIndices(k, colors, [0, 2]); // simplex indices in k
 const { complex, rows } = chromaticAlphaComplex(p, { colors, layers: 3 });
 // rows have 1, 3 and 7 simplices. The final triangle enters at squared radius 2.
 ```
@@ -46,7 +46,7 @@ Exact ties change the simplex counts. For example, four sites of one colour on a
 
 Before applying either cutoff, the builder reports a range error if a nonzero squared radius rounds to zero or overflows in double precision. Exact zeros and representable subnormal values are valid. When rescaling points, multiply the squared-radius cutoff by the square of the scale factor.
 
-Python exports `chromatic_alpha_complex`, `coupled_alpha_complex`, and `color_subcomplex`. Use keyword arguments such as `colors=labels`, `layers=3`, and `max_squared_radius=1`. Rust exposes the same constructions under `topolab_tda::chromatic_alpha`. Use `chromatic_alpha_layers` for prefix rows. Rust returns CSR vertices, offsets, and squared values in `FlatSimplices`.
+Python exports `chromatic_alpha_complex`, `coupled_alpha_complex`, and `chromatic_subcomplex_indices`. Use keyword arguments such as `colors=labels`, `layers=3`, and `max_squared_radius=1`. Rust exposes the same constructions under `topolab_tda::chromatic_alpha`. Use `chromatic_alpha_layers` for prefix rows. Rust returns CSR vertices, offsets, and squared values in `FlatSimplices`.
 
 For a subset X of a cloud A, the default encoding `subset-x-and-complement` uses X and A ∖ X in input order. Set `encoding` to `"subset-x-and-all-points"` in TypeScript or Python, or call Rust’s `coupled_alpha_subset_x_and_all_points`, to use X and A. In this case the vertices of X come first, followed by the whole input. Vertex `|X| + i` represents input point i. The colour-1 subcomplex is the alpha filtration of A. In either encoding the inclusion preserves simplex indices.
 

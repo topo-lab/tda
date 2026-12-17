@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { load, ellipsoids, ellipsoidCechComplex, ellipsoidRipsComplex, wings, wingComplex, materialize } from '@topolab/tda';
+import { load, ellipsoids, ellipsoidalCechComplex, ripsTypeEllipsoidComplex, wings, wingComplex, materialize } from '@topolab/tda';
 await load();
 let seed=20261004;
 const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 const cases=[];
 // The verifier checks ellipsoid Čech births on the diameter scale (twice the
-// radius) it shares with the flag complex; ellipsoidCechComplex values are
+// radius) it shares with the flag complex; ellipsoidalCechComplex values are
 // radii, so they are sent doubled (exact in binary floating point).
 const diameterScale=simplices=>simplices.map(s=>({vertices:s.vertices,filtration:2*s.filtration}));
 for(const dimension of [2,3]) for(const axes of [1,3,'pca']) {
   const points={coords:Float64Array.from({length:6*dimension},()=>rnd()*2-1),d:dimension};
-  cases.push({kind:'ellipsoid',k:5,mode:axes,geometry:ellipsoids(points,{neighbors:5,axes}),simplices:diameterScale(materialize(ellipsoidCechComplex(points,{neighbors:5,axes,maxSimplexDim:3,maxRadius:50}))),rips_simplices:materialize(ellipsoidRipsComplex(points,{neighbors:5,axes,maxSimplexDim:3,maxEdgeLength:100}))});
+  cases.push({kind:'ellipsoid',k:5,mode:axes,geometry:ellipsoids(points,{neighbors:5,axes}),simplices:diameterScale(materialize(ellipsoidalCechComplex(points,{neighbors:5,axes,maxSimplexDim:3,maxRadius:50}))),rips_simplices:materialize(ripsTypeEllipsoidComplex(points,{neighbors:5,axes,maxSimplexDim:3,maxFiltration:100}))});
 }
 for(const q of [.3,.8]) for(const theta of [.4,.8]) {
   const points={coords:Float64Array.from({length:12},()=>rnd()*2-1),d:2}, normals=Array.from({length:6},()=>{const a=rnd()*2*Math.PI;return [Math.cos(a),Math.sin(a)];}).flat();

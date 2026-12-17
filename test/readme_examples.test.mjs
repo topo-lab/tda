@@ -263,8 +263,8 @@ describe('README claims next to the examples', () => {
     const delta = [0, 0.09, -0.1, 0.22, 0.15, -0.07, -0.08, 0.11, -0.19, 0, -0.06, 0.01];
     const rows = delta.map((d, i) => [round5(2 * Math.cos((2 * Math.PI * (i + d)) / 12)), round5(Math.sin((2 * Math.PI * (i + d)) / 12))]);
     const points = tda.pointCloud(rows);
-    const flag = tda.ellipsoidRipsComplex(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
-    const nerve = tda.ellipsoidCechComplex(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
+    const flag = tda.ripsTypeEllipsoidComplex(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
+    const nerve = tda.ellipsoidalCechComplex(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
     const values = (c) => {
       const m = new Map();
       for (let i = 0; i < c.filtrations.length; i++) m.set(Array.from(c.vertices.subarray(c.offsets[i], c.offsets[i + 1])).join(','), c.filtrations[i]);
@@ -309,8 +309,8 @@ describe('README claims next to the examples', () => {
       ['alpha', tda.alphaPersistence(P3, { complex: true }), tda.alphaComplex(P3)],
       ['cech (Delaunay–Čech)', tda.cechPersistence(P2, { maxRadius: 0.3, maxSimplexDim: 2, complex: true }), tda.delaunayCechComplex(P2, { maxRadius: 0.3 })],
       ['k-fold', tda.orderKDelaunayMosaicPersistence(P3, { k: 2, complex: true }), tda.orderKDelaunayMosaic(P3, { k: 2 })],
-      ['ellipsoid Rips', tda.ellipsoidRipsPersistence(P2, { neighbors: 5, axes: 2, complex: true }), tda.ellipsoidRipsComplex(P2, { neighbors: 5, axes: 2 })],
-      ['ellipsoidal Čech', tda.ellipsoidCechPersistence(P2, { neighbors: 5, axes: 2, maxRadius: 0.3, complex: true }), tda.ellipsoidCechComplex(P2, { neighbors: 5, axes: 2, maxRadius: 0.3 })],
+      ['ellipsoid Rips', tda.ripsTypeEllipsoidPersistence(P2, { neighbors: 5, axes: 2, complex: true }), tda.ripsTypeEllipsoidComplex(P2, { neighbors: 5, axes: 2 })],
+      ['ellipsoidal Čech', tda.ellipsoidalCechPersistence(P2, { neighbors: 5, axes: 2, maxRadius: 0.3, complex: true }), tda.ellipsoidalCechComplex(P2, { neighbors: 5, axes: 2, maxRadius: 0.3 })],
       ['wing', tda.wingPersistence(P2, { q: 0.3, theta: 1, normals: 5, maxSimplexDim: 2, complex: true }), tda.wingComplex(P2, { q: 0.3, theta: 1, normals: 5, maxSimplexDim: 2 })],
       ['box', tda.boxFiltrationPersistence(P2, { stepSize: 0.05, weight: 0.5, maxSimplexDim: 2, complex: true }), tda.boxFiltration(P2, { stepSize: 0.05, weight: 0.5, maxSimplexDim: 2 })]
     ];

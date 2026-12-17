@@ -17,8 +17,8 @@ import numpy as np
 from numpy.typing import NDArray
 
 #: The quantity a filtration's values measure, carried by every complex and
-#: diagram: ``'edge_length'`` (an edge length, twice a ball radius: Rips,
-#: ellipsoid Rips), ``'radius'`` (Čech, Delaunay–Čech, ellipsoid Čech),
+#: diagram: ``'edge_length'`` (an edge length, twice a ball radius for Rips),
+#: ``'twice_radius'`` (2r for Rips-type ellipsoid), ``'radius'`` (Čech, Delaunay–Čech, ellipsoid Čech),
 #: ``'squared_radius'`` (ordinary and weighted alpha, coupled alpha, chromatic alpha
 #: including nested layers, and the order-k Delaunay mosaic; negative at
 #: weighted vertices), ``'alpha_square'`` (witness), ``'epsilon'``
@@ -26,6 +26,7 @@ from numpy.typing import NDArray
 #: own values: cubical complexes, a complex the caller builds, zigzags).
 Scale = Literal[
     "edge_length",
+    "twice_radius",
     "radius",
     "squared_radius",
     "alpha_square",
@@ -36,6 +37,7 @@ Scale = Literal[
 
 SCALES: tuple[str, ...] = (
     "edge_length",
+    "twice_radius",
     "radius",
     "squared_radius",
     "alpha_square",
@@ -157,8 +159,8 @@ class BuilderPersistence(Diagram):
 
 
 @_frozen
-class Flattened:
-    """What ``flat_tolerance`` did to a cloud: it was projected onto its
+class ProjectionInfo:
+    """What ``relative_projection_tolerance`` did to a cloud: it was projected onto its
     least-squares line (``rank`` 1) or plane (``rank`` 2), and no point
     moved farther than ``max_distance``."""
 
@@ -167,19 +169,19 @@ class Flattened:
 
 
 @_frozen
-class FlattenableComplex(Complex):
+class ComplexWithOptionalProjection(Complex):
     """The complex of ``alpha_complex`` or ``delaunay_cech_complex``;
-    ``flattened`` is set only when ``flat_tolerance`` flattened the input."""
+    ``projection_info`` is set only when ``relative_projection_tolerance`` projects the input."""
 
-    flattened: Optional[Flattened] = None
+    projection_info: Optional[ProjectionInfo] = None
 
 
 @_frozen
 class AlphaPersistence(BuilderPersistence):
-    """The result of ``alpha_persistence``; ``flattened`` is set only when
-    ``flat_tolerance`` flattened the input."""
+    """The result of ``alpha_persistence``; ``projection_info`` is set only when
+    ``relative_projection_tolerance`` projects the input."""
 
-    flattened: Optional[Flattened] = None
+    projection_info: Optional[ProjectionInfo] = None
 
 
 @_frozen
@@ -191,11 +193,11 @@ class OrderKDelaunayMosaicDiagnostics:
     mosaic_cells: int
     octahedra: int
     top_rhomboids: int
-    clamped_cells: int
+    cells_with_nonfinite_squared_radius: int
     exact_sign_fallbacks: int
     incomplete_rhomboid_intervals: int
     used_exact_fallback: bool
-    squared_radius_bound: float
+    squared_radius_reference: float
 
 
 @_frozen
@@ -210,9 +212,9 @@ class OrderKDelaunayMosaic(Complex):
 @_frozen
 class EllipsoidGeometry:
     """The ellipsoid fitted at one point: at value ``f`` of
-    ``ellipsoid_rips_complex`` its semi-axes are ``(f / 2) * semi_axes``
+    ``rips_type_ellipsoid_complex`` its semi-axes are ``(f / 2) * semi_axes``
     along the rows of ``frame``, at value ``r`` of
-    ``ellipsoid_cech_complex`` ``r * semi_axes``."""
+    ``ellipsoidal_cech_complex`` ``r * semi_axes``."""
 
     center: F64
     frame: F64
@@ -226,7 +228,8 @@ WingNormalSource = Literal["supplied", "osculating", "tangent", "isolated"]
 class WingGeometry:
     """One wing of the wing complex. ``outline`` holds the six offsets from
     ``point`` (A, B, C, D, C′, B′) at unit scale: at scale ε vertex ``v`` is
-    ``point + ε * outline[v]``."""
+    ``point + ε * outline[v]``. For ``neighborhood_scale``, use the following convention.
+    For fitted normals use the mean distance to the available k nearest other points plus 10⁻¹⁸. Use +∞ for supplied normals or an isolated point."""
 
     point: F64
     normal: F64

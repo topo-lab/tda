@@ -162,7 +162,7 @@ pub struct Ball<const D: usize> {
     pub radius: f64,
     /// A bound on the distance of `radius` to the exact radius of the
     /// simplex's smallest enclosing ball.
-    pub erad: f64,
+    pub radius_error_bound: f64,
     /// The centre, a double near the exact one.
     pub center: [f64; D],
     /// The squared radius, a double near the exact one.
@@ -170,9 +170,9 @@ pub struct Ball<const D: usize> {
     /// A bound on the distance of every centre coordinate to the exact one;
     /// `+inf` when the filter is not used (then [`contains`] is exact
     /// throughout).
-    pub ec: f64,
+    pub center_error_bound: f64,
     /// A bound on the distance of `r2` to the exact squared radius.
-    pub er: f64,
+    pub squared_radius_error_bound: f64,
     /// The support: the vertex ids whose circumscribed ball this is.
     pub support: [u32; SUPPORT_CAP],
     /// The number of support points (1 to `D + 1`).
@@ -184,16 +184,16 @@ impl<const D: usize> Ball<D> {
     pub const WITNESS_LEN: usize = 6 + D + SUPPORT_CAP;
 
     /// Writes the ball into `w` ([`Ball::WITNESS_LEN`] doubles): radius,
-    /// `r2`, `ec`, `er`, the support length, `erad`, the centre, the support
+    /// `r2`, `center_error_bound`, `squared_radius_error_bound`, the support length, `radius_error_bound`, the centre, the support
     /// ids (exact as doubles).
     #[inline(always)]
     pub fn write(&self, w: &mut [f64]) {
         w[0] = self.radius;
         w[1] = self.r2;
-        w[2] = self.ec;
-        w[3] = self.er;
+        w[2] = self.center_error_bound;
+        w[3] = self.squared_radius_error_bound;
         w[4] = self.len as f64;
-        w[5] = self.erad;
+        w[5] = self.radius_error_bound;
         w[6..6 + D].copy_from_slice(&self.center);
         for (o, &s) in w[6 + D..6 + D + SUPPORT_CAP].iter_mut().zip(&self.support) {
             *o = f64::from(s);
@@ -211,11 +211,11 @@ impl<const D: usize> Ball<D> {
         }
         Ball {
             radius: w[0],
-            erad: w[5],
+            radius_error_bound: w[5],
             center,
             r2: w[1],
-            ec: w[2],
-            er: w[3],
+            center_error_bound: w[2],
+            squared_radius_error_bound: w[3],
             support,
             len: w[4] as usize,
         }
@@ -226,10 +226,10 @@ impl<const D: usize> Ball<D> {
     fn checked(mut self) -> Self {
         let in_range = (FILTER_LO..=FILTER_HI).contains(&self.r2)
             && self.center.iter().all(|c| c.abs() <= FILTER_HI)
-            && self.ec.is_finite()
-            && self.er.is_finite();
+            && self.center_error_bound.is_finite()
+            && self.squared_radius_error_bound.is_finite();
         if !in_range {
-            self.ec = f64::INFINITY;
+            self.center_error_bound = f64::INFINITY;
         }
         self
     }
@@ -296,11 +296,11 @@ pub fn vertex_ball<const D: usize>(points: &[f64], v: u32) -> Ball<D> {
     support[0] = v;
     Ball {
         radius: 0.0,
-        erad: 0.0,
+        radius_error_bound: 0.0,
         center: pt::<D>(points, v),
         r2: 0.0,
-        ec: f64::INFINITY,
-        er: 0.0,
+        center_error_bound: f64::INFINITY,
+        squared_radius_error_bound: 0.0,
         support,
         len: 1,
     }
@@ -338,11 +338,11 @@ pub fn edge_ball<const D: usize>(points: &[f64], a: u32, b: u32) -> Ball<D> {
         radius,
         // d2 within gamma_(D+1) (plus D 2^-1074, below 2^-74 of it); its
         // square root within half that, plus one rounding.
-        erad: (0.5 * gamma((D + 1) as f64) + U) * radius * INFLATE + TINY,
+        radius_error_bound: (0.5 * gamma((D + 1) as f64) + U) * radius * INFLATE + TINY,
         center,
         r2,
-        ec: cm * U * INFLATE + 2.0 * TINY,
-        er: (gamma((D + 1) as f64) * r2 + D as f64 * TINY) * INFLATE,
+        center_error_bound: cm * U * INFLATE + 2.0 * TINY,
+        squared_radius_error_bound: (gamma((D + 1) as f64) * r2 + D as f64 * TINY) * INFLATE,
         support,
         len: 2,
     }
@@ -356,10 +356,10 @@ pub fn contains<const D: usize>(points: &[f64], ball: &Ball<D>, q: u32) -> bool 
     if ball.len == 1 {
         return qp == pt::<D>(points, ball.support[0]);
     }
-    if ball.ec.is_finite() {
+    if ball.center_error_bound.is_finite() {
         // |q - c|^2 - r2 with d = q - c rounded: within gamma_(D+2) (dd +
         // r2) of its value at the computed centre and r2, which move it by
-        // at most 2 ec |d|_1 + D ec^2 + er.
+        // at most 2 center_error_bound |d|_1 + D center_error_bound^2 + squared_radius_error_bound.
         let mut dd = 0.0f64;
         let mut l1 = 0.0f64;
         for c in 0..D {
@@ -368,11 +368,13 @@ pub fn contains<const D: usize>(points: &[f64], ball: &Ball<D>, q: u32) -> bool 
             l1 += d.abs();
         }
         let val = dd - ball.r2;
-        let ec = ball.ec;
-        let bound =
-            (gamma((D + 2) as f64) * (dd + ball.r2) + 2.0 * ec * l1 + D as f64 * ec * ec + ball.er)
-                * INFLATE
-                + 8.0 * TINY;
+        let center_error_bound = ball.center_error_bound;
+        let bound = (gamma((D + 2) as f64) * (dd + ball.r2)
+            + 2.0 * center_error_bound * l1
+            + D as f64 * center_error_bound * center_error_bound
+            + ball.squared_radius_error_bound)
+            * INFLATE
+            + 8.0 * TINY;
         if val > bound {
             return false;
         }
@@ -399,7 +401,7 @@ pub fn simplex_ball<const D: usize>(
             return f;
         }
         if f.radius > top {
-            (top, top_err) = (f.radius, f.erad);
+            (top, top_err) = (f.radius, f.radius_error_bound);
         }
     }
     let mut b = circumball(points, s);
@@ -430,13 +432,17 @@ pub fn snap_to_facet<const D: usize>(b: &mut Ball<D>, top: f64, top_err: f64) {
     // common case; the bounds are a priori and wider).
     let gap = b.radius - top;
     let ulp = f64::from_bits(b.radius.to_bits() + 1) - b.radius;
-    if gap > b.erad + top_err || gap > 2.0 * ulp {
+    if gap > b.radius_error_bound + top_err || gap > 2.0 * ulp {
         return;
     }
-    let err = (gap + b.erad + 2.0 * top_err) * INFLATE;
-    if err <= RADIUS_RELATIVE_BOUND * (b.radius - b.erad) * (1.0 - 1.0 / 1_099_511_627_776.0) {
+    let err = (gap + b.radius_error_bound + 2.0 * top_err) * INFLATE;
+    if err
+        <= RADIUS_RELATIVE_BOUND
+            * (b.radius - b.radius_error_bound)
+            * (1.0 - 1.0 / 1_099_511_627_776.0)
+    {
         b.radius = top;
-        b.erad = err;
+        b.radius_error_bound = err;
     }
 }
 
@@ -882,10 +888,10 @@ struct Scaled {
     /// `r^2` in scaled units and its relative bound.
     r2: f64,
     delta: f64,
-    /// The radius in scaled units, within `erad` of the exact one (and
+    /// The radius in scaled units, within `radius_error_bound` of the exact one (and
     /// within 2^-44 of it, relatively).
     rad: f64,
-    erad: f64,
+    radius_error_bound: f64,
     /// The centre offset in scaled units and its absolute bound per
     /// coordinate.
     x: [f64; MAX_DIM],
@@ -897,10 +903,12 @@ impl Scaled {
     // interval and its displacement still prove the relative bound.
     #[inline]
     fn consider_radius(&mut self, rad: f64) {
-        let erad = ((rad - self.rad).abs() + self.erad) * INFLATE;
-        if rad.is_finite() && erad <= RADIUS_RELATIVE_BOUND * (rad - erad) {
+        let radius_error_bound = ((rad - self.rad).abs() + self.radius_error_bound) * INFLATE;
+        if rad.is_finite()
+            && radius_error_bound <= RADIUS_RELATIVE_BOUND * (rad - radius_error_bound)
+        {
             self.rad = rad;
-            self.erad = erad;
+            self.radius_error_bound = radius_error_bound;
         }
     }
 }
@@ -981,7 +989,7 @@ fn tier1<const D: usize, const K: usize>(
         r2,
         delta,
         rad: rad0,
-        erad: erad0,
+        radius_error_bound: erad0,
         x,
         ex,
     };
@@ -1137,7 +1145,7 @@ fn tier2(
         r2: q.0,
         delta,
         rad,
-        erad: (0.5 * delta * (1.0 + delta) + U) * rad * (1.0 + 2.0 * delta) * INFLATE,
+        radius_error_bound: (0.5 * delta * (1.0 + delta) + U) * rad * (1.0 + 2.0 * delta) * INFLATE,
         x,
         ex,
     })
@@ -1154,10 +1162,13 @@ fn finish<const D: usize>(sc: &Scaled, s: i32, p0: &[f64; D], support: &[u32]) -
     }
     let r2 = scale2(sc.r2, 2 * s);
     let mut center = [0.0f64; D];
-    let mut ec = 0.0f64;
+    let mut center_error_bound = 0.0f64;
     for c in 0..D {
         center[c] = p0[c] + scale2(sc.x[c], s);
-        ec = fmax(ec, scale2(sc.ex[c], s) + U * center[c].abs());
+        center_error_bound = fmax(
+            center_error_bound,
+            scale2(sc.ex[c], s) + U * center[c].abs(),
+        );
     }
     let mut sup = [0u32; SUPPORT_CAP];
     sup[..support.len()].copy_from_slice(support);
@@ -1165,11 +1176,11 @@ fn finish<const D: usize>(sc: &Scaled, s: i32, p0: &[f64; D], support: &[u32]) -
         Ball {
             radius,
             // The scaling is exact here (the radius is normal).
-            erad: scale2(sc.erad, s) * INFLATE + TINY,
+            radius_error_bound: scale2(sc.radius_error_bound, s) * INFLATE + TINY,
             center,
             r2,
-            ec: ec * INFLATE + 4.0 * TINY,
-            er: sc.delta / (1.0 - sc.delta) * r2 * INFLATE,
+            center_error_bound: center_error_bound * INFLATE + 4.0 * TINY,
+            squared_radius_error_bound: sc.delta / (1.0 - sc.delta) * r2 * INFLATE,
             support: sup,
             len: support.len(),
         }
@@ -1830,11 +1841,11 @@ pub fn round_sqrt_quotient(num: &Int, den: &Int, e: i64) -> f64 {
 /// the exact tier's result, one function for every dimension.
 struct RawBall {
     radius: f64,
-    erad: f64,
+    radius_error_bound: f64,
     center: [f64; MAX_DIM],
     r2: f64,
-    ec: f64,
-    er: f64,
+    center_error_bound: f64,
+    squared_radius_error_bound: f64,
     support: [u32; SUPPORT_CAP],
     len: usize,
 }
@@ -1845,11 +1856,11 @@ impl<const D: usize> From<RawBall> for Ball<D> {
         center.copy_from_slice(&r.center[..D]);
         Ball {
             radius: r.radius,
-            erad: r.erad,
+            radius_error_bound: r.radius_error_bound,
             center,
             r2: r.r2,
-            ec: r.ec,
-            er: r.er,
+            center_error_bound: r.center_error_bound,
+            squared_radius_error_bound: r.squared_radius_error_bound,
             support: r.support,
             len: r.len,
         }
@@ -1889,7 +1900,7 @@ fn ball_of_iball(points: &[f64], d: usize, s: &[u32], ib: &IBall, e: i64) -> Raw
     let p0 = ptd(points, d, s[0]);
     let two_det = ib.det.shl(1);
     let mut center = [0.0f64; MAX_DIM];
-    let mut ec = 0.0f64;
+    let mut center_error_bound = 0.0f64;
     for c in 0..d {
         let mut xc = Int::zero();
         for i in 0..ib.v.len() {
@@ -1897,7 +1908,7 @@ fn ball_of_iball(points: &[f64], d: usize, s: &[u32], ib: &IBall, e: i64) -> Raw
         }
         let x = round_quotient(&xc, &two_det, e);
         center[c] = p0[c] + x;
-        ec = fmax(ec, U * (x.abs() + center[c].abs()));
+        center_error_bound = fmax(center_error_bound, U * (x.abs() + center[c].abs()));
     }
     let mut sup = [0u32; SUPPORT_CAP];
     sup[..s.len()].copy_from_slice(s);
@@ -1905,11 +1916,11 @@ fn ball_of_iball(points: &[f64], d: usize, s: &[u32], ib: &IBall, e: i64) -> Raw
         radius,
         // The radius's nearest double: within u (and half the subnormal
         // spacing).
-        erad: U * radius + TINY,
+        radius_error_bound: U * radius + TINY,
         center,
         r2,
-        ec: ec * INFLATE + 4.0 * TINY,
-        er: U * r2 + TINY,
+        center_error_bound: center_error_bound * INFLATE + 4.0 * TINY,
+        squared_radius_error_bound: U * r2 + TINY,
         support: sup,
         len: s.len(),
     }
@@ -1936,11 +1947,11 @@ fn exact_meb_in(points: &[f64], d: usize, s: &[u32]) -> RawBall {
         support[0] = s[0];
         return RawBall {
             radius: 0.0,
-            erad: 0.0,
+            radius_error_bound: 0.0,
             center,
             r2: 0.0,
-            ec: f64::INFINITY,
-            er: 0.0,
+            center_error_bound: f64::INFINITY,
+            squared_radius_error_bound: 0.0,
             support,
             len: 1,
         };
@@ -2049,7 +2060,7 @@ mod circumball_contracts {
         for triangle in [[0., 0., tiny, 1., 1., 0.], [-tiny, 0., 0., 1., 1., 0.]] {
             let b = circumball::<2>(&triangle, &[0, 1, 2]);
             assert_eq!(b.center, [0.5; 2]);
-            assert!((b.radius - 0.5f64.sqrt()).abs() <= b.erad + f64::EPSILON);
+            assert!((b.radius - 0.5f64.sqrt()).abs() <= b.radius_error_bound + f64::EPSILON);
         }
         let d = f64::MIN_POSITIVE;
         let b = circumball::<2>(&[0., 0., d, 0., 0., d], &[0, 1, 2]);
@@ -2071,16 +2082,16 @@ mod circumball_contracts {
         // A right triangle with hypotenuse sqrt(2) has R^2 = 1/2.
         let mut s = tier1::<2, 2>(&[[1., 0.], [0., 1.]], None).unwrap();
         assert_eq!(s.r2, 0.5);
-        let before = (s.rad, s.erad);
+        let before = (s.rad, s.radius_error_bound);
         for r in [f64::NAN, f64::INFINITY, 0.5, 1.] {
             s.consider_radius(r);
-            assert_eq!((s.rad, s.erad), before);
+            assert_eq!((s.rad, s.radius_error_bound), before);
         }
         let adjacent = f64::from_bits(s.rad.to_bits() + 1);
         s.consider_radius(adjacent);
         assert_eq!(s.rad, adjacent);
-        assert!(s.erad >= before.1 + (adjacent - before.0));
-        assert!(s.erad <= RADIUS_RELATIVE_BOUND * (s.rad - s.erad));
+        assert!(s.radius_error_bound >= before.1 + (adjacent - before.0));
+        assert!(s.radius_error_bound <= RADIUS_RELATIVE_BOUND * (s.rad - s.radius_error_bound));
     }
 
     #[test]
@@ -2088,12 +2099,12 @@ mod circumball_contracts {
         let original = circumball::<1>(&[0., 2.], &[0, 1]);
         let facet = f64::from_bits(1f64.to_bits() - 1);
         let mut ball = original;
-        ball.erad = f64::EPSILON;
+        ball.radius_error_bound = f64::EPSILON;
         snap_to_facet(&mut ball, facet, RADIUS_RELATIVE_BOUND);
-        assert_eq!((ball.radius, ball.erad), (1., f64::EPSILON));
+        assert_eq!((ball.radius, ball.radius_error_bound), (1., f64::EPSILON));
         snap_to_facet(&mut ball, facet, f64::EPSILON);
         assert_eq!(ball.radius, facet);
-        assert!((ball.radius - 1.).abs() <= ball.erad);
+        assert!((ball.radius - 1.).abs() <= ball.radius_error_bound);
     }
 
     #[test]

@@ -108,7 +108,7 @@ pub(super) fn from_top_rhomboids(
     // `pts` are the centred input times 2^(-value_exp / 2) (`prepare_points`):
     // every squared radius below is in those units and leaves this function
     // times 2^value_exp, rounded once.
-    diag.squared_radius_bound = scalbn(radius_bound, value_exp);
+    diag.squared_radius_reference = scalbn(radius_bound, value_exp);
     diag.k = k;
     diag.num_points = n;
 
@@ -445,7 +445,7 @@ fn emit_mosaic(
 
     for i in 0..num_vertices {
         if !unscale(value[0][i]).is_finite() {
-            diag.clamped_cells += 1;
+            diag.cells_with_nonfinite_squared_radius += 1;
         }
         emit(&mut [i as i32], value[0][i]);
     }
@@ -467,7 +467,7 @@ fn emit_mosaic(
             diag.mosaic_cells_by_dim[m - 1] += 1;
             let f = value[m][i];
             if !unscale(f).is_finite() {
-                diag.clamped_cells += 1;
+                diag.cells_with_nonfinite_squared_radius += 1;
             }
             // Vertices of the generation-g slice: A_in + Q, |Q| = g.
             cell_ids.clear();
@@ -642,7 +642,7 @@ mod mosaic_contracts {
         assert_eq!(values[2], [4., 1.]);
         let out = emit_mosaic(&t, &values, diag, 4., 1, 0);
         assert_eq!(out.diagnostics.incomplete_rhomboid_intervals, 8);
-        assert_eq!(out.diagnostics.clamped_cells, 1);
+        assert_eq!(out.diagnostics.cells_with_nonfinite_squared_radius, 1);
         assert_eq!(out.vertices, [0, 1, 0, 1]);
         assert_eq!(out.offsets, [0, 1, 2, 4]);
         assert_eq!(out.values, [4., 1., 4.]);
@@ -688,7 +688,7 @@ mod mosaic_contracts {
         );
         assert!(out.values.is_empty());
         assert_eq!(out.offsets, [0]);
-        assert_eq!(out.diagnostics.squared_radius_bound, f64::INFINITY);
+        assert_eq!(out.diagnostics.squared_radius_reference, f64::INFINITY);
     }
 }
 

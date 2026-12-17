@@ -23775,8 +23775,8 @@
    },
    "facesAboveCofaces": 16
   },
-  "ellipsoid_rips_circle": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_circle": {
+   "builder": "ripsTypeEllipsoid",
    "complex": "e9b1d2168804640af4f6a5c6cf05c6e6e1e7061c9d81d4bcefeee549594ad17c",
    "count": 5164,
    "fields": {
@@ -23983,8 +23983,8 @@
    },
    "facesAboveCofaces": 0
   },
-  "ellipsoid_rips_pca_rings": {
-   "builder": "ellipsoidRips",
+  "rips_type_ellipsoid_pca_rings": {
+   "builder": "ripsTypeEllipsoid",
    "complex": "200c3149259d160c393bd1ce2b3b431f84da16f29c87863716162baab691cb19",
    "count": 2251,
    "fields": {
@@ -24191,8 +24191,8 @@
    },
    "facesAboveCofaces": 0
   },
-  "ellipsoid_cech_circle": {
-   "builder": "ellipsoidCech",
+  "ellipsoidal_cech_circle": {
+   "builder": "ellipsoidalCech",
    "complex": "e0f2c0577252e517ea1b8d583ed09a8da50631382bf9fb5f90512eb09fc98d63",
    "count": 5164,
    "fields": {
@@ -24403,7 +24403,7 @@
     "reason": "Shared ellipsoid contacts enter at the same radius. SciPy intersections and GUDHI give 26 positive H1 intervals over F2."
    },
    "before": {
-    "builder": "ellipsoidCech",
+    "builder": "ellipsoidalCech",
     "complex": "ff8f3012a8ecc7ceee48f2ce9ad3502f5912eac2c9ca3067c44c40b4107af31b",
     "count": 5164,
     "fields": {

@@ -35,14 +35,14 @@ const NEEDS_MODULE = {
   alphaPersistence: () => tda.alphaPersistence(P3),
   chromaticAlphaComplex: () => tda.chromaticAlphaComplex(P2, { colors: [0, 1, 2, 1] }),
   coupledAlphaComplex: () => tda.coupledAlphaComplex(P2, { colors: [0, 1, 0, 1] }),
-  witnessComplex: () => tda.witnessComplex(P2, { landmarks: 2, maxAlphaSquare: 1 }),
+  witnessComplex: () => tda.witnessComplex(P2, { numLandmarks: 2, maxAlphaSquare: 1 }),
   orderKDelaunayMosaic: () => tda.orderKDelaunayMosaic(P3, { k: 1 }),
   orderKDelaunayMosaicPersistence: () => tda.orderKDelaunayMosaicPersistence(P3, { k: 1 }),
   ellipsoids: () => tda.ellipsoids(P2, { neighbors: 3, axes: 2 }),
-  ellipsoidRipsComplex: () => tda.ellipsoidRipsComplex(P2, { neighbors: 3, axes: 2 }),
-  ellipsoidRipsPersistence: () => tda.ellipsoidRipsPersistence(P2, { neighbors: 3, axes: 2 }),
-  ellipsoidCechComplex: () => tda.ellipsoidCechComplex(P2, { neighbors: 3, axes: 2, maxRadius: 1 }),
-  ellipsoidCechPersistence: () => tda.ellipsoidCechPersistence(P2, { neighbors: 3, axes: 2, maxRadius: 1 }),
+  ripsTypeEllipsoidComplex: () => tda.ripsTypeEllipsoidComplex(P2, { neighbors: 3, axes: 2 }),
+  ripsTypeEllipsoidPersistence: () => tda.ripsTypeEllipsoidPersistence(P2, { neighbors: 3, axes: 2 }),
+  ellipsoidalCechComplex: () => tda.ellipsoidalCechComplex(P2, { neighbors: 3, axes: 2, maxRadius: 1 }),
+  ellipsoidalCechPersistence: () => tda.ellipsoidalCechPersistence(P2, { neighbors: 3, axes: 2, maxRadius: 1 }),
   wings: () => tda.wings(P2, { q: 0.5, theta: 1, normals: 2 }),
   wingComplex: () => tda.wingComplex(P2, { q: 0.5, theta: 1, normals: 2 }),
   wingPersistence: () => tda.wingPersistence(P2, { q: 0.5, theta: 1, normals: 2 }),
@@ -77,7 +77,7 @@ const NEEDS_MODULE = {
 
 /** The functions that need no module, each with what it must return. */
 const PURE = {
-  colorSubcomplex: () => assert.deepEqual(tda.colorSubcomplex(C, [0, 1], [0]), Uint32Array.of(0)),
+  chromaticSubcomplexIndices: () => assert.deepEqual(tda.chromaticSubcomplexIndices(C, [0, 1], [0]), Uint32Array.of(0)),
   pointCloud: () => assert.deepEqual(tda.pointCloud([[1, 2], [3, 4]]), { coords: Float64Array.of(1, 2, 3, 4), d: 2 }),
   // flatten sorts each simplex's vertices: [1, 0] is listed [0, 1].
   flatten: () => assert.deepEqual(C, { vertices: Int32Array.of(0, 1, 0, 1), offsets: Uint32Array.of(0, 1, 2, 4), filtrations: Float64Array.of(0, 0, 1), scale: 'value' }),

@@ -1,5 +1,5 @@
 //! Property checks of `topolab_tda::ellipsoid::cech` on xorshift inputs.
-//! Recorded cases are in `ellipsoid_cech_engine.rs` and
+//! Recorded cases are in `ellipsoidal_cech_engine.rs` and
 //! `ellipsoid_fixtures.rs`. Oracles:
 //!
 //! * V, the verifiers: a primal
@@ -27,7 +27,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use topolab_tda::ellipsoid::cech::{self, CechOptions, CechSimplices, MirCertificate, MAX_FAMILY};
 use topolab_tda::ellipsoid::{
-    finalize_ellipsoid, fit_ellipsoids, pair_birth, rips_edges, AxesMode, Ellipsoid, Options,
+    finalize_ellipsoid, fit_ellipsoids, pair_minimal_intersection_radius, rips_edges, AxesMode,
+    Ellipsoid, Options,
 };
 use topolab_tda::geometry::ball::min_enclosing_ball;
 use topolab_tda::geometry::cech::cech_complex;
@@ -565,7 +566,8 @@ fn mir_of_two_ellipsoids_equals_the_pairwise_touch_radius() {
             let fits = fit_ellipsoids(&pts, dim, &opts(7, q)).unwrap();
             for i in 0..fits.len() {
                 for j in i + 1..fits.len() {
-                    let pair = pair_birth(&fits[i], &fits[j], 1e-13, 256).unwrap();
+                    let pair =
+                        pair_minimal_intersection_radius(&fits[i], &fits[j], 1e-13, 256).unwrap();
                     let m = mir(&[&fits[i], &fits[j]], 1e-13, 256);
                     assert!(m.radius_lower <= pair.radius_upper * (1.0 + 1e-9) + 1e-14);
                     assert!(pair.radius_lower <= m.radius_upper * (1.0 + 1e-9) + 1e-14);
@@ -736,7 +738,7 @@ fn mir_rejects_malformed_families() {
 // ---- The complex
 
 #[test]
-fn cech_1_skeleton_is_bit_identical_to_the_rips_type_edges() {
+fn cech_radii_doubled_are_bit_identical_to_the_rips_type_edges() {
     let mut rng = Rng::new();
     for dim in [2usize, 3] {
         for q in [1.0, 2.0, 4.0] {
@@ -752,7 +754,7 @@ fn cech_1_skeleton_is_bit_identical_to_the_rips_type_edges() {
             let got: BTreeMap<Vec<u32>, u64> = simplex_map(&nerve)
                 .into_iter()
                 .filter(|(k, _)| k.len() == 2)
-                .map(|(k, v)| (k, v.to_bits()))
+                .map(|(k, v)| (k, (2. * v).to_bits()))
                 .collect();
             assert_eq!(got, want, "dim={dim} q={q}");
             // The Rust builder takes its ellipsoids from rips_edges itself;
@@ -774,7 +776,13 @@ fn cech_nerve_is_a_subcomplex_of_the_flag_complex() {
                 max_filtration: 1.6,
                 ..opts(8, q)
             };
-            let co = cech_opts(o.clone(), 3);
+            let co = cech_opts(
+                Options {
+                    max_filtration: o.max_filtration / 2.,
+                    ..o.clone()
+                },
+                3,
+            );
             let nerve = simplices(&pts, dim, &co);
             // The flag complex over the same edges, expanded by hand.
             let flag_edges = rips_edges(&pts, dim, &o).unwrap();
@@ -825,9 +833,9 @@ fn cech_nerve_is_a_subcomplex_of_the_flag_complex() {
                     "nerve simplex {verts:?} not in the flag complex"
                 );
                 let f = f.unwrap();
-                assert!(value >= f * (1.0 - 1e-9));
+                assert!(2. * value >= f * (1.0 - 1e-9));
                 if f > 0.0 {
-                    worst_ratio = worst_ratio.max(value / f);
+                    worst_ratio = worst_ratio.max(2. * value / f);
                 }
             }
             let have = simplex_map(&nerve);
@@ -883,7 +891,7 @@ fn cech_isotropic_limit_matches_the_meb_cech_complex() {
         let pts = random_cloud(&mut rng, 24, dim, 2.0);
         let max_radius = 0.85;
         let o = Options {
-            max_filtration: 2.0 * max_radius,
+            max_filtration: max_radius,
             ..opts(6, 1.0)
         };
         let co = CechOptions {
@@ -903,10 +911,9 @@ fn cech_isotropic_limit_matches_the_meb_cech_complex() {
         }
         assert_eq!(got.len(), want.len(), "dim {dim}");
         for (k, &v) in &want {
-            let mine = 0.5
-                * got
-                    .get(k)
-                    .unwrap_or_else(|| panic!("dim {dim}: {k:?} missing"));
+            let mine = *got
+                .get(k)
+                .unwrap_or_else(|| panic!("dim {dim}: {k:?} missing"));
             worst = worst.max((mine - v).abs() / v.max(1e-300));
         }
     }
@@ -932,7 +939,7 @@ fn cech_verifier_sweeps_a_whole_complex() {
         }
         let idx: Vec<usize> = verts.iter().map(|&v| v as usize).collect();
         let fam = family(&fits, &idx);
-        let r = 0.5 * value;
+        let r = value;
         checked += 1;
         let up = brute_upper_sq(&fam).sqrt();
         if !(up <= r * (1.0 + 1e-6)) {
@@ -1083,19 +1090,33 @@ fn cech_values_and_inclusive_cutoff_are_radii() {
     // Four isotropic sites, diameter four. The edge [0,1] enters at r=1/2.
     let points = [0., 0., 1., 0., 2., 0., 4., 0.];
     for limit in [f64::INFINITY, 2., 0.5, 0.5_f64.next_down()] {
-        let co = cech_opts(Options { max_filtration: limit, ..opts(3, 1.) }, 2);
+        let co = cech_opts(
+            Options {
+                max_filtration: limit,
+                ..opts(3, 1.)
+            },
+            2,
+        );
         let got = simplex_map(&cech::simplices(&points, 2, &co).unwrap());
         let mut high = cech::complex(&points, 2, 3, 1., 2, limit).unwrap();
         high.prepare(true, false).unwrap();
-        let want: BTreeMap<Vec<u32>, f64> = high.offsets().windows(2).zip(high.values()).map(|(span,&v)| {
-            let ids = high.vertices()[span[0] as usize..span[1] as usize].iter().map(|&x| x as u32).collect();
-            (ids,v)
-        }).collect();
+        let want: BTreeMap<Vec<u32>, f64> = high
+            .offsets()
+            .windows(2)
+            .zip(high.values())
+            .map(|(span, &v)| {
+                let ids = high.vertices()[span[0] as usize..span[1] as usize]
+                    .iter()
+                    .map(|&x| x as u32)
+                    .collect();
+                (ids, v)
+            })
+            .collect();
         assert_eq!(got, want);
-        assert_eq!(got.contains_key(&vec![0,1]), limit >= 0.5);
+        assert_eq!(got.contains_key(&vec![0, 1]), limit >= 0.5);
         if limit >= 2. {
-            assert_eq!(got.values().copied().fold(0.,f64::max),2.);
-            assert_eq!(want.values().copied().fold(0.,f64::max),2.);
+            assert_eq!(got.values().copied().fold(0., f64::max), 2.);
+            assert_eq!(want.values().copied().fold(0., f64::max), 2.);
         }
     }
 }

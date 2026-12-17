@@ -86,9 +86,9 @@ const CASES = [
   { name: 'uniform 3D n=300 k=17 q=8', points: uniform(300, 3, 0xB6), dim: 3, k: 17, q: 8 },
   // With no cutoff the proximity graph is complete, so flag expansion dominates
   // the dim-2 column above (it is enumerating every triple). These two show the
-  // realistic shape, where maxEdgeLength keeps the graph sparse and the pair
+  // realistic shape, where maxFiltration keeps the graph sparse and the pair
   // phase gets to skip work through the pruning bound.
-  // (`q` is the `axes` option, `k` the `neighbors` option, `cap` `maxEdgeLength`.)
+  // (`q` is the `axes` option, `k` the `neighbors` option, `cap` `maxFiltration`.)
   { name: 'uniform 3D n=300 k=17 q=2 cap 0.5', points: uniform(300, 3, 0xB5), dim: 3, k: 17, q: 2, cap: 0.5 },
   { name: 'circle 2D n=200 k=17 q=2 cap 0.3', points: noisyCircle(200, 0xC3), dim: 2, k: 17, q: 2, cap: 0.3 },
 ];
@@ -105,22 +105,22 @@ for (const c of cases) {
   const pairs = (n * (n - 1)) / 2;
   const cloud = { coords: Float64Array.from(c.points), d: c.dim };
   const shape = { neighbors: c.k, axes: c.q };
-  const cutoff = c.cap === undefined ? {} : { maxEdgeLength: c.cap };
+  const cutoff = c.cap === undefined ? {} : { maxFiltration: c.cap };
 
   // maxSimplexDim 1 stops after the edge stream, so this isolates fitting
   // plus the pair phase from flag expansion.
   const edgesMs = timed(() =>
-    tda.ellipsoidRipsComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 1 })
+    tda.ripsTypeEllipsoidComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 1 })
   );
   const dim2Ms = timed(() =>
-    tda.ellipsoidRipsComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 2 })
+    tda.ripsTypeEllipsoidComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 2 })
   );
   const geometryMs = timed(() => tda.ellipsoids(cloud, shape));
   const pairPhaseMs = edgesMs - geometryMs;
   const usPerPair = (pairPhaseMs * 1000) / pairs;
 
-  const edgeResult = tda.ellipsoidRipsComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 1 });
-  const dim2Result = tda.ellipsoidRipsComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 2 });
+  const edgeResult = tda.ripsTypeEllipsoidComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 1 });
+  const dim2Result = tda.ripsTypeEllipsoidComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 2 });
   const edgesKept = countOfDim(edgeResult, 1);
   const dim2Count = dim2Result.filtrations.length;
 
@@ -157,7 +157,7 @@ if (jsonFlag !== -1 && process.argv[jsonFlag + 1]) {
       warmup: WARMUP,
       runs: RUNS,
       note: 'us_per_pair is (edges_ms - fit_ms) / pairs; the fitting phase is ' +
-            'measured separately via ellipsoids(); max_filtration is the maxEdgeLength cutoff',
+            'measured separately via ellipsoids(); max_filtration is the maxFiltration cutoff',
     },
     results,
   }, null, 2));

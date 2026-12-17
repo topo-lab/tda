@@ -63,7 +63,7 @@ fn main() {
             d.num_mosaic_cells,
             d.num_octahedra,
             d.num_top_rhomboids,
-            d.clamped_cells,
+            d.cells_with_nonfinite_squared_radius,
             d.exact_sign_fallbacks,
             d.incomplete_rhomboid_intervals,
             d.hidden_level_vertices,
@@ -75,7 +75,7 @@ fn main() {
             feed(x as u64)
         }
         feed(d.used_exact_fallback as u64);
-        feed(d.squared_radius_bound.to_bits());
+        feed(d.squared_radius_reference.to_bits());
         println!("{n} {k} {count} {} {hash:016x}", c.len());
     }
 }

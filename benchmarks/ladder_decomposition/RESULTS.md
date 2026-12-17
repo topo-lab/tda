@@ -118,7 +118,7 @@ commutazzio's decomposition gives exactly these splittings, summand by summand, 
 - **Same input and setup.** Both engines read the same case file. Each builds its filtration once, outside the timer: SimplexTree inserts plus `CLFiltration` for commutazzio, `flattenLadderFiltration` for ours.
 - **Same computation:** the decomposition of H_1 over the field stated.
 - **Bare calls.** commutazzio runs `total_decomposition_computation` on a fresh `CLInvariants(clf)` built outside the timer. Ours runs `decomposeCL4`. Each worker times its own call and converts the result to JSON after the timer stops.
-- **Warmup and rounds.** 1 warmup call per engine, then 5 rounds. The engine that goes first alternates each round, and both workers stay alive for the whole run.
+- **Warmup and rounds.** 1 warmup call per engine, then 5 rounds. The engine that goes first alternates each round. Both workers run throughout the benchmark.
 - **Settle.** The driver waits 0.5 s before every call, so that work an engine does after returning stays out of the other engine's timer.
 - **Reported:** min and median of the wall time, and the median CPU time of the call. For commutazzio the CPU time covers its process and reaped children; for ours, the Node process.
 

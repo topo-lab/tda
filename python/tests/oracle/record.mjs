@@ -243,8 +243,8 @@ add('boxFiltration', uniform(46, 5, 2), { stepSize: Infinity, weight: 0.5 });
 add('volumeOptimalCycles', tda.ripsComplex(square, { maxEdgeLength: 2 }), { dim: -1 });
 add('volumeOptimalCycles', tda.ripsComplex(square, { maxEdgeLength: 2 }), { dim: 1, pair: [0, NaN] });
 add('ripsPersistence', square, { coeff: 1 });
-add('witnessComplex', square, { landmarks: 1.5, maxAlphaSquare: 1 });
-add('witnessComplex', square, { landmarks: 2, maxAlphaSquare: -1 });
+add('witnessComplex', square, { numLandmarks: 1.5, maxAlphaSquare: 1 });
+add('witnessComplex', square, { numLandmarks: 2, maxAlphaSquare: -1 });
 add('cechPersistence', square, { maxRadius: 1, minPersistence: NaN });
 add('cubicalVineyard', [image(47, [2, 2]), { values: Float64Array.from([0, NaN, 1, 2]), shape: [2, 2] }]);
 add('orderKDelaunayMosaic', uniform(48, 6, 3), { k: 0 });
@@ -292,7 +292,7 @@ for (const p of [square, uniform(76, 10, 2), uniform(77, 10, 3), cloud([0, 1, 3,
   add('delaunayCechComplex', p, { maxRadius: Infinity });
   add('delaunayCechComplex', p, { maxRadius: 0.6, maxSimplexDim: 1 });
 }
-add('delaunayCechComplex', cloud([0, 0, 1, 1e-9, 2, 0, 3, 1e-9, 1, 1], 2), { maxRadius: Infinity, flatTolerance: 1e-6 });
+add('delaunayCechComplex', cloud([0, 0, 1, 1e-9, 2, 0, 3, 1e-9, 1, 1], 2), { maxRadius: Infinity, relativeProjectionTolerance: 1e-6 });
 add('delaunayCechComplex', uniform(78, 6, 4), { maxRadius: 1 });
 for (const p of clouds3) {
   add('alphaComplex', p);
@@ -300,12 +300,12 @@ for (const p of clouds3) {
 }
 add('alphaComplex', uniform(80, 10, 3), { weights: Array.from({ length: 10 }, (_, i) => 0.01 * i), maxSquaredRadius: 0.2 });
 add('alphaPersistence', uniform(80, 10, 3), { weights: Float64Array.from({ length: 10 }, (_, i) => 0.01 * i), coeff: 3, minPersistence: 0.001 });
-add('alphaComplex', cloud([0, 0, 0, 1, 0, 1e-9, 0, 1, 0, 1, 1, 1e-9, 0.5, 0.5, 0.3], 3), { flatTolerance: 1e-6 });
-add('alphaPersistence', cloud([0, 0, 0, 1, 0, 1e-9, 0, 1, 0, 1, 1, 1e-9, 0.5, 0.5, 0.3], 3), { flatTolerance: 1e-6, complex: true });
+add('alphaComplex', cloud([0, 0, 0, 1, 0, 1e-9, 0, 1, 0, 1, 1, 1e-9, 0.5, 0.5, 0.3], 3), { relativeProjectionTolerance: 1e-6 });
+add('alphaPersistence', cloud([0, 0, 0, 1, 0, 1e-9, 0, 1, 0, 1, 1, 1e-9, 0.5, 0.5, 0.3], 3), { relativeProjectionTolerance: 1e-6, complex: true });
 add('alphaComplex', uniform(81, 5, 2));
 add('alphaComplex', uniform(81, 5, 3), { weights: [1, 2] });
 add('alphaComplex', uniform(81, 5, 3), { weights: [1, 2, -1, 0, 0] });
-add('alphaComplex', uniform(81, 5, 3), { flatTolerance: -1 });
+add('alphaComplex', uniform(81, 5, 3), { relativeProjectionTolerance: -1 });
 const colors = (n, seed) => {
   const r = rng(seed);
   return Array.from({ length: n }, () => (r() < 0.4 ? 1 : 0));
@@ -314,17 +314,17 @@ const chromaticCloud = uniform(237, 9, 3);
 const chromaticLabels = [0, 1, 2, 0, 1, 2, 0, 1, 2];
 add('chromaticAlphaComplex', chromaticCloud, { colors: chromaticLabels });
 add('chromaticAlphaComplex', chromaticCloud, { colors: chromaticLabels, layers: 3 });
-add('colorSubcomplex', tda.chromaticAlphaComplex(chromaticCloud, { colors: chromaticLabels }), chromaticLabels, [0, 2]);
+add('chromaticSubcomplexIndices', tda.chromaticAlphaComplex(chromaticCloud, { colors: chromaticLabels }), chromaticLabels, [0, 2]);
 add('coupledAlphaComplex', uniform(82, 7, 2), { colors: colors(7, 1) });
 add('coupledAlphaComplex', uniform(83, 6, 2), { colors: colors(6, 2), maxSquaredRadius: 0.05, maxSimplexDim: 2 });
 add('coupledAlphaComplex', uniform(84, 25, 2), { colors: colors(25, 3) });
 add('coupledAlphaComplex', uniform(84, 5, 2), { colors: [0, 1, 2, 0, 0] });
 add('coupledAlphaComplex', uniform(84, 5, 2), { colors: [0, 1] });
 for (const p of [uniform(85, 20, 2), circle(86, 24), uniform(87, 15, 3)]) {
-  add('witnessComplex', p, { landmarks: 6, maxAlphaSquare: 0.1 });
-  add('witnessComplex', p, { landmarks: 4, maxAlphaSquare: Infinity, maxSimplexDim: 2 });
+  add('witnessComplex', p, { numLandmarks: 6, maxAlphaSquare: 0.1 });
+  add('witnessComplex', p, { numLandmarks: 4, maxAlphaSquare: Infinity, maxSimplexDim: 2 });
 }
-add('witnessComplex', square, { landmarks: 0, maxAlphaSquare: 1 });
+add('witnessComplex', square, { numLandmarks: 0, maxAlphaSquare: 1 });
 for (const [i, p] of [uniform(88, 9, 3), uniform(89, 11, 3)].entries()) {
   add('orderKDelaunayMosaic', p, { k: i + 1 });
   add('orderKDelaunayMosaicPersistence', p, { k: 2, complex: true, maxSquaredRadius: 0.3 });
@@ -337,13 +337,13 @@ add('orderKDelaunayMosaic', lattice(3, 3), { k: 2 });
 for (const [i, p] of [circle(91, 14), uniform(92, 10, 2), circle(93, 10, 0.1, 3)].entries()) {
   const axes = [2, 'pca', 1][i];
   add('ellipsoids', p, { neighbors: 4, axes });
-  add('ellipsoidRipsComplex', p, { neighbors: 4, axes, maxEdgeLength: 1 });
-  add('ellipsoidRipsPersistence', p, { neighbors: 5, axes, complex: true });
-  add('ellipsoidCechComplex', p, { neighbors: 4, axes, maxRadius: 0.5 });
-  add('ellipsoidCechPersistence', p, { neighbors: 4, axes, maxRadius: 0.6, coeff: 3 });
+  add('ripsTypeEllipsoidComplex', p, { neighbors: 4, axes, maxFiltration: 1 });
+  add('ripsTypeEllipsoidPersistence', p, { neighbors: 5, axes, complex: true });
+  add('ellipsoidalCechComplex', p, { neighbors: 4, axes, maxRadius: 0.5 });
+  add('ellipsoidalCechPersistence', p, { neighbors: 4, axes, maxRadius: 0.6, coeff: 3 });
 }
-add('ellipsoidRipsComplex', circle(94, 8), { neighbors: 3, axes: 3 });
-add('ellipsoidRipsComplex', circle(94, 8), { neighbors: 3, axes: 3, maxEdgeLength: Infinity });
+add('ripsTypeEllipsoidComplex', circle(94, 8), { neighbors: 3, axes: 3 });
+add('ripsTypeEllipsoidComplex', circle(94, 8), { neighbors: 3, axes: 3, maxFiltration: Infinity });
 add('ellipsoids', circle(94, 8), { neighbors: 1, axes: 2 });
 add('ellipsoids', circle(94, 8), { neighbors: 3, axes: 0.5 });
 add('ellipsoids', uniform(94, 8, 4), { neighbors: 3, axes: 2 });

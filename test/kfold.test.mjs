@@ -148,7 +148,7 @@ test('orderKDelaunayMosaic - feeds persistence(), and orderKDelaunayMosaicPersis
 
 test('orderKDelaunayMosaic - maxSquaredRadius: omitted means unbounded, 0 throws', () => {
   const points = cloud(40, 20260901);
-  // A non-positive cutoff is rejected, exactly as ellipsoidRipsComplex
+  // A non-positive cutoff is rejected, exactly as ripsTypeEllipsoidComplex
   // rejects a non-positive maxEdgeLength. It must NOT be silently reinterpreted
   // as "unbounded" by the binding's sentinel: `0` in the builder keeps only
   // cells with filtration <= 0, so accepting it here would return the full
@@ -200,9 +200,9 @@ test('orderKDelaunayMosaic - finite radii above the historical bound are retaine
   const r = orderKDelaunayMosaic(pc(points), { k: 1 });
   const infinite = Array.from(r.filtrations).filter((f) => !Number.isFinite(f));
   assert.strictEqual(infinite.length, 0);
-  assert.ok(Array.from(r.filtrations).some(f => f > r.diagnostics.squaredRadiusBound));
-  assert.strictEqual(r.diagnostics.clampedCells, infinite.length);
-  assert.ok(r.diagnostics.squaredRadiusBound > 0);
+  assert.ok(Array.from(r.filtrations).some(f => f > r.diagnostics.squaredRadiusReference));
+  assert.strictEqual(r.diagnostics.cellsWithNonfiniteSquaredRadius, infinite.length);
+  assert.ok(r.diagnostics.squaredRadiusReference > 0);
   assert.strictEqual(r.diagnostics.incompleteRhomboidIntervals, 0);
 });
 

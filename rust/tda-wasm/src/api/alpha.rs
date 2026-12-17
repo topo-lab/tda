@@ -5,7 +5,7 @@
 
 use super::geometry::Pipeline;
 use super::{diagram_values, payload, Out, Simplices};
-use tda_core::alpha::flatten::Flattened;
+use tda_core::alpha::flatten::ProjectionInfo;
 use tda_core::alpha::{self, Bulk};
 
 /// `flatabi::simplicesOf(rustcore::Bulk&)`: the kept simplices in the
@@ -36,20 +36,24 @@ pub(crate) fn pipeline(b: Bulk, coeff_field: i32, with_simplices: bool) -> Out<P
 
 /// The flattening tolerance of the bindings: NaN (an omitted argument) is
 /// off; anything else is checked by the builder (a finite number `>= 0`).
-fn tolerance(flat_tolerance: f64) -> Option<f64> {
-    (!flat_tolerance.is_nan()).then_some(flat_tolerance)
+fn tolerance(relative_projection_tolerance: f64) -> Option<f64> {
+    (!relative_projection_tolerance.is_nan()).then_some(relative_projection_tolerance)
 }
 
 /// `weightedAlphaComplexFlat`: `coords` as `[x, y, z, weight]` per point;
-/// a non-positive `max_squared_radius` keeps everything; `flat_tolerance`
-/// as [`tolerance`]. Returns what was flattened beside the simplices.
+/// a non-positive `max_squared_radius` keeps everything; `relative_projection_tolerance`
+/// as [`tolerance`]. Returns the optional projection information alongside the simplices.
 pub fn weighted_alpha_complex(
     coords: &[f64],
     max_squared_radius: f64,
-    flat_tolerance: f64,
-) -> Out<(Simplices, Option<Flattened>)> {
-    let (b, f) = alpha::alpha_bulk_flat(coords, max_squared_radius, tolerance(flat_tolerance))
-        .map_err(super::builder_failure)?;
+    relative_projection_tolerance: f64,
+) -> Out<(Simplices, Option<ProjectionInfo>)> {
+    let (b, f) = alpha::alpha_bulk_flat(
+        coords,
+        max_squared_radius,
+        tolerance(relative_projection_tolerance),
+    )
+    .map_err(super::builder_failure)?;
     Ok((simplices(&b), f))
 }
 
@@ -59,13 +63,13 @@ pub(crate) fn alpha_diagram(
     cutoff: f64,
     field: i32,
     flat: f64,
-) -> Out<(tda_core::persistence::Diagram, Option<Flattened>)> {
-    let (view, flattened) = alpha::alpha_boundary_flat(coords, cutoff, tolerance(flat))
+) -> Out<(tda_core::persistence::Diagram, Option<ProjectionInfo>)> {
+    let (view, projection_info) = alpha::alpha_boundary_flat(coords, cutoff, tolerance(flat))
         .map_err(super::builder_failure)?;
     // At least one site of maximum weight survives and its value is
     // nonpositive. A positive cutoff (or no cutoff) always retains it.
     let diagram = view.into_diagram(field).map_err(payload)?;
-    Ok((diagram, flattened))
+    Ok((diagram, projection_info))
 }
 
 /// Build a diagram and expose the simplex rows to the output adapter.
@@ -85,14 +89,14 @@ pub fn delaunay_cech_complex(
     dimension: i32,
     max_radius: f64,
     max_simplex_dimension: i32,
-    flat_tolerance: f64,
-) -> Out<(Simplices, Option<Flattened>)> {
+    relative_projection_tolerance: f64,
+) -> Out<(Simplices, Option<ProjectionInfo>)> {
     let (b, f) = alpha::delaunay_cech_bulk_flat(
         points,
         dimension,
         max_radius,
         max_simplex_dimension,
-        tolerance(flat_tolerance),
+        tolerance(relative_projection_tolerance),
     )
     .map_err(super::builder_failure)?;
     Ok((simplices(&b), f))

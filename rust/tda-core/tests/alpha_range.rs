@@ -119,7 +119,7 @@ fn contact_radius_and_rips_edge_use_their_own_units() {
     };
     let pair = |a, b| {
         let balls = ellipsoid::fit_ellipsoids(&[a, 0., b, 0.], 2, &opts).unwrap();
-        ellipsoid::pair_birth(&balls[0], &balls[1], 1e-6, 64)
+        ellipsoid::pair_minimal_intersection_radius(&balls[0], &balls[1], 1e-6, 64)
     };
     let edges = |a, b| ellipsoid::rips_edges(&[a, 0., b, 0.], 2, &opts);
     assert_eq!(pair(0., 0.).unwrap().radius, 0.);

@@ -1,12 +1,11 @@
 //! The ellipsoidal Čech complex, a true nerve ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): a simplex enters at the smallest radius at
 //! which the ellipsoids of ALL its vertices share a point, its minimal
-//! intersection radius (MIR).
+//! intersection radius (MIR). All public values and cutoffs here are radii r.
 //!
 //! The construction follows the paper:
 //!
-//! * the ellipsoids, the pair births and the 1-skeleton are the Rips-type
-//!   builder's ([`super::rips_edges`]), verbatim, so the two complexes share
-//!   their 1-skeleton bit for bit;
+//! * the ellipsoids and pairwise contacts match the Rips-type builder
+//!   ([`super::rips_edges`]). Čech reports r and the flag expansion reports 2r.
 //! * `MIR^2 = max_{lambda in the simplex} h(lambda)` (the Lagrangian dual,
 //!   Thm. 2.12-2.13), solved by projected Newton on the active face with
 //!   ridge retries, a Frank-Wolfe fallback and backtracking, with a
@@ -733,11 +732,11 @@ pub fn mir_with(
     Ok(out)
 }
 
-/// The options of [`complex`] (`EllipsoidCechOptions`).
+/// The options of [`complex`] (`EllipsoidalCechOptions`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct CechOptions {
-    /// Fitting, pair solver and cutoff (`2 * radius` scale), the Rips-type
-    /// builder's.
+    /// Fitting and pair solver options. For this call `fit.max_filtration` is
+    /// the inclusive radius cutoff r, in the same units as `CechSimplices::values`.
     pub fit: Options,
     /// Highest simplex dimension.
     pub max_simplex_dimension: i32,
@@ -763,14 +762,14 @@ impl Default for CechOptions {
 }
 
 /// The nerve as the header emits it: vertices, then edges, then each level
-/// in the order found; values `2 * MIR`.
+/// in the order found. Values are minimal intersection radii.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CechSimplices {
     /// Vertex ids per simplex, concatenated (ascending within a simplex).
     pub vertices: Vec<u32>,
     /// `offsets[i]..offsets[i + 1]` is simplex `i`.
     pub offsets: Vec<u32>,
-    /// `2 * MIR` per simplex.
+    /// Minimal intersection radius (MIR) per simplex.
     pub values: Vec<f64>,
 }
 
@@ -892,9 +891,9 @@ impl NerveRule for MirRule<'_> {
 }
 
 /// The ellipsoidal Čech complex of the fitted ellipsoids
-/// (`ellipsoid_cech_complex`), in the header's emission order.
+/// (`ellipsoidal_cech_complex`), in the header's emission order.
 pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechSimplices, Error> {
-    build(points, dim, opts, 0)
+    build(points, dim, opts, -1)
 }
 
 // Internally the solver uses twice the radius. The public Čech complex
@@ -908,24 +907,24 @@ fn build(
     super::validate(points, dim, &opts.fit)?;
     if opts.max_simplex_dimension < 0 {
         return Err(Error::Invalid(
-            "ellipsoid_cech_complex: max_simplex_dimension must be non-negative".into(),
+            "ellipsoidal_cech_complex: max_simplex_dimension must be non-negative".into(),
         ));
     }
     if opts.max_simplex_dimension as usize + 1 > MAX_FAMILY {
         return Err(Error::Invalid(format!(
-            "ellipsoid_cech_complex: maxSimplexDim must be at most {}, got {}",
+            "ellipsoidal_cech_complex: maxSimplexDim must be at most {}, got {}",
             MAX_FAMILY - 1,
             opts.max_simplex_dimension
         )));
     }
     if !(opts.mir_tolerance > 0.0) {
         return Err(Error::Invalid(
-            "ellipsoid_cech_complex: mir_tolerance must be positive".into(),
+            "ellipsoidal_cech_complex: mir_tolerance must be positive".into(),
         ));
     }
     if opts.mir_max_iterations < 1 {
         return Err(Error::Invalid(
-            "ellipsoid_cech_complex: mir_max_iterations must be positive".into(),
+            "ellipsoidal_cech_complex: mir_max_iterations must be positive".into(),
         ));
     }
 
@@ -945,7 +944,7 @@ fn build(
     let opts = &options;
     let budget = |limit: usize| {
         Error::TooLarge(format!(
-            "ellipsoid_cech_complex: more than {limit} simplices; use a smaller maxRadius or maxSimplexDim"
+            "ellipsoidal_cech_complex: more than {limit} simplices; use a smaller maxRadius or maxSimplexDim"
         ))
     };
     let ellipsoids = fit_ellipsoids(points, dim, &opts.fit)?;
@@ -1048,7 +1047,7 @@ fn build(
 }
 
 /// The ellipsoidal Čech complex of the module's entry point
-/// (`buildEllipsoidCech`): the checks of the ellipsoid entry points with the
+/// (`buildEllipsoidalCech`): the checks of the ellipsoid entry points with the
 /// cutoff `2 * max_radius` (non-positive: none), then `max_simplex_dim`'s,
 /// the nerve, every value halved to the radius scale, and the explicit
 /// complex in the documented order.
@@ -1071,7 +1070,7 @@ pub fn complex(
         max_simplex_dimension: max_simplex_dim,
         ..CechOptions::default()
     };
-    let s = build(points, dimension as usize, &opts, -1)?;
+    let s = simplices(points, dimension as usize, &opts)?;
     let vertices: Vec<i32> = memory_phase::capacity_collect!(s.vertices.iter().map(|&v| v as i32));
     Ok(Complex::from_flat_with(
         &vertices,
@@ -1082,7 +1081,7 @@ pub fn complex(
 }
 
 /// The persistence of the ellipsoidal Čech complex in one call, as the npm
-/// package's `ellipsoidCechPersistence(points, { neighbors, axes, maxRadius,
+/// package's `ellipsoidalCechPersistence(points, { neighbors, axes, maxRadius,
 /// maxSimplexDim, coeff })`: [`complex`], then [`Complex::persistence`] over
 /// Z/`coeff_field`. Homology up to `max_simplex_dim`. An empty complex has an
 /// empty diagram (the field is still checked).
@@ -1093,7 +1092,7 @@ pub fn complex(
 /// `Infinity`: a non-positive value keeps every simplex here; without a
 /// cutoff every triple reaches the solver); `maxSimplexDim` is
 /// `max_simplex_dim` (default 2); `coeff` is `coeff_field` (default 2);
-/// `minPersistence` (default 0) is [`crate::min_persistence::is_long`]
+/// `minPersistence` (default 0) is [`crate::min_persistence::keeps_pair`]
 /// applied to the pairs; `complex: true` is the two steps called apart.
 ///
 /// # Errors
@@ -1177,7 +1176,7 @@ mod mir_contracts {
         assert_eq!(simplices(&pts, 2, &opts).unwrap().values.len(), 8);
         for budget in [6, 7] {
             opts.max_simplices = budget;
-            assert_eq!(simplices(&pts,2,&opts).err(),Some(Error::TooLarge(format!("ellipsoid_cech_complex: more than {budget} simplices; use a smaller maxRadius or maxSimplexDim"))));
+            assert_eq!(simplices(&pts,2,&opts).err(),Some(Error::TooLarge(format!("ellipsoidal_cech_complex: more than {budget} simplices; use a smaller maxRadius or maxSimplexDim"))));
         }
         assert!(persistence(&pts, 0, 3, 1., 2, 1., 2).is_err());
         assert!(persistence(&pts, 2, 3, 1., 2, 1., 4).is_err());

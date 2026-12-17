@@ -4,7 +4,7 @@ import {
   pointCloud,
   chromaticAlphaComplex,
   coupledAlphaComplex,
-  colorSubcomplex,
+  chromaticSubcomplexIndices,
   materialize,
   flatten,
   persistence,
@@ -36,8 +36,8 @@ const p = pointCloud(points.circles);
 const colors = points.circles.map((_, i) => i % 2);
 const k = chromaticAlphaComplex(p, { colors });
 const mono = chromaticAlphaComplex(p, { colors: colors.map(() => 0) });
-const red = colorSubcomplex(k, colors, [0]),
-  blue = colorSubcomplex(k, colors, [1]);
+const red = chromaticSubcomplexIndices(k, colors, [0]),
+  blue = chromaticSubcomplexIndices(k, colors, [1]);
 const circles = {
   monochromatic: mono.filtrations.length,
   chromatic: k.filtrations.length,
@@ -58,7 +58,7 @@ const coupled = Object.fromEntries(
   (['subset-x-and-complement', 'subset-x-and-all-points'] as const).map((encoding) => {
     const upper = coupledAlphaComplex(circle, { colors: labels, encoding });
     const palette = encoding === 'subset-x-and-all-points' ? [...labels.filter((c) => c === 0), ...inner.map(() => 1)] : labels;
-    const row = colorSubcomplex(upper, palette, [0]);
+    const row = chromaticSubcomplexIndices(upper, palette, [0]);
     return [
       encoding,
       { simplices: upper.filtrations.length, source: row.length, ranks: imageRanks(upper, row, 0.6, 0.7) }
@@ -78,7 +78,7 @@ const h2 = [
   [1, 2],
   [0, 1, 2]
 ].map((subset) => {
-  const row = colorSubcomplex(tetra, tetraColors, subset);
+  const row = chromaticSubcomplexIndices(tetra, tetraColors, subset);
   const bars = persistence(flatten([...row].map((i) => cells[i])));
   return [2.8, 3].map((r) => bettiNumbers(bars, r)[2] ?? 0);
 });

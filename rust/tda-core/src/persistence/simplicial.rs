@@ -118,7 +118,7 @@ impl SimplexPairs {
 /// the order of their birth simplex.
 ///
 /// The npm options: `coeff` is `coeff_field` (default 2); `minPersistence`
-/// (default 0) is [`crate::min_persistence::is_long`] applied to the pairs.
+/// (default 0) is [`crate::min_persistence::keeps_pair`] applied to the pairs.
 /// A [`Complex`] prepared once and reduced per field is npm's
 /// `prepareComplex`: [`Complex::from_flat`], [`Complex::prepare`] with
 /// facets, then [`Complex::persistence`] per query.

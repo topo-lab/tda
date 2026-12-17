@@ -1,5 +1,5 @@
 use topolab_tda::alpha::alpha_persistence;
-use topolab_tda::chromatic_alpha::{chromatic_alpha_complex, color_subcomplex};
+use topolab_tda::chromatic_alpha::{chromatic_alpha_complex, chromatic_subcomplex_indices};
 use topolab_tda::persistence::complex_persistence;
 use topolab_tda::Pair;
 
@@ -51,7 +51,9 @@ fn every_colour_subset_has_the_ordinary_alpha_diagram() {
                 let colors: Vec<_> = (0..n).map(|i| (i % count) as u32).collect();
                 let full =
                     chromatic_alpha_complex(&points, dim, &colors, f64::INFINITY, None).unwrap();
-                assert!(color_subcomplex(&full, &colors, &[]).unwrap().is_empty());
+                assert!(chromatic_subcomplex_indices(&full, &colors, &[])
+                    .unwrap()
+                    .is_empty());
                 for mask in 1..1 << count {
                     let subset: Vec<_> =
                         (0..count as u32).filter(|c| mask & (1 << c) != 0).collect();
@@ -66,7 +68,7 @@ fn every_colour_subset_has_the_ordinary_alpha_diagram() {
                     let mut vertices = Vec::new();
                     let mut offsets = vec![0];
                     let mut values = Vec::new();
-                    for i in color_subcomplex(&full, &colors, &subset).unwrap() {
+                    for i in chromatic_subcomplex_indices(&full, &colors, &subset).unwrap() {
                         let i = i as usize;
                         vertices.extend_from_slice(
                             &full.vertices[full.offsets[i] as usize..full.offsets[i + 1] as usize],

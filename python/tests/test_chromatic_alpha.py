@@ -61,7 +61,7 @@ def test_chromatic_oracles(cloud):
     assert values(nested.complex) == full
     for j, row in enumerate(nested.rows):
         np.testing.assert_array_equal(
-            row, tda.color_subcomplex(k, layers, layers[layers <= j])
+            row, tda.chromatic_subcomplex_indices(k, layers, layers[layers <= j])
         )
         if j % 2 == 0:
             np.testing.assert_array_equal(row, [] if j == 0 else nested.rows[j - 1])
@@ -69,7 +69,7 @@ def test_chromatic_oracles(cloud):
     for selected, r, upper, image, betti in cloud["probes"]:
         selection = tuple(selected)
         if selection not in rows:
-            row = values(k, tda.color_subcomplex(k, colors, selected))
+            row = values(k, tda.chromatic_subcomplex_indices(k, colors, selected))
             ids = np.flatnonzero(np.isin(colors, selected))
             sub = values(tda.chromatic_alpha_complex(p[ids], colors=colors[ids]))
             compare({tuple(ids[i] for i in s): v for s, v in sub.items()}, row)
@@ -91,7 +91,7 @@ def test_coupled_encodings(cloud):
         k = tda.coupled_alpha_complex(points, colors=colors, encoding=mode)
         full = values(k)
         assert full == values(tda.chromatic_alpha_complex(p, colors=labels))
-        row = values(k, tda.color_subcomplex(k, labels, [0]))
+        row = values(k, tda.chromatic_subcomplex_indices(k, labels, [0]))
         for sel, r, upper, image, betti in cloud["probes"]:
             if sel == [0]:
                 assert ranks(full, row, r, upper) == (image, betti)
@@ -175,9 +175,9 @@ def test_rejects_former_encoding_values(encoding):
 def test_restriction_needs_a_colour_for_each_vertex_and_preserves_empty_dtype():
     k = tda.chromatic_alpha_complex([[0, 0], [1, 0]], colors=[0, 1])
     with pytest.raises(ValueError, match="missing vertex colour"):
-        tda.color_subcomplex(k, [0], [0])
+        tda.chromatic_subcomplex_indices(k, [0], [0])
     empty = tda.Complex(vertices=k.vertices[:0], offsets=k.offsets[:1], filtrations=k.filtrations[:0])
-    indices = tda.color_subcomplex(empty, [], [])
+    indices = tda.chromatic_subcomplex_indices(empty, [], [])
     assert indices.shape == (0,)
     assert indices.dtype == np.uint32
 

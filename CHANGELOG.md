@@ -33,6 +33,25 @@ the language did not expose that name.
 | Box option, result and scale | `growth` → `weight`, `growthRadius` → `stepLength` | `alpha` and `step_size` unchanged | `growth` → `weight`, `growth_radius` → `step_length` |
 | Connected persistence diagram | `couplings` → `lineSegments`, `CpdCouplingV1` → `CpdLineSegmentV2` | `couplings` → `line_segments`, `Coupling` → `LineSegment` | `couplings` → `line_segments` |
 | Record format | `topolab.cpd.v1` → `topolab.cpd.v2`, `CpdRecordV1` → `CpdRecordV2`, `CpdPointV1` → `CpdPointV2` | — | `topolab.cpd.v1` → `topolab.cpd.v2` |
+| Barcode on a slice | `fiberedBarcode` → `barcode`, `FiberedBarcode` → `Barcode` | `Presentation::slice` unchanged, `Arrangement::barcode` unchanged, `Arrangement::barcodes` unchanged | `fibered_barcode` → `barcode`, `FiberedBarcode` → `Barcode` |
+| Persistence image | Pixel-centre samples → Gaussian mass integrated over each pixel, weighted by persistence to `weightPower` | Same, with `weight_power` | Same, with `weight_power` |
+| Rips-type ellipsoid cutoff (inclusive, still 2r) | `maxEdgeLength` → `maxFiltration` | `max_filtration` unchanged | `max_edge_length` → `max_filtration` |
+| Simplex cap in capacity errors | `parameters.maxDim` → `parameters.maxSimplexDim` for simplex limits | — | — |
+| Mosaic diagnostic before filtering | `clampedCells` → `cellsWithNonfiniteSquaredRadius` | `clamped_cells` → `cells_with_nonfinite_squared_radius` | `clamped_cells` → `cells_with_nonfinite_squared_radius` |
+| Mosaic radius reference | `squaredRadiusBound` → `squaredRadiusReference` | `squared_radius_bound` → `squared_radius_reference` | `squared_radius_bound` → `squared_radius_reference` |
+| Flag builders, function-Rips builders, ladder field and truncation (simplex limits only) | — | `max_dim` → `max_simplex_dim` | — |
+| Capacity error caller | `longPairs` → public caller, `ripsRepresentatives` and `ripsRepresentativesFromDistanceMatrix` → `ripsPersistence` | — | — |
+| Wasserstein cost-entry limit | `diagramWasserstein` and `diagramBottleneck` | `distances::wasserstein` and `distances::bottleneck` | `diagram_wasserstein` and `diagram_bottleneck` |
+| Farthest-point count only | `landmarks` → `numLandmarks` | `num_landmarks` unchanged | `landmarks` → `num_landmarks` |
+| Ellipsoidal Čech simplex values and cutoff | — | `ellipsoid::cech::simplices` returns `CechSimplices.values` in r and takes `fit.max_filtration` in r, previously 2r. Halve old values and cutoffs. | — |
+| Rips-type ellipsoid scale including optional complex | `edgeLength` → `twiceRadius` | — | `edge_length` → `twice_radius` |
+| Optional projection | `flatTolerance` → `relativeProjectionTolerance`, `flattened` → `projectionInfo`, `Flattened` → `ProjectionInfo`, `FlattenableComplex` → `ComplexWithOptionalProjection` | `flat_tolerance` → `relative_projection_tolerance`, `flattened` → `projection_info`, `Flattened` → `ProjectionInfo` | `flat_tolerance` → `relative_projection_tolerance`, `flattened` → `projection_info`, `Flattened` → `ProjectionInfo`, `FlattenableComplex` → `ComplexWithOptionalProjection` |
+| Ellipsoidal Čech | `ellipsoidCechComplex` → `ellipsoidalCechComplex`, `ellipsoidCechPersistence` → `ellipsoidalCechPersistence`, `EllipsoidCechComplexOptions` → `EllipsoidalCechComplexOptions`, `EllipsoidCechPersistenceOptions` → `EllipsoidalCechPersistenceOptions` | `ellipsoid::cech::complex` unchanged, `ellipsoid::cech::persistence` unchanged | `ellipsoid_cech_complex` → `ellipsoidal_cech_complex`, `ellipsoid_cech_persistence` → `ellipsoidal_cech_persistence` |
+| Rips-type ellipsoid | `ellipsoidRipsComplex` → `ripsTypeEllipsoidComplex`, `ellipsoidRipsPersistence` → `ripsTypeEllipsoidPersistence`, `EllipsoidRipsComplexOptions` → `RipsTypeEllipsoidComplexOptions`, `EllipsoidRipsPersistenceOptions` → `RipsTypeEllipsoidPersistenceOptions` | `ellipsoid::rips_complex` unchanged, `ellipsoid::rips_persistence` unchanged | `ellipsoid_rips_complex` → `rips_type_ellipsoid_complex`, `ellipsoid_rips_persistence` → `rips_type_ellipsoid_persistence` |
+| Circumball error bounds | — | `ec` → `center_error_bound`, `er` → `squared_radius_error_bound`, `erad` → `radius_error_bound` | — |
+| Minimum persistence filter | — | `min_persistence::is_long` → `min_persistence::keeps_pair`, `min_persistence::long_pairs` → `min_persistence::filter_pairs`, `min_persistence::long_representatives` → `min_persistence::filter_representatives` | — |
+| Pairwise minimal intersection radius | — | `ellipsoid::pair_birth` → `ellipsoid::pair_minimal_intersection_radius`, `PairBirth` → `PairMinimalIntersectionRadius` | — |
+| Induced chromatic subcomplex | `colorSubcomplex` → `chromaticSubcomplexIndices` | `color_subcomplex` → `chromatic_subcomplex_indices` | `color_subcomplex` → `chromatic_subcomplex_indices` |
 
 - For nested layers, label each point by its first layer. Row j of the
   shared chromatic alpha complex uses colours 0 through j. Omit `layers` in
@@ -238,13 +257,13 @@ validation, the two Rust alpha reduction paths and the ellipsoid axes in §2.1.
   `bifiltrationPresentation` compute a minimal presentation of the homology
   of a function-Rips or degree-Rips bifiltration or of any bifiltered
   complex, one grade a cell or several; `bigradedBetti` gives the bigraded Betti numbers and
-  the Hilbert function, and `barcode` the barcode along one or
+  the Hilbert function, and `fiberedBarcode` the barcode along one or
   several lines. The live example of the Two-parameter persistence guide
   shows them.
   `coarsenPresentation` coarsens a presentation onto RIVET's grid of bins,
   and `augmentedArrangement` (`@topolab/tda/experimental`, a handle that owns
   native memory) builds RIVET's augmented arrangement, whose
-  `barcode` answers from a stored barcode template per cell; its
+  `fiberedBarcode` answers from a stored barcode template per cell; its
   barcodes agree with RIVET's in `benchmarks/two_parameter/rivet_fibered.py`.
   `parseRivetInput` reads RIVET's input data files, `rivetPresentation`
   computes the module such a file describes, and `firepPresentation` the
@@ -257,7 +276,7 @@ validation, the two Rust alpha reduction paths and the ellipsoid axes in §2.1.
   `--homology`; both functions call the Rust crate's reader and need the
   module. The Rust crate `topolab-tda` offers the same module
   (`two_parameter`), RIVET files included (`parse_rivet_input`,
-  `rivet_presentation`); a line given to `barcode` by its angle or
+  `rivet_presentation`); a line given to `fiberedBarcode` by its angle or
   its direction is built by the crate's `Line::from_angle` or `Line::new`,
   so the npm package, the Python package and the crate return the same
   bits.

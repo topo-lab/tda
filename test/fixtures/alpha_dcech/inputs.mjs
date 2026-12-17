@@ -245,7 +245,7 @@ export function rawCases() {
   const c4 = pad(p3, 3, 4);
   const withW = (coords, i, w) => coords.map((x, k) => (k === 4 * i + 3 ? w : x));
 
-  // weightedAlphaComplexFlat(coords, maxSquaredRadius); weightedAlphaPipeline(coords, cutoff, coeff, withSimplices, flatTolerance, minPersistence)
+  // weightedAlphaComplexFlat(coords, maxSquaredRadius); weightedAlphaPipeline(coords, cutoff, coeff, withSimplices, relativeProjectionTolerance, minPersistence)
   add('alpha flat: empty', 'weightedAlphaComplexFlat', [[], 0], 'refusal');
   add('alpha flat: length 7', 'weightedAlphaComplexFlat', [c4.slice(0, 7), 0], 'refusal');
   add('alpha flat: weight -0.5 at 3', 'weightedAlphaComplexFlat', [withW(c4, 3, -0.5), 0], 'refusal, message with %f');

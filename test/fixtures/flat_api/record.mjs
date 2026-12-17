@@ -182,8 +182,8 @@ for (const c of largeComplexCases()) {
 const FORMS = {
   rips: { arity: 4, object: 'computeRipsComplex', pipeline: 'computeRipsPipeline', handle: 'buildRipsComplexHandle' },
   cech: { arity: 4, object: 'computeCechComplex', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
-  ellipsoidRips: { arity: 6, object: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle' },
-  ellipsoidCech: { arity: 6, object: 'computeEllipsoidCechComplex', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
+  ripsTypeEllipsoid: { arity: 6, object: 'computeRipsTypeEllipsoidComplex', pipeline: 'computeRipsTypeEllipsoidPipeline', handle: 'buildRipsTypeEllipsoidComplexHandle' },
+  ellipsoidalCech: { arity: 6, object: 'computeEllipsoidalCechComplex', pipeline: 'computeEllipsoidalCechPipeline', handle: 'buildEllipsoidalCechComplexHandle' },
   wing: { arity: 6, object: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },
   box: { arity: 7, object: 'computeBoxFiltration', pipeline: 'computeBoxFiltrationPipeline', handle: 'buildBoxFiltrationHandle' },
   kfold: { arity: 4, object: 'computeOrderKDelaunayMosaic', pipeline: 'computeOrderKDelaunayMosaicPipeline', handle: 'buildOrderKDelaunayMosaicHandle' },

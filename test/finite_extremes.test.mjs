@@ -113,7 +113,7 @@ test('Čech and unit balls distinguish a subnormal radius from zero', () => {
   const u = Number.MIN_VALUE;
   for (const [build, opts] of [
     [t.cechComplex, { maxRadius: Infinity }], [t.delaunayCechComplex, { maxRadius: Infinity }],
-    [t.ellipsoidCechComplex, { neighbors: 2, axes: 1 }]
+    [t.ellipsoidalCechComplex, { neighbors: 2, axes: 1 }]
   ]) {
     assert.equal(build(pair(2*u), opts).filtrations.at(-1), u);
     assert.throws(() => build(pair(u), opts), { name: 'RangeError', message: /rounds to zero.*rescale the points/ });

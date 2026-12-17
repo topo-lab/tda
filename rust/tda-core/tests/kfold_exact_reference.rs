@@ -1478,7 +1478,7 @@ fn malformed_cube(k: usize) -> OrderKDelaunayMosaic {
         out.values.push(if s.len() == 1 { 0.0 } else { 0.75 });
     }
     out.diagnostics.num_mosaic_vertices = 8;
-    out.diagnostics.squared_radius_bound = f64::INFINITY;
+    out.diagnostics.squared_radius_reference = f64::INFINITY;
     out
 }
 
@@ -1696,7 +1696,7 @@ fn random_nonconvex_small_clusters_match_exact_mosaics() {
                 let clipped = c
                     .values
                     .iter()
-                    .filter(|&&v| v.is_finite() && v > c.diagnostics.squared_radius_bound)
+                    .filter(|&&v| v.is_finite() && v > c.diagnostics.squared_radius_reference)
                     .count();
                 if clipped > 0 {
                     affected_builds += 1;
@@ -1766,7 +1766,7 @@ fn audit_restored_fixture_radii(only_regression: bool) {
                     )
                 };
                 let Ok(c) = c else { continue };
-                let bound = c.diagnostics.squared_radius_bound;
+                let bound = c.diagnostics.squared_radius_reference;
                 if !c.values.iter().any(|&v| v.is_finite() && v > bound) {
                     continue;
                 }

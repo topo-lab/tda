@@ -61,10 +61,10 @@ test('complexes, diagrams and every builder result are plain data (P1, P3)', () 
   roundTrip('delaunayCechComplex', tda.delaunayCechComplex(pts, { maxRadius: Infinity }));
   roundTrip('alphaPersistence', tda.alphaPersistence(p3, { complex: true }));
   roundTrip('coupledAlphaComplex', tda.coupledAlphaComplex(circle(6), { colors: [0, 1, 0, 1, 0, 1] }));
-  roundTrip('witnessComplex', tda.witnessComplex(p3, { landmarks: 6, maxAlphaSquare: 0.1 }));
+  roundTrip('witnessComplex', tda.witnessComplex(p3, { numLandmarks: 6, maxAlphaSquare: 0.1 }));
   roundTrip('orderKDelaunayMosaicPersistence', tda.orderKDelaunayMosaicPersistence(p3, { k: 2, complex: true }));
-  roundTrip('ellipsoidRipsPersistence', tda.ellipsoidRipsPersistence(pts, { neighbors: 3, axes: 2, complex: true }));
-  roundTrip('ellipsoidCechComplex', tda.ellipsoidCechComplex(pts, { neighbors: 3, axes: 2, maxRadius: 0.5 }));
+  roundTrip('ripsTypeEllipsoidPersistence', tda.ripsTypeEllipsoidPersistence(pts, { neighbors: 3, axes: 2, complex: true }));
+  roundTrip('ellipsoidalCechComplex', tda.ellipsoidalCechComplex(pts, { neighbors: 3, axes: 2, maxRadius: 0.5 }));
   roundTrip('ellipsoids', tda.ellipsoids(pts, { neighbors: 3, axes: 2 }));
   roundTrip('wingPersistence', tda.wingPersistence(pts, { q: 0.5, theta: 1, normals: 3, complex: true }));
   roundTrip('wings', tda.wings(pts, { q: 0.5, theta: 1, normals: 3 }));

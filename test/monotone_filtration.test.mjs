@@ -33,8 +33,8 @@ import {
   coupledAlphaComplex,
   witnessComplex,
   orderKDelaunayMosaic,
-  ellipsoidRipsComplex,
-  ellipsoidCechComplex,
+  ripsTypeEllipsoidComplex,
+  ellipsoidalCechComplex,
   wingComplex,
   boxFiltration,
   cubicalComplex
@@ -305,7 +305,7 @@ describe('every builder returns a filtration persistence accepts', () => {
 
     test(`witness (${id})`, () => {
       assertFiltration(`witness ${id}`, witnessComplex(cloud, {
-        landmarks: Math.min(8, n),
+        numLandmarks: Math.min(8, n),
         maxAlphaSquare: diam * diam,
         maxSimplexDim: 2
       }));
@@ -313,14 +313,14 @@ describe('every builder returns a filtration persistence accepts', () => {
 
     if (d === 2 || d === 3) {
       test(`ellipsoid rips (${id})`, () => {
-        assertFiltration(`ellipsoid rips ${id}`, ellipsoidRipsComplex(cloud, {
+        assertFiltration(`ellipsoid rips ${id}`, ripsTypeEllipsoidComplex(cloud, {
           neighbors: Math.min(6, n),
           axes: 2,
           maxSimplexDim: 2
         }));
       });
       test(`ellipsoid cech (${id})`, () => {
-        assertFiltration(`ellipsoid cech ${id}`, ellipsoidCechComplex(cloud, {
+        assertFiltration(`ellipsoid cech ${id}`, ellipsoidalCechComplex(cloud, {
           neighbors: Math.min(6, n),
           axes: 2,
           maxRadius: diam * 0.5,

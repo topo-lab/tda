@@ -102,7 +102,7 @@ export function summarize(tda, call) {
   }
   for (const c of witnessCases()) {
     out.witness[c.name] = attempt(
-      () => tda.witnessComplex(cloud(c.points, c.d), { landmarks: c.landmarks, maxAlphaSquare: c.relaxation, maxSimplexDim: c.maxSimplexDim }),
+      () => tda.witnessComplex(cloud(c.points, c.d), { numLandmarks: c.landmarks, maxAlphaSquare: c.relaxation, maxSimplexDim: c.maxSimplexDim }),
       (r) => complexSummary(r, c.full)
     );
   }

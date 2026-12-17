@@ -1175,11 +1175,11 @@ fn anomaly_repair_uses_the_first_incident_sublevel() {
 }
 
 #[test]
-fn overflowed_radii_count_as_clamped_cells() {
+fn overflowed_radii_count_as_cells_with_nonfinite_squared_radius() {
     let p = [0., 0., 0., 1e160, 0., 0., 0., 1e160, 0., 0., 0., 1e160];
     for cutoff in [f64::INFINITY, 1.0] {
         let c = order_k_delaunay_mosaic_3d(&p, 1, cutoff, 3).unwrap();
-        assert_eq!(c.diagnostics.clamped_cells, 11);
+        assert_eq!(c.diagnostics.cells_with_nonfinite_squared_radius, 11);
     }
 }
 

@@ -55,12 +55,12 @@ print(diagram.pairs[1].tolist()) # [[1.0, 1.4142135623730951]]
 | Čech and Delaunay–Čech complexes | `cech_complex`, `cech_persistence`, `delaunay_cech_complex` | Stable |
 | Euclidean (weak) witness complex | `witness_complex` | Experimental |
 | Cubical complexes of images and volumes, T- and V-constructions | `cubical_complex`, `cubical_persistence` | Stable (V-construction experimental) |
-| Ellipsoid complex (Rips-type, a flag complex) | `ellipsoids`, `ellipsoid_rips_complex`, `ellipsoid_rips_persistence` | Experimental |
-| Ellipsoidal Čech complex (a nerve) | `ellipsoid_cech_complex`, `ellipsoid_cech_persistence` | Experimental |
+| Ellipsoid complex (Rips-type, a flag complex) | `ellipsoids`, `rips_type_ellipsoid_complex`, `rips_type_ellipsoid_persistence` | Experimental |
+| Ellipsoidal Čech complex (a nerve) | `ellipsoidal_cech_complex`, `ellipsoidal_cech_persistence` | Experimental |
 | Wing complex (2D, a flag complex) | `wings`, `wing_complex`, `wing_persistence` | Experimental |
 | Box filtration (2D and 3D) | `box_filtration`, `box_filtration_persistence` | Experimental |
 | order-k Delaunay mosaic (multicover, fixed k) | `order_k_delaunay_mosaic`, `order_k_delaunay_mosaic_persistence` | Stable |
-| Chromatic and coupled alpha (2D and 3D) | `chromatic_alpha_complex`, `coupled_alpha_complex`, `color_subcomplex` (use `layers` for nested layers) | Experimental |
+| Chromatic and coupled alpha (2D and 3D) | `chromatic_alpha_complex`, `coupled_alpha_complex`, `chromatic_subcomplex_indices` (use `layers` for nested layers) | Experimental |
 | Persistent homology of any explicit complex | `persistence` | Stable |
 | Zigzag persistence | `zigzag_persistence`, `insert_op`, `remove_op` | Stable |
 | Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubical_vineyard`, `rips_vineyard` | Stable |

@@ -8,6 +8,7 @@ pub enum LadderError {
     /// The input is not what the function accepts: a malformed or
     /// non-monotone ladder filtration, a field that is not prime, an index
     /// out of range. The message names the offending item.
+    /// Invalid input. An argument fails the documented preconditions.
     InvalidInput(String),
     /// The input was accepted but a mathematical invariant the engine relies
     /// on failed: a decomposition that is not a non-negative integer vector,

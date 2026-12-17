@@ -10,7 +10,8 @@ import { diagramOf } from './diagram_of.js';
 import type { ComplexLike, Diagram, Scale } from './types.js';
 
 /**
- * A complex validated, copied and prepared once by {@link prepareComplex}
+ * A validated, reusable copy of a filtered complex for repeated persistence queries. Each query reruns the reduction. See [7](https://topolab.ai/tda/docs/references/#canova-et-al), Definition 1.4.
+ * {@link prepareComplex} validates and copies the complex once
  * (canonical simplex order and boundary indices held in the module's memory),
  * answering {@link PreparedComplex.persistence} without repeating that work.
  * The object is frozen.
@@ -104,7 +105,7 @@ export function prepareComplex(complex: ComplexLike): PreparedComplex {
       const o = options<PersistenceOptions>(opts, 'PreparedComplex.persistence', PERSISTENCE_KEYS);
       const coeff = checkCoeff(o.coeff);
       const minPersistence = checkMinPersistence(o.minPersistence);
-      return call('prepareComplex', () => diagramOf(raw!.persistence(coeff), top, scale, coeff, minPersistence));
+      return call('prepareComplex', () => diagramOf(raw!.persistence(coeff), top, scale, coeff, minPersistence, 'PreparedComplex.persistence'));
     },
     dispose
   });

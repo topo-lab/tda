@@ -21,7 +21,7 @@ from ._check import (
     f64,
     fill_doc,
     finite,
-    flat_tolerance as check_flat_tolerance,
+    relative_projection_tolerance as check_relative_projection_tolerance,
     int_,
     int_option,
     is_number,
@@ -43,8 +43,8 @@ from ._types import (
     ChromaticAlphaLayers,
     DistanceMatrix,
     EllipsoidGeometry,
-    FlattenableComplex,
-    Flattened,
+    ComplexWithOptionalProjection,
+    ProjectionInfo,
     OrderKDelaunayMosaic,
     OrderKDelaunayMosaicDiagnostics,
     WingGeometry,
@@ -266,13 +266,13 @@ def cech_persistence(
         return _persistence_of(raw, "radius", f, cap, lambda s, _: _complex_of(s, "radius"))
 
 
-def _flattened(raw: Optional[tuple[int, float]]) -> Optional[Flattened]:
-    return None if raw is None else Flattened(rank=int(raw[0]), max_distance=float(raw[1]))
+def _projection_info(raw: Optional[tuple[int, float]]) -> Optional[ProjectionInfo]:
+    return None if raw is None else ProjectionInfo(rank=int(raw[0]), max_distance=float(raw[1]))
 
 
-def _flattenable(s: tuple[np.ndarray, np.ndarray, np.ndarray], scale: str, f: Optional[Flattened]) -> FlattenableComplex:
+def _flattenable(s: tuple[np.ndarray, np.ndarray, np.ndarray], scale: str, f: Optional[ProjectionInfo]) -> ComplexWithOptionalProjection:
     v, o, fl = s
-    return FlattenableComplex(vertices=v, offsets=o, filtrations=fl, scale=scale, flattened=f)  # type: ignore[arg-type]
+    return ComplexWithOptionalProjection(vertices=v, offsets=o, filtrations=fl, scale=scale, projection_info=f)  # type: ignore[arg-type]
 
 
 def delaunay_cech_complex(
@@ -280,8 +280,8 @@ def delaunay_cech_complex(
     *,
     max_radius: float,
     max_simplex_dim: int = 3,
-    flat_tolerance: Optional[float] = None,
-) -> FlattenableComplex:
+    relative_projection_tolerance: Optional[float] = None,
+) -> ComplexWithOptionalProjection:
     """The Delaunay–Čech complex of points in dimension 1, 2 or 3.
 
     Every face of the Delaunay triangulation, valued by the radius of the
@@ -301,18 +301,18 @@ def delaunay_cech_complex(
         whole triangulation).
     max_simplex_dim
         The largest simplex dimension, a non-negative integer.
-    flat_tolerance
+    relative_projection_tolerance
         Opt-in flattening, a finite number ``>= 0``; default off. A cloud in
         2 or 3 dimensions of full exact affine rank whose least-squares line
         (tried first) or plane moves no point farther than
-        ``flat_tolerance`` times its extent (the largest distance from the
+        ``relative_projection_tolerance`` times its extent (the largest distance from the
         centroid) is projected onto it, and the result is the exact
-        Delaunay–Čech complex of the projected points, with ``flattened``.
+        Delaunay–Čech complex of the projected points, with ``projection_info``.
         Exactly flat input is never changed.
 
     Returns
     -------
-    FlattenableComplex
+    ComplexWithOptionalProjection
 
     Raises
     ------
@@ -326,10 +326,10 @@ def delaunay_cech_complex(
     c = check_points(points, "points", dims=(1, 2, 3))
     r = positive(max_radius, "max_radius")
     cap = _cap(max_simplex_dim, 3)
-    flat = check_flat_tolerance(flat_tolerance)
+    flat = check_relative_projection_tolerance(relative_projection_tolerance)
     with engine("delaunay_cech_complex"):
         s, fl = _native.delaunay_cech_complex(c.coords, c.d, r, cap, flat)
-        return _flattenable(s, "radius", _flattened(fl))
+        return _flattenable(s, "radius", _projection_info(fl))
 
 
 # ---------------------------------------------------------------------------
@@ -337,7 +337,7 @@ def delaunay_cech_complex(
 # ---------------------------------------------------------------------------
 
 
-def _alpha_args(points: Any, weights: Any, max_squared_radius: Any, flat_tolerance: Any) -> tuple[np.ndarray, float, float]:
+def _alpha_args(points: Any, weights: Any, max_squared_radius: Any, relative_projection_tolerance: Any) -> tuple[np.ndarray, float, float]:
     c = check_points(points, "points", dims=(3,))
     w = None if weights is None else f64(weights, "weights")
     if w is not None:
@@ -349,7 +349,7 @@ def _alpha_args(points: Any, weights: Any, max_squared_radius: Any, flat_toleran
 
             raise ValueError(f"weights[{i}] must be finite and non-negative, got {js_number(w[i])}")
     m = math.inf if max_squared_radius is None else positive(max_squared_radius, "max_squared_radius")
-    flat = check_flat_tolerance(flat_tolerance)
+    flat = check_relative_projection_tolerance(relative_projection_tolerance)
     coords = np.zeros((c.n, 4))
     coords[:, :3] = c.coords.reshape(c.n, 3)
     if w is not None:
@@ -362,8 +362,8 @@ def alpha_complex(
     *,
     weights: Optional[Any] = None,
     max_squared_radius: float = math.inf,
-    flat_tolerance: Optional[float] = None,
-) -> FlattenableComplex:
+    relative_projection_tolerance: Optional[float] = None,
+) -> ComplexWithOptionalProjection:
     """The (weighted) alpha complex of points in three dimensions, over
     their exact regular triangulation.
 
@@ -385,17 +385,17 @@ def alpha_complex(
     max_squared_radius
         Drop the simplices valued above this squared radius, positive
         (``inf`` keeps all).
-    flat_tolerance
+    relative_projection_tolerance
         Opt-in flattening, a finite number ``>= 0``; default off. A cloud of
         full exact affine rank whose least-squares line (tried first) or
-        plane moves no point farther than ``flat_tolerance`` times its
+        plane moves no point farther than ``relative_projection_tolerance`` times its
         extent is projected onto it, and the result is the exact (weighted)
         alpha complex of the projected points, weights unchanged, with
-        ``flattened``. Exactly flat input is never changed.
+        ``projection_info``. Exactly flat input is never changed.
 
     Returns
     -------
-    FlattenableComplex
+    ComplexWithOptionalProjection
 
     Raises
     ------
@@ -406,10 +406,10 @@ def alpha_complex(
         overflows, a ``ValueError`` is raised. Rescale the points by a factor
         and the weights and cutoff by its square.
     """
-    coords, cutoff, flat = _alpha_args(points, weights, max_squared_radius, flat_tolerance)
+    coords, cutoff, flat = _alpha_args(points, weights, max_squared_radius, relative_projection_tolerance)
     with engine("alpha_complex"):
         s, fl = _native.weighted_alpha_complex(coords, cutoff, flat)
-        return _flattenable(s, "squared_radius", _flattened(fl))
+        return _flattenable(s, "squared_radius", _projection_info(fl))
 
 
 @_doc
@@ -418,7 +418,7 @@ def alpha_persistence(
     *,
     weights: Optional[Any] = None,
     max_squared_radius: float = math.inf,
-    flat_tolerance: Optional[float] = None,
+    relative_projection_tolerance: Optional[float] = None,
     coeff: int = 2,
     complex: bool = False,
     min_persistence: float = 0,
@@ -429,28 +429,28 @@ def alpha_persistence(
 
     Parameters
     ----------
-    points, weights, max_squared_radius, flat_tolerance
+    points, weights, max_squared_radius, relative_projection_tolerance
         As ``alpha_complex``.
     {persistence_parameters}
 
     Returns
     -------
     AlphaPersistence
-        On the ``'squared_radius'`` scale; ``flattened`` when
-        ``flat_tolerance`` flattened the input.
+        On the ``'squared_radius'`` scale; ``projection_info`` when
+        ``relative_projection_tolerance`` projects the input.
 
     Raises
     ------
     ValueError
         As ``alpha_complex``.
     """
-    coords, cutoff, flat = _alpha_args(points, weights, max_squared_radius, flat_tolerance)
+    coords, cutoff, flat = _alpha_args(points, weights, max_squared_radius, relative_projection_tolerance)
     f = _Fused(coeff, complex, min_persistence)
     with engine("alpha_persistence"):
         raw = _native.weighted_alpha_pipeline(coords, cutoff, f.coeff, f.complex, flat)
-        fl = _flattened(raw["flattened"])
+        fl = _projection_info(raw["projection_info"])
         p = _persistence_of(raw, "squared_radius", f, 3, lambda s, _: _flattenable(s, "squared_radius", fl))
-    return AlphaPersistence(pairs=p.pairs, scale=p.scale, coeff=p.coeff, complex=p.complex, flattened=fl)
+    return AlphaPersistence(pairs=p.pairs, scale=p.scale, coeff=p.coeff, complex=p.complex, projection_info=fl)
 
 
 def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled,
@@ -555,7 +555,7 @@ def coupled_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float
     return _chromatic(points, colors, max_squared_radius, max_simplex_dim, True, encoding)[0]
 
 
-def color_subcomplex(complex: Complex, colors: Any, subset: Any) -> np.ndarray:
+def chromatic_subcomplex_indices(complex: Complex, colors: Any, subset: Any) -> np.ndarray:
     """Global simplex indices on the selected colours, in filtration order.
 
     Parameters
@@ -582,7 +582,7 @@ def color_subcomplex(complex: Complex, colors: Any, subset: Any) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 
-def witness_complex(points: Any, *, landmarks: int, max_alpha_square: float, max_simplex_dim: int = 3) -> Complex:
+def witness_complex(points: Any, *, num_landmarks: int, max_alpha_square: float, max_simplex_dim: int = 3) -> Complex:
     """The Euclidean (relaxed weak) witness complex of a point cloud [1],
     relaxed as in [2], on squared distances.
 
@@ -599,7 +599,7 @@ def witness_complex(points: Any, *, landmarks: int, max_alpha_square: float, max
     ----------
     points
         A point cloud.
-    landmarks
+    num_landmarks
         The number of landmarks, a positive integer.
     max_alpha_square
         The largest relaxation ``a`` (a squared length), non-negative.
@@ -624,7 +624,7 @@ def witness_complex(points: Any, *, landmarks: int, max_alpha_square: float, max
         https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009
     """
     c = check_points(points, "points", squared_distances=True)
-    k = int_(landmarks, "landmarks", 1)
+    k = int_(num_landmarks, "num_landmarks", 1)
     a = non_negative(max_alpha_square, "max_alpha_square")
     cap = _cap(max_simplex_dim, 3)
     with engine("witness_complex"):
@@ -661,11 +661,11 @@ def _kfold_of(s: tuple[np.ndarray, np.ndarray, np.ndarray], x: dict[str, Any]) -
             mosaic_cells=int(x["num_mosaic_cells"]),
             octahedra=int(x["num_octahedra"]),
             top_rhomboids=int(x["num_top_rhomboids"]),
-            clamped_cells=int(x["num_clamped_cells"]),
+            cells_with_nonfinite_squared_radius=int(x["num_cells_with_nonfinite_squared_radius"]),
             exact_sign_fallbacks=int(x["num_exact_sign_fallbacks"]),
             incomplete_rhomboid_intervals=int(x["num_incomplete_rhomboid_intervals"]),
             used_exact_fallback=bool(x["used_exact_fallback"]),
-            squared_radius_bound=float(x["squared_radius_bound"]),
+            squared_radius_reference=float(x["squared_radius_reference"]),
         ),
     )
 
@@ -825,12 +825,12 @@ def ellipsoids(points: Any, *, neighbors: int, axes: Union[float, Literal["pca"]
     ]
 
 
-def ellipsoid_rips_complex(
+def rips_type_ellipsoid_complex(
     points: Any,
     *,
     neighbors: int,
     axes: Union[float, Literal["pca"]],
-    max_edge_length: Optional[float] = None,
+    max_filtration: Optional[float] = None,
     max_simplex_dim: int = 2,
 ) -> Complex:
     """The Rips-type ellipsoid complex of points in two or three dimensions
@@ -839,10 +839,10 @@ def ellipsoid_rips_complex(
     Each point gets an ellipsoid from a local PCA frame, an edge appears
     when two ellipsoids first touch, and higher simplices come from flag
     expansion: a flag complex, as the paper builds it (Definition 2.2), not
-    a nerve. Values are twice the birth radius, on the Rips scale
-    (``'edge_length'``), so ``axes=1`` (balls) reproduces ``rips_complex``.
+    a nerve. Values are twice the birth radius, on the 2r scale
+    (``'twice_radius'``), so ``axes=1`` (balls) reproduces ``rips_complex``.
     Complexes above 2^25 simplices are refused. Without
-    ``max_edge_length``, or with one at which the centroid of the points
+    ``max_filtration``, or with one at which the centroid of the points
     lies in every ellipsoid, the count of every set of at most
     ``max_simplex_dim + 1`` points is checked before any pair is solved.
 
@@ -850,8 +850,8 @@ def ellipsoid_rips_complex(
     ----------
     points, neighbors, axes
         As ``ellipsoids``.
-    max_edge_length
-        Drop the simplices valued above this edge length, positive (``inf``
+    max_filtration
+        Drop the simplices valued above this value of 2r (inclusive cutoff), positive (``inf``
         keeps all). Default none: no cutoff.
     max_simplex_dim
         The largest simplex dimension, a non-negative integer.
@@ -874,50 +874,50 @@ def ellipsoid_rips_complex(
     [1] Canova et al.: https://topolab.ai/tda/docs/references/#canova-et-al
     """
     c, nb, ratio = _ellipsoid_args(points, neighbors, axes)
-    cutoff = _cutoff(max_edge_length, "max_edge_length")
+    cutoff = _cutoff(max_filtration, "max_filtration")
     cap = _cap(max_simplex_dim, 2)
-    with engine("ellipsoid_rips_complex"):
-        return _complex_of(_native.ellipsoid_rips_complex(c.coords, c.d, nb, ratio, cap, cutoff), "edge_length")
+    with engine("rips_type_ellipsoid_complex"):
+        return _complex_of(_native.rips_type_ellipsoid_complex(c.coords, c.d, nb, ratio, cap, cutoff), "twice_radius")
 
 
 @_doc
-def ellipsoid_rips_persistence(
+def rips_type_ellipsoid_persistence(
     points: Any,
     *,
     neighbors: int,
     axes: Union[float, Literal["pca"]],
-    max_edge_length: Optional[float] = None,
+    max_filtration: Optional[float] = None,
     max_simplex_dim: int = 2,
     coeff: int = 2,
     complex: bool = False,
     min_persistence: float = 0,
 ) -> BuilderPersistence:
-    """The persistence of ``ellipsoid_rips_complex``, built and reduced in
+    """The persistence of ``rips_type_ellipsoid_complex``, built and reduced in
     one call: homology up to ``max_simplex_dim``.
 
     Parameters
     ----------
-    points, neighbors, axes, max_edge_length, max_simplex_dim
-        As ``ellipsoid_rips_complex``.
+    points, neighbors, axes, max_filtration, max_simplex_dim
+        As ``rips_type_ellipsoid_complex``.
     {persistence_parameters}
 
     Returns
     -------
     BuilderPersistence
-        On the ``'edge_length'`` scale.
+        On the ``'twice_radius'`` scale.
 
     Raises
     ------
     ValueError
-        As ``ellipsoid_rips_complex``.
+        As ``rips_type_ellipsoid_complex``.
     """
     c, nb, ratio = _ellipsoid_args(points, neighbors, axes)
-    cutoff = _cutoff(max_edge_length, "max_edge_length")
+    cutoff = _cutoff(max_filtration, "max_filtration")
     cap = _cap(max_simplex_dim, 2)
     f = _Fused(coeff, complex, min_persistence)
-    with engine("ellipsoid_rips_persistence"):
-        raw = _native.ellipsoid_rips_pipeline(c.coords, c.d, nb, ratio, cap, cutoff, f.coeff, f.complex)
-        return _persistence_of(raw, "edge_length", f, cap, lambda s, _: _complex_of(s, "edge_length"))
+    with engine("rips_type_ellipsoid_persistence"):
+        raw = _native.rips_type_ellipsoid_pipeline(c.coords, c.d, nb, ratio, cap, cutoff, f.coeff, f.complex)
+        return _persistence_of(raw, "twice_radius", f, cap, lambda s, _: _complex_of(s, "twice_radius"))
 
 
 def _cutoff(v: Any, name: str) -> float:
@@ -927,7 +927,7 @@ def _cutoff(v: Any, name: str) -> float:
     return 0.0 if v is None else positive(v, name)
 
 
-def ellipsoid_cech_complex(
+def ellipsoidal_cech_complex(
     points: Any,
     *,
     neighbors: int,
@@ -937,12 +937,12 @@ def ellipsoid_cech_complex(
 ) -> Complex:
     """The ellipsoidal Čech complex, a nerve [1].
 
-    The ellipsoids of ``ellipsoid_rips_complex``, but a simplex enters only
+    The ellipsoids of ``rips_type_ellipsoid_complex``, but a simplex enters only
     when the ellipsoids of all its vertices share a point, at the smallest
     radius at which they do (scale ``'radius'``). The ellipsoids are convex,
     so the cover is good and the nerve lemma applies: its persistence is the
     persistence of the growing union of ellipsoids. It is a subcomplex of
-    ``ellipsoid_rips_complex`` on the same input, each shared simplex
+    ``rips_type_ellipsoid_complex`` on the same input, each shared simplex
     entering no earlier here (at half the value, on the radius scale), and
     ``axes=1`` reproduces ``cech_complex``, simplex for simplex, with values
     equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16 in
@@ -978,12 +978,12 @@ def ellipsoid_cech_complex(
     c, nb, ratio = _ellipsoid_args(points, neighbors, axes)
     cutoff = _cutoff(max_radius, "max_radius")
     cap = _cap(max_simplex_dim, 2)
-    with engine("ellipsoid_cech_complex"):
-        return _complex_of(_native.ellipsoid_cech_complex(c.coords, c.d, nb, ratio, cap, cutoff), "radius")
+    with engine("ellipsoidal_cech_complex"):
+        return _complex_of(_native.ellipsoidal_cech_complex(c.coords, c.d, nb, ratio, cap, cutoff), "radius")
 
 
 @_doc
-def ellipsoid_cech_persistence(
+def ellipsoidal_cech_persistence(
     points: Any,
     *,
     neighbors: int,
@@ -994,13 +994,13 @@ def ellipsoid_cech_persistence(
     complex: bool = False,
     min_persistence: float = 0,
 ) -> BuilderPersistence:
-    """The persistence of ``ellipsoid_cech_complex``, built and reduced in
+    """The persistence of ``ellipsoidal_cech_complex``, built and reduced in
     one call: homology up to ``max_simplex_dim``.
 
     Parameters
     ----------
     points, neighbors, axes, max_radius, max_simplex_dim
-        As ``ellipsoid_cech_complex``.
+        As ``ellipsoidal_cech_complex``.
     {persistence_parameters}
 
     Returns
@@ -1011,14 +1011,14 @@ def ellipsoid_cech_persistence(
     Raises
     ------
     ValueError
-        As ``ellipsoid_cech_complex``.
+        As ``ellipsoidal_cech_complex``.
     """
     c, nb, ratio = _ellipsoid_args(points, neighbors, axes)
     cutoff = _cutoff(max_radius, "max_radius")
     cap = _cap(max_simplex_dim, 2)
     f = _Fused(coeff, complex, min_persistence)
-    with engine("ellipsoid_cech_persistence"):
-        raw = _native.ellipsoid_cech_pipeline(c.coords, c.d, nb, ratio, cap, cutoff, f.coeff, f.complex)
+    with engine("ellipsoidal_cech_persistence"):
+        raw = _native.ellipsoidal_cech_pipeline(c.coords, c.d, nb, ratio, cap, cutoff, f.coeff, f.complex)
         return _persistence_of(raw, "radius", f, cap, lambda s, _: _complex_of(s, "radius"))
 
 
@@ -1063,9 +1063,9 @@ def wings(points: Any, *, q: float, theta: float, normals: Any) -> list[WingGeom
     points
         A point cloud in two dimensions, at least 2 points.
     q
-        The spine ratio (spine half-length over wing length), in [0, 1].
+        Ratio of the shared half-segment to ε, in [0, 1].
     theta
-        The wing angle θ, in (0, π/2].
+        The wing angle θ in radians, in (0, π/2].
     normals
         The unit normal at every point (an ``(n, 2)`` array or ``[x0, y0,
         x1, y1, …]``), or the number of nearest neighbours (an integer ``>=
@@ -1121,11 +1121,11 @@ def wing_complex(
     max_epsilon: float = math.inf,
     max_simplex_dim: int = 3,
 ) -> Complex:
-    """The curvature-adaptive wing complex of a planar point cloud, a flag
+    """The (q, θ)-wing complex at scale ε of a planar point cloud, a flag
     complex (not a nerve) [1].
 
     Pair births are analytic; the 1-skeleton is expanded to a flag complex
-    by the Rust core. Values on the wing scale ε (``'epsilon'``).
+    by the Rust core. The (q, θ)-wing at scale ε has a shared half-segment of length qε and wing edges of length ε at angle θ. Values on the wing scale ε (``'epsilon'``).
 
     Parameters
     ----------

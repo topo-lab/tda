@@ -47,7 +47,7 @@
     "test:persistence": "node scripts/run_test_files.mjs test/persistence.test.mjs",
     "test:rips": "node scripts/run_test_files.mjs test/rips.test.mjs",
     "test:ellipsoid": "node scripts/run_test_files.mjs test/ellipsoid.test.mjs",
-    "test:ellipsoid-cech": "node scripts/run_test_files.mjs test/ellipsoid_cech.test.mjs",
+    "test:ellipsoid-cech": "node scripts/run_test_files.mjs test/ellipsoidal_cech.test.mjs",
     "test:ladder": "node scripts/run_test_files.mjs test/ladder.test.mjs",
     "test:musl-math": "RUSTFLAGS='-C target-feature=+simd128' cargo build --manifest-path rust/Cargo.toml --release --locked --target wasm32-unknown-unknown --target-dir rust/target/musl-oracle -p musl-math-oracle && node rust/musl-math-oracle/run_wasm.mjs rust/target/musl-oracle/wasm32-unknown-unknown/release/musl_math_oracle.wasm",
     "test:ladder:rust": "node scripts/gen_cl4_data.mjs --check",

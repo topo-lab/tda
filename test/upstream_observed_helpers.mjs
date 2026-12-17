@@ -17,7 +17,7 @@ export function evaluateObservation(c) {
     case 'image': return Array.from(tda.persistenceImage(flat(i.pairs), pick(i, ['resolution', 'bounds', 'sigma', 'weightPower'])).values);
     case 'betti': return Array.from(tda.bettiCurve({pairs:[flat(i.pairs)],coeff:2,scale:'value'},i.grid)[0]);
     case 'landscape': return tda.persistenceLandscape(flat(i.pairs), pick(i, ['grid', 'layers'])).map(a => Array.from(a));
-    case 'alpha': return tda.materialize(tda.alphaComplex(tda.pointCloud(i.points), pick(i, ['weights', 'maxSquaredRadius', 'flatTolerance']))).map(s => [s.vertices.sort((a,b)=>a-b),s.filtration]).sort((a,b)=>JSON.stringify(a[0]).localeCompare(JSON.stringify(b[0])));
+    case 'alpha': return tda.materialize(tda.alphaComplex(tda.pointCloud(i.points), pick(i, ['weights', 'maxSquaredRadius', 'relativeProjectionTolerance']))).map(s => [s.vertices.sort((a,b)=>a-b),s.filtration]).sort((a,b)=>JSON.stringify(a[0]).localeCompare(JSON.stringify(b[0])));
     case 'ripsPersistence': {
       const p = i.points ? tda.pointCloud(i.points) : { distances: flat(i.matrix), n: i.matrix.length };
       return normalizeDiagram(diagram(tda.ripsPersistence(p, pick(i, RIPS_PERSISTENCE))),i);

@@ -6,12 +6,13 @@ let src=readFileSync(file,'utf8');
 const types = {F64:'Float64Array',F32:'Float32Array',I32:'Int32Array',U32:'Uint32Array',U8:'Uint8Array'};
 src=src.replace(/getArray(F64|F32|I32|U32|U8)FromWasm0\((ret\[0\], ret\[1\])\)\.slice\(\)/g,(_,t,args)=>`new ${types[t]}(getArray${t}FromWasm0(${args}))`);
 const names={
+ ripsRepresentativesFlat:'ripsPersistence',ripsRepresentativesFromDistanceMatrixFlat:'ripsPersistence',
  longPairsFlat:'longPairs',persistenceFlat:'persistence',vineyardFlat:'vineyard',
  cubicalVineyardFlat:'cubicalVineyard',ripsVineyardFlat:'ripsVineyard',
  zigzagPersistenceFlat:'zigzagPersistence',volumeOptimalCyclesFlat:'volumeOptimalCycles',
  bettiCurveFlat:'bettiCurve',bettiNumbersFlat:'bettiNumbers',
- ellipsoidRipsComplexFlat:'ellipsoidRipsComplex',ellipsoidRipsPipeline:'ellipsoidRipsPersistence',
- ellipsoidCechComplexFlat:'ellipsoidCechComplex',ellipsoidCechPipeline:'ellipsoidCechPersistence',
+ ripsTypeEllipsoidComplexFlat:'ripsTypeEllipsoidComplex',ripsTypeEllipsoidPipeline:'ripsTypeEllipsoidPersistence',
+ ellipsoidalCechComplexFlat:'ellipsoidalCechComplex',ellipsoidalCechPipeline:'ellipsoidalCechPersistence',
  wingComplexFlat:'wingComplex',wingPipeline:'wingPersistence',
  boxFiltrationFlat:'boxFiltration',boxFiltrationPipeline:'boxFiltrationPersistence',
  cechComplexFlat:'cechComplex',chromaticAlphaComplexFlat:'chromaticAlphaComplex',
@@ -73,9 +74,9 @@ for(const m of src.matchAll(re)) {
  if (name === 'persistence_wasserstein' || name === 'persistence_bottleneck') input = 'n:dgm1.length/2,m:dgm2.length/2';
  if (name === 'persistenceLandscapeFlat') input = 'gridPoints:grid.length, pairElements:pairs.length';
  if (name === 'persistenceImageFlat') input = 'shape:[rows,cols], cells:rows*cols, pairElements:pairs.length';
- const publicNames = {max_pivots:'maxPivots',threshold:'maxEdgeLength',max_dim:'maxDim',modulus:'coeff',max_edge_length:'maxEdgeLength',max_simplex_dimension:'maxDim',max_simplex_dim:'maxDim',max_radius:'maxRadius',max_squared_radius:'maxSquaredRadius',coeff_field:'coeff',with_simplices:'complex',flat_tolerance:'flatTolerance',max_iter:'maxIter',epsilon_scaling:'epsilonScaling',reg_m:'regM',min_persistence:'minPersistence'};
+ const publicNames = {max_pivots:'maxPivots',threshold:'maxEdgeLength',max_dim:'maxDim',modulus:'coeff',max_edge_length:'maxEdgeLength',max_simplex_dimension:'maxSimplexDim',max_simplex_dim:'maxSimplexDim',max_radius:'maxRadius',max_squared_radius:'maxSquaredRadius',coeff_field:'coeff',with_simplices:'complex',relative_projection_tolerance:'relativeProjectionTolerance',max_iter:'maxIter',epsilon_scaling:'epsilonScaling',reg_m:'regM',min_persistence:'minPersistence'};
  const params=(name==='cubicalVertexPersistenceFlat' ? ['coeff:2','construction:"V"'] : name==='emd_reserve' ? ['maxPivots:arguments[3]??0'] : args.filter(n=>!arrays.includes(n)).map(n=> {
-   const value=n==='max_squared_radius' && /weightedAlpha|orderKDelaunayMosaic/.test(name) ? '(max_squared_radius === 0 ? Infinity : max_squared_radius)' : n==='flat_tolerance' ? '(Number.isNaN(flat_tolerance) ? undefined : flat_tolerance)' : n;
+   const value=n==='max_squared_radius' && /weightedAlpha|orderKDelaunayMosaic/.test(name) ? '(max_squared_radius === 0 ? Infinity : max_squared_radius)' : n==='relative_projection_tolerance' ? '(Number.isNaN(relative_projection_tolerance) ? undefined : relative_projection_tolerance)' : n;
    return `${JSON.stringify(publicNames[n]??n)}: ${value}`;
  })).join(',');
  let b=body.replace(/passArray(\w+)ToWasm0\((\w+), wasm\.__wbindgen_malloc\)/g,(_,t,a)=>`passArray${t}ToWasm0(${a}, (size, align) => __oomAllocate(size, align, copies, context))`);

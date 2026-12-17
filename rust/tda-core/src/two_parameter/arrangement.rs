@@ -1,5 +1,5 @@
 //! The augmented arrangement of a presented module ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015): anchors and the arrangement in section 3.1, barcode
-//! templates in 3.3, the query theorem in 4.2, the templates by vineyard
+//! templates in 3.3, Querying the Augmented Arrangement ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015), Theorem 4.1). The templates use vineyard
 //! updates in 6, reductions from scratch in 8.1): the lines of non-negative
 //! slope cut into cells, each with a barcode template, so that the barcode
 //! along any line is read off its cell's template with one push per grade
@@ -609,6 +609,7 @@ impl Arrangement {
     }
 
     /// A line prepared for exact signs against the anchors.
+    // Querying the Augmented Arrangement (Lesnick and Wright, Theorem 4.1).
     fn query(&self, line: &Line) -> Query<'_> {
         let point = line.point();
         let dir = line.direction();

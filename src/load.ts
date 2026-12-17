@@ -198,6 +198,15 @@ export function call<T>(a: string | ((m: Engine) => T), b?: (m: Engine) => T): T
   try {
     return b!(m);
   } catch (e) {
+    // Keep the estimate and remedy from the filtering routine. Only the
+    // public name changes when the pair buffer cannot be copied.
+    if (e instanceof RangeError && (e as { code?: unknown }).code === 'TOO_LARGE') {
+      const details = (e as RangeError & { details: { function: string } }).details;
+      if (details.function === 'longPairs') {
+        details.function = a;
+        e.message = e.message.replace(/^longPairs:/, a + ':');
+      }
+    }
     if (e instanceof Error && (e as { code?: unknown }).code === undefined && ROUTINE.test(e.message)) {
       e.message = e.message.replace(ROUTINE, (_, head: string | undefined) => `${head ?? ''}${a}: `);
     }
