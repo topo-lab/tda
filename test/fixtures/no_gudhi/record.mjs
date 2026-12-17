@@ -76,7 +76,7 @@ function extrasSummary(result) {
 
 // ---- the builder families: arity of the builder's own arguments, and its forms
 const FAMILIES = {
-  kfold: { arity: 4, flat: 'computeKFoldCoverComplex', pipeline: 'computeKFoldCoverPipeline', handle: 'buildKFoldCoverComplexHandle' },
+  kfold: { arity: 4, flat: 'computeOrderKDelaunayMosaic', pipeline: 'computeOrderKDelaunayMosaicPipeline', handle: 'buildOrderKDelaunayMosaicHandle' },
   ellipsoidRips: { arity: 6, flat: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle' },
   ellipsoidCech: { arity: 6, flat: 'computeEllipsoidCechComplex', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
   wing: { arity: 6, flat: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },

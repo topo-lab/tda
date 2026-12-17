@@ -8,7 +8,7 @@ const bytes = readFileSync(new URL('../dist/ladder/tda_ladder_bg.wasm',import.me
 const compiled = new WebAssembly.Module(bytes);
 const u=(...x)=>Uint32Array.of(...x);
 const single = [4,u(0,1),u(0),u(1),u(1),0,2];
-const thin = () => ladder.ripsThinningLadder(Float64Array.of(0,2),1,Uint8Array.of(1,0),Float64Array.of(1,2),1);
+const thin = () => ladder.ripsThinningModel(Float64Array.of(0,2),1,Uint8Array.of(1,0),Float64Array.of(1,2),1);
 
 test('legacy calls warn, a default URL loads and a bad response cannot be retried as bytes', async t=>{
   const warn=t.mock.method(console,'warn',()=>{});
@@ -45,7 +45,7 @@ test('a handle without advisory metadata still owns its output and releases it',
     assert.deepEqual(keys.map(k=>handle[k]),values);
     handle.free();
   }
-  assert.throws(()=>ladder.ripsThinningLadder(Float64Array.of(1),0,Uint8Array.of(0),Float64Array.of(1),1),/dim/i);
+  assert.throws(()=>ladder.ripsThinningModel(Float64Array.of(1),0,Uint8Array.of(0),Float64Array.of(1),1),/dim/i);
   const catalogue=ladder.clnCatalogue(1);
   assert.deepEqual(catalogue.names.split('\n'),['[1,1]_1','[1,1]_2','[1,1]_2 ⊔ [1,1]_1']);
   catalogue.free();
@@ -116,9 +116,9 @@ test('input refusals release copies already made and leave the module usable',()
   for(const run of calls) {
     assert.throws(()=>run(4,u(0,1),bad,u(1),u(1),u(1,1),0,2),e=>e===failed);
   }
-  assert.throws(()=>ladder.ripsThinningLadder(Float64Array.of(1),1,bad,Float64Array.of(1),1),e=>e===failed);
+  assert.throws(()=>ladder.ripsThinningModel(Float64Array.of(1),1,bad,Float64Array.of(1),1),e=>e===failed);
   const huge={length:2**31};
-  assert.throws(()=>ladder.ripsThinningLadder(huge,Infinity,u(0),Float64Array.of(1),1),
+  assert.throws(()=>ladder.ripsThinningModel(huge,Infinity,u(0),Float64Array.of(1),1),
     e=>e.code==='TOO_LARGE' && e.details.phase==='input-copy' && e.details.requestedBytes===8*huge.length);
   const bytes=exports.memory.buffer.byteLength;
   const record=new Uint32Array(exports.memory.buffer,exports.__oom_record(),5);

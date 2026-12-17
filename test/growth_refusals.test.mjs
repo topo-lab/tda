@@ -2,7 +2,7 @@
  * Inputs below the documented size limits whose buffers outgrow what wasm32
  * can allocate end in one of the package's documented refusals, never in an
  * internal trap: a buffer that grows by doubling past 1 GiB has no wasm32
- * Layout, and that growth is checked first (`TOO_LARGE` with
+ * Layout, and that expansion is checked first (`TOO_LARGE` with
  * `capacityOverflow`); a complex over 2^25 simplices is refused while it is
  * built (`input too large:`).
  *

@@ -1,5 +1,5 @@
-//! The k-fold cover complex: the bindings `kFoldCoverComplexFlat` and
-//! `kFoldCoverPipeline`.
+//! The order-k Delaunay mosaic: the bindings `orderKDelaunayMosaicFlat` and
+//! `orderKDelaunayMosaicPipeline`.
 
 use super::geometry::{pipeline, Pipeline};
 use super::{simplices_of, status, Out, Simplices};
@@ -9,7 +9,7 @@ use tda_core::kfold;
 /// What the k-fold builders report beside the complex (`addExtras` of the
 /// glue for `KFoldBuilt`), in the glue's key order.
 #[derive(Debug, Clone, PartialEq)]
-pub struct KFoldExtras {
+pub struct OrderKMosaicExtras {
     /// `mosaicVertices`: `mosaic_count` rows of `mosaic_width` input indices.
     pub mosaic_vertices: Vec<i32>,
     /// `mosaicWidth`: k, or 0 without mosaic vertices (an `int`).
@@ -26,34 +26,34 @@ pub struct KFoldExtras {
     pub num_clamped_cells: f64,
     /// `numExactSignFallbacks`.
     pub num_exact_sign_fallbacks: f64,
-    /// `numIntervalAnomalies`.
-    pub num_interval_anomalies: f64,
+    /// `numIncompleteRhomboidIntervals`.
+    pub num_incomplete_rhomboid_intervals: f64,
     /// `usedExactFallback`.
     pub used_exact_fallback: bool,
     /// `squaredRadiusBound`.
     pub squared_radius_bound: f64,
 }
 
-/// `buildKFold` (`tda_kfold_cover`): the engine's refusals verbatim, without
+/// `buildKFold` (`tda_order_k_delaunay_mosaic`): the engine's refusals verbatim, without
 /// a prefix (an invalid input a `RangeError`, a size limit a `RangeError`
 /// with its prefix); a refusal of the explicit complex
-/// ([`kfold::KFoldCover::complex`]) with its prefixed text.
+/// ([`kfold::OrderKDelaunayMosaic::complex`]) with its prefixed text.
 fn build(
     points: &[f64],
     k: i32,
     max_squared_radius: f64,
     max_simplex_dim: i32,
-) -> Out<(Complex, KFoldExtras)> {
-    let cover = kfold::kfold_cover(points, k, max_squared_radius, max_simplex_dim)
+) -> Out<(Complex, OrderKMosaicExtras)> {
+    let cover = kfold::order_k_delaunay_mosaic(points, k, max_squared_radius, max_simplex_dim)
         .map_err(super::builder_failure)?;
     unpack(cover)
 }
 
-fn unpack(cover: kfold::KFoldCover) -> Out<(Complex, KFoldExtras)> {
+fn unpack(cover: kfold::OrderKDelaunayMosaic) -> Out<(Complex, OrderKMosaicExtras)> {
     let complex = cover.complex().map_err(status)?;
     let d = &cover.diagnostics;
     let count = d.num_mosaic_vertices;
-    let extras = KFoldExtras {
+    let extras = OrderKMosaicExtras {
         mosaic_width: if count == 0 { 0 } else { d.k as i32 },
         mosaic_count: count as f64,
         num_mosaic_cells: d.num_mosaic_cells as f64,
@@ -61,7 +61,7 @@ fn unpack(cover: kfold::KFoldCover) -> Out<(Complex, KFoldExtras)> {
         num_top_rhomboids: d.num_top_rhomboids as f64,
         num_clamped_cells: d.clamped_cells as f64,
         num_exact_sign_fallbacks: d.exact_sign_fallbacks as f64,
-        num_interval_anomalies: d.interval_anomalies as f64,
+        num_incomplete_rhomboid_intervals: d.incomplete_rhomboid_intervals as f64,
         used_exact_fallback: d.used_exact_fallback,
         squared_radius_bound: d.squared_radius_bound,
         mosaic_vertices: cover.mosaic_vertices,
@@ -69,18 +69,18 @@ fn unpack(cover: kfold::KFoldCover) -> Out<(Complex, KFoldExtras)> {
     Ok((complex, extras))
 }
 
-/// `kFoldCoverComplexFlat`: the complex, then the extras.
+/// `orderKDelaunayMosaicFlat`: the complex, then the extras.
 pub fn kfold_complex(
     points: &[f64],
     k: i32,
     max_squared_radius: f64,
     max_simplex_dim: i32,
-) -> Out<(Simplices, KFoldExtras)> {
+) -> Out<(Simplices, OrderKMosaicExtras)> {
     let (c, extras) = build(points, k, max_squared_radius, max_simplex_dim)?;
     Ok((simplices_of(c)?, extras))
 }
 
-/// `kFoldCoverPipeline`: the extras, then the fused result.
+/// `orderKDelaunayMosaicPipeline`: the extras, then the fused result.
 pub fn kfold_pipeline(
     points: &[f64],
     k: i32,
@@ -88,7 +88,7 @@ pub fn kfold_pipeline(
     max_simplex_dim: i32,
     coeff_field: i32,
     with_simplices: bool,
-) -> Out<(KFoldExtras, Pipeline)> {
+) -> Out<(OrderKMosaicExtras, Pipeline)> {
     let (c, extras) = build(points, k, max_squared_radius, max_simplex_dim)?;
     Ok((extras, pipeline(c, coeff_field, with_simplices)?))
 }
@@ -111,14 +111,14 @@ mod tests {
         assert_eq!(x, y);
         assert_eq!(p.simplices, Some(s));
         // The crate's one call gives the binding's pairs.
-        let one = kfold::kfold_cover_persistence(&pts, 2, 0.0, 3, 2).unwrap();
+        let one = kfold::order_k_delaunay_mosaic_persistence(&pts, 2, 0.0, 3, 2).unwrap();
         assert_eq!(p.pairs, Some(tda_core::flatten_pairs(&one)));
     }
 }
 
 #[test]
 fn empty_and_malformed_cover_contracts() {
-    let cover = kfold::KFoldCover {
+    let cover = kfold::OrderKDelaunayMosaic {
         offsets: vec![0],
         ..Default::default()
     };
@@ -128,7 +128,7 @@ fn empty_and_malformed_cover_contracts() {
         (e.mosaic_width, e.mosaic_count, e.mosaic_vertices),
         (0, 0., vec![])
     );
-    let bad = kfold::KFoldCover::default();
+    let bad = kfold::OrderKDelaunayMosaic::default();
     let expected = status(bad.complex().err().unwrap());
     assert!(expected.range && expected.message.contains("offsets"));
     assert_eq!(unpack(bad).err().unwrap(), expected);

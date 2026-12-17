@@ -5,7 +5,7 @@
     "platform": "darwin arm64",
     "date": "2026-10-04T07:07:54.258Z",
     "reps": 3,
-    "note": "median of reps after one warmup; Rips thinning ladders (every other point kept), H_1"
+    "note": "median of reps after one warmup; Rips thinning models (every other point kept), H_1"
   },
   "results": [
     {

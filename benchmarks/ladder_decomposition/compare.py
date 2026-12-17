@@ -176,7 +176,7 @@ def main():
         index = json.load(fh)
     if args.quick:
         index = [c for c in index if c["family"] == "example" or c["name"].endswith("_0") or c["name"] in
-                 ("realized_I00", "realized_record_N1", "realized_universal_N1")]
+                 ("realized_I00", "realized_record_N1", "realized_every_field_N1")]
     cz, ours = start_workers()
     t_start = time.time()
     report = {"meta": {"date": time.strftime("%Y-%m-%d"), "versions": versions(), "primes": primes,

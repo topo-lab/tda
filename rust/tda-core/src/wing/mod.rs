@@ -676,7 +676,7 @@ pub fn edge_births(
     Ok(edges)
 }
 
-/// Room for `additional` more edges (amortised growth), or
+/// Room for `additional` more edges (amortised expansion), or
 /// [`Error::TooLarge`] when the memory is not there; an infallible `Vec`
 /// would abort the module.
 pub(crate) fn reserve_edges(

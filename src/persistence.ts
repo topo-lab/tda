@@ -27,7 +27,7 @@ import type { CapacityError, CapacityDetails } from './memory.js';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = any;
 
-const SCALES: readonly Scale[] = ['edgeLength', 'radius', 'squaredRadius', 'squaredRelaxation', 'epsilon', 'growthRadius', 'value'];
+const SCALES: readonly Scale[] = ['edgeLength', 'radius', 'squaredRadius', 'alphaSquare', 'epsilon', 'stepLength', 'value'];
 
 const INT32_MIN = -2147483648;
 const INT32_MAX = 2147483647;

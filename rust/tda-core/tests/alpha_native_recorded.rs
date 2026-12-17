@@ -116,20 +116,24 @@ fn duplicate_cells(coords: &[f64]) -> Cells {
         g.push(i as u32);
     }
     let mut distinct = Vec::new();
-    let mut survivor = Vec::new();
+    let mut representative = Vec::new();
     for (k, key) in order.iter().enumerate() {
         let g = &groups[key];
         distinct.extend(key.iter().map(|&b| f64::from_bits(b)));
-        survivor.push(if k % 2 == 0 { g[0] } else { g[g.len() - 1] });
+        representative.push(if k % 2 == 0 { g[0] } else { g[g.len() - 1] });
     }
     let base = alpha_cells(&distinct).unwrap();
     let mut out = Cells {
         rank: base.rank,
-        best: survivor[base.best as usize],
-        cells: base.cells.iter().map(|&v| survivor[v as usize]).collect(),
+        best: representative[base.best as usize],
+        cells: base
+            .cells
+            .iter()
+            .map(|&v| representative[v as usize])
+            .collect(),
         hidden: vec![true; n],
     };
-    for (k, &s) in survivor.iter().enumerate() {
+    for (k, &s) in representative.iter().enumerate() {
         if base.rank == 0 || !base.hidden[k] {
             out.hidden[s as usize] = false;
         }

@@ -26,7 +26,7 @@ The 42 entry points: `version`,
 `PreparedComplex` (constructor, `persistence`, `liveCount`, `delete`), the
 builders' flat and fused forms (`ripsComplexFlat`,
 `ripsComplexFromMatrixFlat`, `weightedAlphaComplexFlat`,
-`weightedAlphaPipeline`, `kFoldCoverComplexFlat`, `kFoldCoverPipeline`,
+`weightedAlphaPipeline`, `orderKDelaunayMosaicFlat`, `orderKDelaunayMosaicPipeline`,
 `cechComplexFlat`, `cechPipeline` (dimensions 1 to 3 through the
 Delaunay–Čech complex), `delaunayCechComplexFlat`,
 `ellipsoidRipsComplexFlat`, `ellipsoidRipsPipeline`,

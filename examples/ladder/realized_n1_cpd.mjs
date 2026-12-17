@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * A computed connected persistence diagram with a negative coupling.
+ * A computed connected persistence diagram with a line segment with negative multiplicity.
  *
  * Point clouds rarely produce non-interval summands ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §6.1.1
  * measures 0.03–0.1 % on CL(4)), so this example builds a filtration on
@@ -10,7 +10,7 @@
  * 2-complex whose H_1 is N1: a loop per basis vector, a disc per relation.
  * The engine then computes, from the filtration alone, the exact
  * decomposition (N1, nothing else) and the connected persistence diagram,
- * whose coupling (2, 4) — (3, 5) has multiplicity −1: by Proposition 6.2 a
+ * whose line segment (2, 4) — (3, 5) has multiplicity −1: by Proposition 6.2 a
  * negative δ witnesses a non-interval summand, and its upper endpoint (2, 4)
  * is at no point of the upper diagram (Remark 4.8).
  *
@@ -51,5 +51,5 @@ writeFileSync(out, `${JSON.stringify(cpd, null, 2)}\n`);
 const show = (p) => `(${p.birth}, ${p.death})×${p.multiplicity}`;
 console.log(`N1 realized: ${filtration.simplices.length} simplices; CL(4) decomposition over GF(${coeff}): ${decomposition.summands.map((s) => `${s.name}×${s.multiplicity}`).join(' + ')}`);
 console.log(`  upper ${cpd.upper.map(show).join(' ')}; lower ${cpd.lower.map(show).join(' ')}`);
-console.log(`  couplings ${cpd.couplings.map((c) => `${show({ ...c.upper, multiplicity: c.multiplicity })} — (${c.lower.birth}, ${c.lower.death})`).join('  ')}`);
+console.log(`  line segments ${cpd.lineSegments.map((c) => `${show({ ...c.upper, multiplicity: c.multiplicity })} — (${c.lower.birth}, ${c.lower.death})`).join('  ')}`);
 console.log(`  wrote ${relative(process.cwd(), out)}`);

@@ -32,7 +32,7 @@ import {
   alphaComplex,
   coupledAlphaComplex,
   witnessComplex,
-  kFoldCoverComplex,
+  orderKDelaunayMosaic,
   ellipsoidRipsComplex,
   ellipsoidCechComplex,
   wingComplex,
@@ -275,12 +275,12 @@ describe('every builder returns a filtration persistence accepts', () => {
         const weights = Float64Array.from(randomCloud(100 + n, n, 1), ([x]) => Math.max(0, x) * 0.05);
         assertFiltration(`weighted alpha ${id}`, alphaComplex(cloud, { weights, maxSquaredRadius: diam * diam * 0.2 }));
       });
-      test(`k-fold cover (${id})`, () => {
+      test(`order-k Delaunay mosaic (${id})`, () => {
         for (const k of [1, 2]) {
           if (n < k + 3) continue;
           let complex;
           try {
-            complex = kFoldCoverComplex(cloud, { k, maxSquaredRadius: diam * diam * 0.25, maxSimplexDim: 2 });
+            complex = orderKDelaunayMosaic(cloud, { k, maxSquaredRadius: diam * diam * 0.25, maxSimplexDim: 2 });
           } catch (error) {
             // Exactly cospherical input is refused by contract (the order-k
             // mosaic is not unique); there is no complex to check.
@@ -306,7 +306,7 @@ describe('every builder returns a filtration persistence accepts', () => {
     test(`witness (${id})`, () => {
       assertFiltration(`witness ${id}`, witnessComplex(cloud, {
         landmarks: Math.min(8, n),
-        maxSquaredRelaxation: diam * diam,
+        maxAlphaSquare: diam * diam,
         maxSimplexDim: 2
       }));
     });
@@ -328,7 +328,7 @@ describe('every builder returns a filtration persistence accepts', () => {
         }));
       });
       test(`box (${id})`, () => {
-        assertFiltration(`box ${id}`, boxFiltration(cloud, { stepSize: 0.1, growth: 0.5, maxSteps: 4, maxSimplexDim: 2 }));
+        assertFiltration(`box ${id}`, boxFiltration(cloud, { stepSize: 0.1, weight: 0.5, maxSteps: 4, maxSimplexDim: 2 }));
       });
     }
   }

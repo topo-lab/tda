@@ -49,13 +49,15 @@ def ranks(target, source, r, upper):
 def test_chromatic_oracles(cloud):
     p, colors = np.asarray(cloud["points"]), np.asarray(cloud["colors"])
     k = tda.chromatic_alpha_complex(p, colors=colors)
+    assert isinstance(k, tda.Complex)
     full = values(k)
     compare(full, {tuple(s): v for s, v in cloud["simplices"]})
     repeat = tda.chromatic_alpha_complex(p, colors=colors)
     for key in ("vertices", "offsets", "filtrations"):
         np.testing.assert_array_equal(getattr(k, key), getattr(repeat, key))
     layers = 2 * colors + 1
-    nested = tda.nested_alpha_complex(p, colors=layers, layer_count=layers.max() + 2)
+    nested = tda.chromatic_alpha_complex(p, colors=layers, layers=layers.max() + 2)
+    assert isinstance(nested, tda.ChromaticAlphaLayers)
     assert values(nested.complex) == full
     for j, row in enumerate(nested.rows):
         np.testing.assert_array_equal(
@@ -82,10 +84,10 @@ def test_chromatic_oracles(cloud):
 )
 def test_coupled_encodings(cloud):
     points, colors = np.asarray(cloud["points"]), np.asarray(cloud["colors"])
-    survivors = points[colors == 0]
-    for mode in ("survivors-and-all-points", "survivors-and-complement"):
-        p = np.vstack((survivors, points)) if mode == "survivors-and-all-points" else points
-        labels = [0] * len(survivors) + [1] * len(points) if mode == "survivors-and-all-points" else colors
+    subset_x = points[colors == 0]
+    for mode in ("subset-x-and-all-points", "subset-x-and-complement"):
+        p = np.vstack((subset_x, points)) if mode == "subset-x-and-all-points" else points
+        labels = [0] * len(subset_x) + [1] * len(points) if mode == "subset-x-and-all-points" else colors
         k = tda.coupled_alpha_complex(points, colors=colors, encoding=mode)
         full = values(k)
         assert full == values(tda.chromatic_alpha_complex(p, colors=labels))
@@ -118,7 +120,7 @@ def test_invalid_chromatic_inputs(d, coords, colors, message):
 
 def test_nested_labels_are_checked_before_construction():
     with pytest.raises(ValueError, match="layer index outside layer count"):
-        tda.nested_alpha_complex([[-1e308, 0], [1e308, 0]], colors=[0, 1], layer_count=1)
+        tda.chromatic_alpha_complex([[-1e308, 0], [1e308, 0]], colors=[0, 1], layers=1)
 
 
 def test_planar_boundary_and_full_tetrahedron():
@@ -145,7 +147,7 @@ def test_runnable_examples():
     assert json.loads(result) == expected
 
 
-def test_subnormal_births_finite_cutoff_and_empty_or_full_survivors():
+def test_subnormal_births_finite_cutoff_and_empty_or_full_subset_x():
     for dim in (2, 3):
         for build in (tda.chromatic_alpha_complex, tda.coupled_alpha_complex):
             for x, birth in [(2.0**-536, math.ulp(0.0)), (0., 0.)]:
@@ -158,7 +160,7 @@ def test_subnormal_births_finite_cutoff_and_empty_or_full_survivors():
     a = [[0, 0], [1, 2]]
     for colors in ([0, 0], [1, 1]):
         s = [p for p, c in zip(a, colors) if c == 0]
-        all_points = tda.coupled_alpha_complex(a, colors=colors, encoding="survivors-and-all-points")
+        all_points = tda.coupled_alpha_complex(a, colors=colors, encoding="subset-x-and-all-points")
         assert values(all_points) == values(
             tda.chromatic_alpha_complex(s + a, colors=[0] * len(s) + [1, 1])
         )
@@ -166,7 +168,7 @@ def test_subnormal_births_finite_cutoff_and_empty_or_full_survivors():
 
 @pytest.mark.parametrize("encoding", ["pair", "partition"])
 def test_rejects_former_encoding_values(encoding):
-    with pytest.raises(ValueError, match="encoding must be survivors-and-complement or survivors-and-all-points"):
+    with pytest.raises(ValueError, match="encoding must be subset-x-and-complement or subset-x-and-all-points"):
         tda.coupled_alpha_complex([[0, 0]], colors=[0], encoding=encoding)
 
 

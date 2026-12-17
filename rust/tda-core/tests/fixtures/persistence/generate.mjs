@@ -269,8 +269,8 @@ function closedSurface(triangles) {
   addSimplicial('alpha_3d_grid', 'alphaComplex(3 x 3 x 3 integer grid)', api.alphaComplex(cloud(points, 3)));
 }
 
-// Alpha complexes in 2D: the coupled alpha complex with every point a
-// survivor is the alpha complex of the points; with two colours, the
+// Alpha complexes in 2D: the coupled alpha complex with every point in
+// X is the alpha complex of the points; with two colours, the
 // complex of the whole cloud.
 {
   const r = rng(7);

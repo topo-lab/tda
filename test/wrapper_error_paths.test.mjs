@@ -54,10 +54,10 @@ const TOO_LARGE = 'input too large: the flag complex would have more than 335544
 const REFUSED = [
   ['Rust "invalid input": persistence of a complex that is not closed', () => tda.persistence(notClosed),
     'invalid input: the complex is not closed: simplex 0 [0, 1] has the vertex 1, which is not a simplex of the complex'],
-  ['C++ std::invalid_argument: a k-fold cover of coplanar points', () => tda.kFoldCoverComplex(coplanar, { k: 1 }),
-    'kFoldCoverComplex: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
-  ['C++ std::invalid_argument, through xPersistence', () => tda.kFoldCoverPersistence(coplanar, { k: 1 }),
-    'kFoldCoverPersistence: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
+  ['C++ std::invalid_argument: an order-k mosaic of coplanar points', () => tda.orderKDelaunayMosaic(coplanar, { k: 1 }),
+    'orderKDelaunayMosaic: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
+  ['C++ std::invalid_argument, through xPersistence', () => tda.orderKDelaunayMosaicPersistence(coplanar, { k: 1 }),
+    'orderKDelaunayMosaicPersistence: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
   ['C++ std::invalid_argument: a zigzag that removes a cell not in the complex', () => tda.zigzagPersistence(removesUnknown()),
     'zigzag: operation 1 removes cell 3, which is not in the complex'],
 ];
@@ -79,12 +79,12 @@ test('E1: an input the engine refuses is a RangeError with the engine\'s own mes
   }
 });
 
-// Exactly cospherical input to the k-fold cover is refused with a RangeError.
-test('E1: a k-fold cover of exactly cospherical input is refused with a RangeError', () => {
+// Exactly cospherical input to the order-k Delaunay mosaic is refused with a RangeError.
+test('E1: an order-k Delaunay mosaic of exactly cospherical input is refused with a RangeError', () => {
   const grid = [];
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let l = 0; l < 5; l++) grid.push(i, j, l);
-  assert.throws(() => tda.kFoldCoverComplex(cloud(grid, 3), { k: 2 }), (e) => {
-    assert.match(e.message, /^kFoldCoverComplex: degenerate input: .*exactly cospherical points/);
+  assert.throws(() => tda.orderKDelaunayMosaic(cloud(grid, 3), { k: 2 }), (e) => {
+    assert.match(e.message, /^orderKDelaunayMosaic: degenerate input: .*exactly cospherical points/);
     assert.equal(e.constructor, RangeError, `${e.constructor.name}: ${e.message}`);
     return true;
   });
@@ -125,7 +125,7 @@ test('E2: an engine size limit is a RangeError that says what to make smaller, w
 /** E3: failing calls, one of each kind, with their class and message. */
 const FAILING = [
   [() => tda.persistence(notClosed), { name: 'RangeError', message: REFUSED[0][2] }],
-  [() => tda.kFoldCoverComplex(coplanar, { k: 1 }), { name: 'RangeError', message: REFUSED[1][2] }],
+  [() => tda.orderKDelaunayMosaic(coplanar, { k: 1 }), { name: 'RangeError', message: REFUSED[1][2] }],
   [() => tda.zigzagPersistence(removesUnknown()), { name: 'RangeError', message: REFUSED[3][2] }],
 ];
 
@@ -161,7 +161,7 @@ const H = Float64Array.of(0, 1, 0.5, 2);
 const img = { values: Float64Array.of(0, 1, 1, 2), shape: [2, 2] };
 const ell = { neighbors: 3, axes: 2 };
 const wing = { q: 0.5, theta: 1, normals: 2 };
-const box = { stepSize: 0.25, growth: 0.5 };
+const box = { stepSize: 0.25, weight: 0.5 };
 
 /**
  * E4: per function, [the wrong type, its TypeError message] and [a value
@@ -203,18 +203,16 @@ const ARGUMENT_CHECKS = {
     [() => tda.alphaPersistence(P3, { maxSquaredRadius: -1 }), 'maxSquaredRadius must be positive, got -1']],
   chromaticAlphaComplex: [[() => tda.chromaticAlphaComplex(P2, { colors: 3 }), 'colors must be an array of unsigned integers, got number 3'],
     [() => tda.chromaticAlphaComplex(P2, { colors: [-1, 1, 0, 1] }), 'colors[0] must be an integer from 0 to 4294967295, got -1']],
-  nestedAlphaComplex: [[() => tda.nestedAlphaComplex(P2, { colors: [0, 1, 2, 0], layerCount: '3' }), 'layerCount must be a number, got string 3'],
-    [() => tda.nestedAlphaComplex(P2, { colors: [0, 1, 2, 0], layerCount: 2 }), 'layer index outside layer count']],
   colorSubcomplex: [[() => tda.colorSubcomplex(notClosed, [], ['red']), 'subset colour must be a number, got string red'],
     [() => tda.colorSubcomplex(notClosed, [], [0]), 'missing vertex colour']],
   coupledAlphaComplex: [[() => tda.coupledAlphaComplex(P2, { colors: 3 }), 'colors must be an array of 0s and 1s, got number 3'],
     [() => tda.coupledAlphaComplex(P2, { colors: [0, 1, 2, 0] }), 'colors[2] must be 0 or 1, got 2']],
-  witnessComplex: [[() => tda.witnessComplex(P2, { landmarks: '2', maxSquaredRelaxation: 1 }), 'landmarks must be a number, got string 2'],
-    [() => tda.witnessComplex(P2, { landmarks: 0, maxSquaredRelaxation: 1 }), 'landmarks must be an integer from 1 to 2147483647, got 0']],
-  kFoldCoverComplex: [[() => tda.kFoldCoverComplex(P3, { k: '1' }), 'k must be a number, got string 1'],
-    [() => tda.kFoldCoverComplex(P3, { k: 0 }), 'k must be an integer from 1 to 2147483647, got 0']],
-  kFoldCoverPersistence: [[() => tda.kFoldCoverPersistence(P3, { k: 1, maxSquaredRadius: 'all' }), 'maxSquaredRadius must be a number, got string all'],
-    [() => tda.kFoldCoverPersistence(P3, { k: 1, maxSimplexDim: 1.5 }), 'maxSimplexDim must be an integer from 0 to 2147483647, got 1.5']],
+  witnessComplex: [[() => tda.witnessComplex(P2, { landmarks: '2', maxAlphaSquare: 1 }), 'landmarks must be a number, got string 2'],
+    [() => tda.witnessComplex(P2, { landmarks: 0, maxAlphaSquare: 1 }), 'landmarks must be an integer from 1 to 2147483647, got 0']],
+  orderKDelaunayMosaic: [[() => tda.orderKDelaunayMosaic(P3, { k: '1' }), 'k must be a number, got string 1'],
+    [() => tda.orderKDelaunayMosaic(P3, { k: 0 }), 'k must be an integer from 1 to 2147483647, got 0']],
+  orderKDelaunayMosaicPersistence: [[() => tda.orderKDelaunayMosaicPersistence(P3, { k: 1, maxSquaredRadius: 'all' }), 'maxSquaredRadius must be a number, got string all'],
+    [() => tda.orderKDelaunayMosaicPersistence(P3, { k: 1, maxSimplexDim: 1.5 }), 'maxSimplexDim must be an integer from 0 to 2147483647, got 1.5']],
   ellipsoids: [[() => tda.ellipsoids(P2, { neighbors: 3, axes: 'round' }), "axes must be a number or 'pca', got string round"],
     [() => tda.ellipsoids(P2, { neighbors: 1, axes: 2 }), 'neighbors must be an integer from 2 to 2147483647, got 1']],
   ellipsoidRipsComplex: [[() => tda.ellipsoidRipsComplex(P2, { ...ell, maxEdgeLength: '1' }), 'maxEdgeLength must be a number, got string 1'],
@@ -232,7 +230,7 @@ const ARGUMENT_CHECKS = {
   wingPersistence: [[() => tda.wingPersistence(P2, { ...wing, maxEpsilon: '1' }), 'maxEpsilon must be a number, got string 1'],
     [() => tda.wingPersistence(P2, { ...wing, maxEpsilon: 0 }), 'maxEpsilon must be positive, got 0']],
   boxFiltration: [[() => tda.boxFiltration(P2, { ...box, boxes: 1 }), 'boxes must be a boolean, got number 1'],
-    [() => tda.boxFiltration(P2, { ...box, growth: 2 }), 'growth must lie in [0, 1], got 2']],
+    [() => tda.boxFiltration(P2, { ...box, weight: 2 }), 'weight must lie in [0, 1], got 2']],
   boxFiltrationPersistence: [[() => tda.boxFiltrationPersistence(P2, { ...box, stepSize: '0.25' }), 'stepSize must be a number, got string 0.25'],
     [() => tda.boxFiltrationPersistence(P2, { ...box, stepSize: Infinity }), 'stepSize must be finite, got Infinity']],
   cubicalComplex: [[() => tda.cubicalComplex({ values: [0, 1, 1, 2], shape: [2, 2] }), 'image.values must be a Float64Array, got an array'],
@@ -323,7 +321,7 @@ test('E3: many failing calls in a row neither grow the memory nor break the modu
   try {
     const memory = wasmMemory;
     // One round first: the module starts with little memory (18 pages) and grows once for the first k-fold build;
-    // what must not happen is growth per call.
+    // what must not happen is expansion per call.
     for (const [run] of FAILING) assert.throws(run);
     const before = memory.buffer.byteLength;
     const rounds = 2500;

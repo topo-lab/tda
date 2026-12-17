@@ -1,5 +1,5 @@
 /**
- * kFoldCoverComplex and kFoldCoverPersistence, end to end through the built
+ * orderKDelaunayMosaic and orderKDelaunayMosaicPersistence, end to end through the built
  * wasm, against recorded fixtures.
  *
  * Oracle: test/fixtures/kfold_port/oracle.json, written by record.mjs;
@@ -40,7 +40,7 @@ const all = cases();
 /** A recording made through the API, its refusals as the API reports them (the function's name, not the routine's). */
 function asApi(recorded) {
   const out = { ...recorded };
-  for (const [key, fn] of [['complex', 'kFoldCoverComplex'], ['pairs', 'kFoldCoverPersistence'], ['pairs3', 'kFoldCoverPersistence']]) {
+  for (const [key, fn] of [['complex', 'orderKDelaunayMosaic'], ['pairs', 'orderKDelaunayMosaicPersistence'], ['pairs3', 'orderKDelaunayMosaicPersistence']]) {
     const m = /^(\w+): (.*)$/s.exec(out[key]?.error ?? '');
     if (m) out[key] = { ...out[key], error: `${m[1]}: ${apiMessage(fn, m[2])}` };
   }

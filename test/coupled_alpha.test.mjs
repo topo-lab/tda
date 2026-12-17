@@ -5,7 +5,7 @@
  * oracles: a disk/halfspace
  * arrangement feasibility oracle for every subset of four small clouds and F2
  * image ranks of the inclusion maps against the Čech backend. These tests
- * check the bridge: analytic values, the survivor subcomplex, the order and
+ * check the bridge: analytic values, the subset X subcomplex, the order and
  * labels, the input checks, and the ladder the two rows make.
  */
 import { test } from 'node:test';
@@ -74,7 +74,7 @@ function assertClosedAndMonotone(simplices) {
   }
 }
 
-/** Four survivors on a square around one deleted centre point. */
+/** Four points of X on a square around a centre point outside X. */
 const ring = [[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]];
 const ringColors = [0, 0, 0, 0, 1];
 
@@ -90,7 +90,7 @@ test('analytic births and the loop the deleted point fills', () => {
   close(m.get('0,4'), 0.25);
   close(m.get('0,1,4'), 0.5);
 
-  // The survivors' H1 class [0.5, 1) dies in the whole complex at once.
+  // The H1 class of X [0.5, 1) dies in the whole complex at once.
   const lower = flatten(simplices.filter((s) => s.vertices.every((v) => ringColors[v] === 0)));
   const before = pairsOf(persistence(lower, { coeff: 2 }), 1);
   assert.equal(before.length, 1);
@@ -117,7 +117,7 @@ test('a true nerve: no flag completion, the open triangle keeps its H1', () => {
   assert.equal(h1[0].death, Infinity);
 });
 
-test('the survivor subcomplex is the survivors\' own alpha complex, in input labels', () => {
+test('the subcomplex on X is the alpha complex of X in input labels', () => {
   const points = [[-0.91, 0.13], [-0.41, -0.83], [0.37, -0.69], [1.07, 0.19], [0.21, 0.94], [-0.23, 0.22]];
   const colors = [0, 1, 0, 1, 0, 1];
   const ids = [0, 2, 4];
@@ -129,7 +129,7 @@ test('the survivor subcomplex is the survivors\' own alpha complex, in input lab
   assert.equal(lower.size, standalone.length);
   for (const s of standalone) close(lower.get(key(s.vertices.map((v) => ids[v]))), s.filtration);
 
-  // The same values as the alpha builder on the survivors (z = 0, unweighted).
+  // The same values as the alpha builder on X (z = 0, unweighted).
   const alpha = materialize(alphaComplex(
     { coords: Float64Array.from(ids.flatMap((i) => [points[i][0], points[i][1], 0])), d: 3 }
   ));
@@ -235,9 +235,9 @@ test('invalid input is refused before it reaches the module, and the module surv
   }
 });
 
-test('the two rows form a commutative ladder: the deleted point kills the survivors\' loop', () => {
+test('the two rows form a commutative ladder: a point outside X kills the loop in X', () => {
   // Column c of CL(4) holds the simplices born at or below thresholds[c - 1];
-  // the lower row keeps only all-survivor simplices (0 = never).
+  // the lower row keeps only simplices on X (0 = never).
   const c = coupled(xy(ring), ringColors, undefined, 2);
   const thresholds = [0.25, 0.5, 0.75, 1];
   const n = c.filtrations.length;
@@ -246,9 +246,9 @@ test('the two rows form a commutative ladder: the deleted point kills the surviv
   for (let i = 0; i < n; i++) {
     const column = thresholds.findIndex((t) => c.filtrations[i] <= t) + 1;
     upper[i] = column;
-    let survivors = true;
-    for (let j = c.offsets[i]; j < c.offsets[i + 1]; j++) survivors &&= ringColors[c.vertices[j]] === 0;
-    lower[i] = survivors ? column : 0;
+    let subsetX = true;
+    for (let j = c.offsets[i]; j < c.offsets[i + 1]; j++) subsetX &&= ringColors[c.vertices[j]] === 0;
+    lower[i] = subsetX ? column : 0;
   }
   const d = decomposeCL4({ n: 4, offsets: c.offsets, vertices: c.vertices, lower, upper }, { dim: 1 });
   assert.equal(d.dim, 1);

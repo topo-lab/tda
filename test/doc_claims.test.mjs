@@ -24,7 +24,7 @@ test('weighted_vertex_outside_own_cell', () => {
 test('coupled_docs_match_build', () => {
   const guide = read('docs/CHROMATIC_ALPHA.md').replace(/\s+/g, ' ');
   assert.match(guide, /four nonempty colours in 2D|2D it supports up to four nonempty colours/);
-  assert.match(guide, /survivors-and-all-points/);
+  assert.match(guide, /subset-x-and-all-points/);
   assert.doesNotMatch(guide, /software binary128|long double|under 10 ms/);
   for (const d of [2, 3]) {
     const points = t.pointCloud(Array.from({length: 25}, (_,i) => [i, 0, 0].slice(0,d)));

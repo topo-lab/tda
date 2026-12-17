@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { load, kFoldCoverComplex, materialize, pointCloud } from '@topolab/tda';
+import { load, orderKDelaunayMosaic, materialize, pointCloud } from '@topolab/tda';
 const fixture=JSON.parse(readFileSync(process.env.TDA_KFOLD_ORACLE_FILE || new URL('./fixtures/python_kfold_live.json',import.meta.url),'utf8'));
 await load();
 function key(vertices) {
@@ -10,7 +10,7 @@ function key(vertices) {
   return JSON.stringify([intersection.sort((a,b)=>a-b),union.filter(v=>!intersection.includes(v))]);
 }
 fixture.cases.forEach((c,i)=>test(`fresh rhomboidtiling mosaic cells k=${c.k} #${i}`,()=>{
-  const result=kFoldCoverComplex(pointCloud(c.points),{k:c.k,maxSquaredRadius:c.cutoff});
+  const result=orderKDelaunayMosaic(pointCloud(c.points),{k:c.k,maxSquaredRadius:c.cutoff});
   const expected=new Map(c.cells.map(cell=>[key(cell.vertices),cell.filtration]));
   const represented=new Set();
   for(const simplex of materialize(result)) {
@@ -21,5 +21,5 @@ fixture.cases.forEach((c,i)=>test(`fresh rhomboidtiling mosaic cells k=${c.k} #$
     represented.add(cell);
   }
   assert.deepEqual(represented,new Set(expected.keys()),'every oracle mosaic cell must be represented');
-  assert.equal(result.diagnostics.intervalAnomalies,0);
+  assert.equal(result.diagnostics.incompleteRhomboidIntervals,0);
 }));

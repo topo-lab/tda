@@ -79,7 +79,7 @@ function reserve(leave=2<<20) {
 function cloud(n) {
   return tda.pointCloud(Array.from({ length: n }, (_, i) => [((i * 7919) % n) / n, ((i * 104729) % (n - 1)) / (n - 1)]));
 }
-const thinning = (n, lengths) => ladder.ripsThinningLadder(cloud(n), {
+const thinning = (n, lengths) => ladder.ripsThinningModel(cloud(n), {
   keep: Array.from({ length: n }, (_, i) => i % 2 === 0), edgeLengths: lengths, maxSimplexDim: 2
 });
 

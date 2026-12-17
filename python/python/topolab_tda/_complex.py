@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from typing import Any, Callable, Literal, Optional, TypeVar, Union
+from typing import Any, Callable, Literal, Optional, TypeVar, Union, overload
 
 import numpy as np
 
@@ -40,13 +40,13 @@ from ._types import (
     BuilderPersistence,
     Complex,
     CubicalComplex,
-    NestedAlpha,
+    ChromaticAlphaLayers,
     DistanceMatrix,
     EllipsoidGeometry,
     FlattenableComplex,
     Flattened,
-    KFoldCoverComplex,
-    KFoldCoverDiagnostics,
+    OrderKDelaunayMosaic,
+    OrderKDelaunayMosaicDiagnostics,
     WingGeometry,
 )
 
@@ -454,7 +454,7 @@ def alpha_persistence(
 
 
 def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled,
-               encoding="survivors-and-complement", layer_count=None):
+               encoding="subset-x-and-complement", layers=None):
     c = check_points(points, "points", dims=(2, 3))
     if colors is None or isinstance(colors, (str, bytes)) or not hasattr(colors, "__len__"):
         expected = "0s and 1s" if coupled else "unsigned integers"
@@ -468,50 +468,89 @@ def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled,
             from ._check import js_number
             raise ValueError(f"colors[{i}] must be 0 or 1, got {js_number(x)}")
         col[i] = int_(x, f"colors[{i}]", 0, 0xffffffff)
-        if layer_count is not None and col[i] >= layer_count:
+        if layers is not None and col[i] >= layers:
             raise ValueError("layer index outside layer count")
     cutoff = math.inf if max_squared_radius is None else non_negative(max_squared_radius, "max_squared_radius")
     limit = c.d + 1 if coupled else 5
     cap = _cap(max_simplex_dim, limit, limit)
-    if encoding not in ("survivors-and-complement", "survivors-and-all-points"):
-        raise ValueError("encoding must be survivors-and-complement or survivors-and-all-points")
+    if encoding not in ("subset-x-and-complement", "subset-x-and-all-points"):
+        raise ValueError("encoding must be subset-x-and-complement or subset-x-and-all-points")
     with engine("coupled_alpha_complex" if coupled else "chromatic_alpha_complex"):
         raw = _native.chromatic_alpha_complex(
-            c.coords, c.d, col, cutoff, cap, encoding == "survivors-and-all-points"
+            c.coords, c.d, col, cutoff, cap, encoding == "subset-x-and-all-points"
         )
     return _complex_of(raw, "squared_radius"), col
 
 
-def chromatic_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float = math.inf,
-                            max_simplex_dim: Optional[int] = None) -> Complex:
-    """Construct the chromatic Delaunay mosaic with squared empty-stack radii [10](https://topolab.ai/tda/docs/references/#cultrera-di-montesano-et-al).
+@overload
+def chromatic_alpha_complex(points: Any, *, colors: Any, layers: None = None, max_squared_radius: float = math.inf, max_simplex_dim: Optional[int] = None) -> Complex: ...
+@overload
+def chromatic_alpha_complex(points: Any, *, colors: Any, layers: int, max_squared_radius: float = math.inf, max_simplex_dim: Optional[int] = None) -> ChromaticAlphaLayers: ...
 
-    Supply 2D or 3D points and one unsigned integer colour per point.
-    The squared cutoff is inclusive. Omit the skeleton dimension for the full complex.
+
+def chromatic_alpha_complex(points: Any, *, colors: Any, layers: Optional[int] = None,
+                            max_squared_radius: float = math.inf,
+                            max_simplex_dim: Optional[int] = None) -> Union[Complex, ChromaticAlphaLayers]:
+    """Construct the chromatic Delaunay mosaic with squared empty-stack radii [10](https://topolab.ai/tda/docs/references/#cultrera-di-montesano-et-al).
 
     Parameters
     ----------
     points, colors
-        Planar or spatial points and their integer labels.
+        Planar or spatial points and one unsigned integer colour per point.
+    layers
+        Number of layers, including layers with no new points. Each colour
+        is the index of the first layer containing its point, starting at zero.
     max_squared_radius, max_simplex_dim
         Inclusive squared cutoff and largest output simplex dimension.
+        Omit the dimension for the full complex.
+
+    Returns
+    -------
+    Complex or ChromaticAlphaLayers
+        By default, the complex. With ``layers``, return the complex and
+        rows of global simplex indices in filtration order. Row j uses
+        colours 0 through j. Inclusions preserve indices.
+
+    Raises
+    ------
+    ValueError
+        The label count differs from the point count, a colour is invalid,
+        or there are more than four nonempty colours in 2D or three in 3D.
+        When supplied, ``layers`` must be a positive integer and every
+        label must be less than ``layers``.
+    TypeError
+        A label is not numeric.
     """
-    return _chromatic(points, colors, max_squared_radius, max_simplex_dim, False)[0]
+    count = None if layers is None else int_(layers, "layers", 1, 0xffffffff)
+    complex, labels = _chromatic(points, colors, max_squared_radius, max_simplex_dim, False, layers=count)
+    if count is None:
+        return complex
+    entry = np.maximum.reduceat(labels[complex.vertices], complex.offsets[:-1])
+    return ChromaticAlphaLayers(complex=complex, rows=[np.flatnonzero(entry <= j).astype(np.uint32) for j in range(count)])
 
 
 def coupled_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float = math.inf,
-                          max_simplex_dim: Optional[int] = None, encoding: str = "survivors-and-complement") -> Complex:
-    """Construct coupled alpha for survivors and complement or survivors and all points in 2D or 3D [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021).
+                          max_simplex_dim: Optional[int] = None, encoding: str = "subset-x-and-complement") -> Complex:
+    """Construct coupled alpha for X and its complement or X and all points in 2D or 3D [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021).
 
     Parameters
     ----------
     points, colors
-        Planar or spatial points labelled 0 for survivors and 1 for their complement.
+        Planar or spatial points labelled 0 for the subset X and 1 for its complement.
     encoding
-        Use ``"survivors-and-complement"`` to keep the input vertices, or
-        ``"survivors-and-all-points"`` to place the survivors before the entire input cloud.
+        Use ``"subset-x-and-complement"`` to keep the input vertices, or
+        ``"subset-x-and-all-points"`` to place X before the entire input cloud.
     max_squared_radius, max_simplex_dim
         Inclusive squared cutoff and largest output simplex dimension.
+        Omit the dimension for the full complex.
+
+    Raises
+    ------
+    ValueError
+        The label count differs from the point count, a label is outside
+        {0, 1}, or the encoding is unknown.
+    TypeError
+        A label is not numeric.
     """
     return _chromatic(points, colors, max_squared_radius, max_simplex_dim, True, encoding)[0]
 
@@ -523,6 +562,11 @@ def color_subcomplex(complex: Complex, colors: Any, subset: Any) -> np.ndarray:
     ----------
     complex, colors, subset
         The full complex, its input labels, and the selected colours.
+
+    Raises
+    ------
+    ValueError
+        A vertex is missing its colour.
     """
     labels = np.asarray(colors)
     if np.any(complex.vertices < 0) or np.any(complex.vertices >= len(labels)):
@@ -533,43 +577,20 @@ def color_subcomplex(complex: Complex, colors: Any, subset: Any) -> np.ndarray:
     return np.flatnonzero(np.logical_and.reduceat(included, complex.offsets[:-1])).astype(np.uint32)
 
 
-def nested_alpha_complex(points: Any, *, colors: Any, layer_count: int,
-                         max_squared_radius: float = math.inf,
-                         max_simplex_dim: Optional[int] = None) -> NestedAlpha:
-    """Construct prefix filtrations on zero-based first-layer labels.
-
-    Each row lists global simplex indices in filtration order. Every inclusion
-    sends an index to itself in the next row.
-
-    Parameters
-    ----------
-    points, colors
-        Planar or spatial points and their integer labels.
-    max_squared_radius, max_simplex_dim
-        Inclusive squared cutoff and largest output simplex dimension.
-    layer_count
-        Number of rows, including empty layer differences.
-    """
-    count = int_(layer_count, "layer_count", 1, 0xffffffff)
-    complex, labels = _chromatic(points, colors, max_squared_radius, max_simplex_dim, False, layer_count=count)
-    entry = np.maximum.reduceat(labels[complex.vertices], complex.offsets[:-1])
-    return NestedAlpha(complex=complex, rows=[np.flatnonzero(entry <= j).astype(np.uint32) for j in range(count)])
-
-
 # ---------------------------------------------------------------------------
 # Witness
 # ---------------------------------------------------------------------------
 
 
-def witness_complex(points: Any, *, landmarks: int, max_squared_relaxation: float, max_simplex_dim: int = 3) -> Complex:
+def witness_complex(points: Any, *, landmarks: int, max_alpha_square: float, max_simplex_dim: int = 3) -> Complex:
     """The Euclidean (relaxed weak) witness complex of a point cloud [1],
     relaxed as in [2], on squared distances.
 
     A set of landmarks is a simplex at the smallest ``a <=
-    max_squared_relaxation`` at which it and its faces are a-witnessed, a
+    max_alpha_square`` at which it and its faces are a-witnessed, a
     witness w a-witnessing it when its squared distance to the farthest of
     them is at most ``a`` more than its squared distance to the nearest
-    other landmark (scale ``'squared_relaxation'``). Landmarks are chosen by
+    other landmark (scale ``'alpha_square'``). Landmarks are chosen by
     deterministic farthest-point sampling; vertex ids index the landmarks in
     selection order, not the input points. The strong witness complex is
     not implemented.
@@ -580,7 +601,7 @@ def witness_complex(points: Any, *, landmarks: int, max_squared_relaxation: floa
         A point cloud.
     landmarks
         The number of landmarks, a positive integer.
-    max_squared_relaxation
+    max_alpha_square
         The largest relaxation ``a`` (a squared length), non-negative.
     max_simplex_dim
         The largest simplex dimension, a non-negative integer.
@@ -604,14 +625,14 @@ def witness_complex(points: Any, *, landmarks: int, max_squared_relaxation: floa
     """
     c = check_points(points, "points", squared_distances=True)
     k = int_(landmarks, "landmarks", 1)
-    a = non_negative(max_squared_relaxation, "max_squared_relaxation")
+    a = non_negative(max_alpha_square, "max_alpha_square")
     cap = _cap(max_simplex_dim, 3)
     with engine("witness_complex"):
-        return _complex_of(_native.witness_complex(c.coords, c.d, k, a, cap), "squared_relaxation")
+        return _complex_of(_native.witness_complex(c.coords, c.d, k, a, cap), "alpha_square")
 
 
 # ---------------------------------------------------------------------------
-# k-fold cover
+# Order-k Delaunay mosaic
 # ---------------------------------------------------------------------------
 
 
@@ -624,39 +645,38 @@ def _kfold_args(points: Any, k: Any, max_squared_radius: Any, max_simplex_dim: A
     return c, kk, (m if math.isfinite(m) else 0.0), _cap(max_simplex_dim, 3)
 
 
-def _kfold_of(s: tuple[np.ndarray, np.ndarray, np.ndarray], x: dict[str, Any]) -> KFoldCoverComplex:
+def _kfold_of(s: tuple[np.ndarray, np.ndarray, np.ndarray], x: dict[str, Any]) -> OrderKDelaunayMosaic:
     flat = x["mosaic_vertices"].tolist()
     width = int(x["mosaic_width"])
     count = int(x["mosaic_count"])
     mosaic = tuple(tuple(flat[i * width : (i + 1) * width]) for i in range(count))
     v, o, f = s
-    return KFoldCoverComplex(
+    return OrderKDelaunayMosaic(
         vertices=v,
         offsets=o,
         filtrations=f,
         scale="squared_radius",
         mosaic_vertices=mosaic,
-        diagnostics=KFoldCoverDiagnostics(
+        diagnostics=OrderKDelaunayMosaicDiagnostics(
             mosaic_cells=int(x["num_mosaic_cells"]),
             octahedra=int(x["num_octahedra"]),
             top_rhomboids=int(x["num_top_rhomboids"]),
             clamped_cells=int(x["num_clamped_cells"]),
             exact_sign_fallbacks=int(x["num_exact_sign_fallbacks"]),
-            interval_anomalies=int(x["num_interval_anomalies"]),
+            incomplete_rhomboid_intervals=int(x["num_incomplete_rhomboid_intervals"]),
             used_exact_fallback=bool(x["used_exact_fallback"]),
             squared_radius_bound=float(x["squared_radius_bound"]),
         ),
     )
 
 
-def k_fold_cover_complex(
+def order_k_delaunay_mosaic(
     points: Any, *, k: int, max_squared_radius: float = math.inf, max_simplex_dim: int = 3
-) -> KFoldCoverComplex:
-    """The k-fold cover complex of unweighted points in three dimensions.
+) -> OrderKDelaunayMosaic:
+    """The order-k Delaunay mosaic of unweighted points in three dimensions.
 
-    The order-k Delaunay mosaic filtered by the squared radius function
-    (scale ``'squared_radius'``), the exact nerve of the k-fold cover, so
-    its persistence is the k-fold cover's [1]. ``k = 1`` is the alpha
+    Filtered by the squared radius function
+    (scale ``'squared_radius'``), it models the k-fold cover at each radius [1]. ``k = 1`` is the alpha
     complex. The input must be genuinely three-dimensional and must not
     repeat a point; exactly cospherical input that makes two order-k sites
     coincide (an integer grid from ``k = 2``) is refused: perturb it. The
@@ -677,7 +697,7 @@ def k_fold_cover_complex(
 
     Returns
     -------
-    KFoldCoverComplex
+    OrderKDelaunayMosaic
         The complex, the k-subset of the input each vertex stands for, and
         the diagnostics.
 
@@ -693,13 +713,13 @@ def k_fold_cover_complex(
         https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018
     """
     c, kk, cutoff, cap = _kfold_args(points, k, max_squared_radius, max_simplex_dim)
-    with engine("k_fold_cover_complex"):
-        s, x = _native.kfold_cover_complex(c.coords, kk, cutoff, cap)
+    with engine("order_k_delaunay_mosaic"):
+        s, x = _native.order_k_delaunay_mosaic(c.coords, kk, cutoff, cap)
         return _kfold_of(s, x)
 
 
 @_doc
-def k_fold_cover_persistence(
+def order_k_delaunay_mosaic_persistence(
     points: Any,
     *,
     k: int,
@@ -709,30 +729,30 @@ def k_fold_cover_persistence(
     complex: bool = False,
     min_persistence: float = 0,
 ) -> BuilderPersistence:
-    """The persistence of ``k_fold_cover_complex``, built and reduced in one
+    """The persistence of ``order_k_delaunay_mosaic``, built and reduced in one
     call: homology up to ``max_simplex_dim``.
 
     Parameters
     ----------
     points, k, max_squared_radius, max_simplex_dim
-        As ``k_fold_cover_complex``.
+        As ``order_k_delaunay_mosaic``.
     {persistence_parameters}
 
     Returns
     -------
     BuilderPersistence
         On the ``'squared_radius'`` scale; ``complex`` is a
-        ``KFoldCoverComplex``.
+        ``OrderKDelaunayMosaic``.
 
     Raises
     ------
     ValueError
-        As ``k_fold_cover_complex``.
+        As ``order_k_delaunay_mosaic``.
     """
     c, kk, cutoff, cap = _kfold_args(points, k, max_squared_radius, max_simplex_dim)
     f = _Fused(coeff, complex, min_persistence)
-    with engine("k_fold_cover_persistence"):
-        raw = _native.kfold_cover_pipeline(c.coords, kk, cutoff, cap, f.coeff, f.complex)
+    with engine("order_k_delaunay_mosaic_persistence"):
+        raw = _native.order_k_delaunay_mosaic_pipeline(c.coords, kk, cutoff, cap, f.coeff, f.complex)
         return _persistence_of(raw, "squared_radius", f, cap, _kfold_of)
 
 
@@ -1182,16 +1202,16 @@ def wing_persistence(
 # ---------------------------------------------------------------------------
 
 
-def _box_args(points: Any, step_size: Any, growth: Any, max_steps: Any, max_simplex_dim: Any, boxes: Any) -> tuple[Cloud, float, float, int, int, bool]:
+def _box_args(points: Any, step_size: Any, weight: Any, max_steps: Any, max_simplex_dim: Any, boxes: Any) -> tuple[Cloud, float, float, int, int, bool]:
     from ._check import js_number
 
     c = check_points(points, "points", dims=(2, 3))
     step = finite(step_size, "step_size")
     if not (step > 0):
         raise ValueError(f"step_size must be positive, got {js_number(step)}")
-    g = num(growth, "growth")
+    g = num(weight, "weight")
     if not (0 <= g <= 1):
-        raise ValueError(f"growth must lie in [0, 1], got {js_number(g)}")
+        raise ValueError(f"weight must lie in [0, 1], got {js_number(g)}")
     steps = 0 if max_steps is None else int_(max_steps, "max_steps", 1)
     return c, step, float(g), steps, _cap(max_simplex_dim, 3), bool_option(boxes, "boxes", False)
 
@@ -1211,10 +1231,10 @@ def _box_of(d: int, with_boxes: bool) -> Callable[[tuple[np.ndarray, np.ndarray,
             vertices=v,
             offsets=o,
             filtrations=f,
-            scale="growth_radius",
+            scale="step_length",
             num_steps=int(x["num_steps"]),
             step_size=float(x["step_size"]),
-            growth=float(x["alpha"]),
+            weight=float(x["alpha"]),
             max_birth_step=int(x["max_birth_step"]),
             num_edges=int(x["num_edges"]),
             boxes=boxes,
@@ -1232,7 +1252,7 @@ def box_filtration(
     points: Any,
     *,
     step_size: float,
-    growth: float,
+    weight: float,
     max_steps: Optional[int] = None,
     max_simplex_dim: int = 3,
     boxes: bool = False,
@@ -1241,9 +1261,9 @@ def box_filtration(
 
     Every point starts as a degenerate box and grows, a step at a time,
     inside the ℓ∞ ball of radius ``j * step_size`` around itself (scale
-    ``'growth_radius'``), following the paper's rule: growth is worth taking
-    when it covers other points (each worth ``growth``) for less than it
-    costs in added width (each unit worth ``1 - growth``). Simplices enter
+    ``'step_length'``), following the paper's rule: expansion is worth taking
+    when it covers other points (each worth ``weight``) for less than it
+    costs in added width (each unit worth ``1 - weight``). Simplices enter
     when their boxes first intersect; boxes have the Helly property, so the
     flag complex of the intersection graph is the nerve.
 
@@ -1260,9 +1280,9 @@ def box_filtration(
     points
         A point cloud in two or three dimensions.
     step_size
-        π > 0, finite: the growth increment and the grid of values.
-    growth
-        The growth aggressiveness, in [0, 1]: 0 never grows (the discrete
+        π > 0, finite: the step length and the grid of values.
+    weight
+        The weight α, in [0, 1]: 0 never grows (the discrete
         complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips
         filtration on the grid). The paper's experiments use about 0.5.
     max_steps
@@ -1288,7 +1308,7 @@ def box_filtration(
     [1] Alvarado, Gupta and Krishnamoorthy:
         https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy
     """
-    c, step, g, steps, cap, with_boxes = _box_args(points, step_size, growth, max_steps, max_simplex_dim, boxes)
+    c, step, g, steps, cap, with_boxes = _box_args(points, step_size, weight, max_steps, max_simplex_dim, boxes)
     with engine("box_filtration"):
         s, x = _native.box_filtration(c.coords, c.d, step, g, steps, cap, with_boxes)
         return _box_of(c.d, with_boxes)(s, x)
@@ -1299,7 +1319,7 @@ def box_filtration_persistence(
     points: Any,
     *,
     step_size: float,
-    growth: float,
+    weight: float,
     max_steps: Optional[int] = None,
     max_simplex_dim: int = 3,
     boxes: bool = False,
@@ -1313,14 +1333,14 @@ def box_filtration_persistence(
 
     Parameters
     ----------
-    points, step_size, growth, max_steps, max_simplex_dim, boxes
+    points, step_size, weight, max_steps, max_simplex_dim, boxes
         As ``box_filtration``.
     {persistence_parameters}
 
     Returns
     -------
     BuilderPersistence
-        On the ``'growth_radius'`` scale; ``complex`` is a
+        On the ``'step_length'`` scale; ``complex`` is a
         ``BoxFiltration``.
 
     Raises
@@ -1328,11 +1348,11 @@ def box_filtration_persistence(
     ValueError
         As ``box_filtration``.
     """
-    c, step, g, steps, cap, with_boxes = _box_args(points, step_size, growth, max_steps, max_simplex_dim, boxes)
+    c, step, g, steps, cap, with_boxes = _box_args(points, step_size, weight, max_steps, max_simplex_dim, boxes)
     f = _Fused(coeff, complex, min_persistence)
     with engine("box_filtration_persistence"):
         raw = _native.box_filtration_pipeline(c.coords, c.d, step, g, steps, cap, with_boxes, f.coeff, f.complex)
-        return _persistence_of(raw, "growth_radius", f, cap, _box_of(c.d, with_boxes))
+        return _persistence_of(raw, "step_length", f, cap, _box_of(c.d, with_boxes))
 
 
 # ---------------------------------------------------------------------------

@@ -70,7 +70,7 @@ def test_unknown_and_missing_options_are_type_errors() -> None:
         lambda: t.materialize(3),
         lambda: ladder.flatten_ladder_filtration(3),
         lambda: ladder.interval_name((1, 2)),
-        lambda: ladder.rips_thinning_ladder(SQUARE, keep=[1, 0, 2, 1], edge_lengths=[1]),
+        lambda: ladder.rips_thinning_model(SQUARE, keep=[1, 0, 2, 1], edge_lengths=[1]),
         lambda: t.function_rips_presentation(SQUARE, "values"),
         lambda: t.function_rips_presentation("points", [0, 0, 0, 0]),
         lambda: t.function_rips_presentation(SQUARE, [0, 0, 0, 0], degree=True),

@@ -150,7 +150,7 @@ test('the scales table: each function reports its row\'s scale and checks its ro
   const P3 = tda.pointCloud([[0, 0, 0], [1, 0.1, 0], [0.2, 1, 0.1], [0.1, 0.2, 1], [0.9, 0.8, 0.7], [0.4, 0.6, 0.3]]);
   const ellipsoid = { neighbors: 3, axes: 2 };
   const wing = { q: 1 / 3, theta: Math.PI / 2, normals: 3 };
-  const box = { stepSize: 0.5, growth: 0.5 };
+  const box = { stepSize: 0.5, weight: 0.5 };
   const calls = {
     ripsComplex: (o) => tda.ripsComplex(P2, { maxEdgeLength: Infinity, maxSimplexDim: 2, ...o }),
     ripsPersistence: (o) => tda.ripsPersistence(P2, o),
@@ -165,9 +165,9 @@ test('the scales table: each function reports its row\'s scale and checks its ro
     alphaPersistence: (o) => tda.alphaPersistence(P3, o),
     chromaticAlphaComplex: (o) => tda.chromaticAlphaComplex(P2, { colors: [0, 1, 2, 0, 1, 2, 0, 1], ...o }),
     coupledAlphaComplex: (o) => tda.coupledAlphaComplex(P2, { colors: [0, 1, 0, 1, 0, 1, 0, 1], maxSimplexDim: 2, ...o }),
-    kFoldCoverComplex: (o) => tda.kFoldCoverComplex(P3, { k: 2, ...o }),
-    kFoldCoverPersistence: (o) => tda.kFoldCoverPersistence(P3, { k: 2, ...o }),
-    witnessComplex: (o) => tda.witnessComplex(P2, { landmarks: 4, maxSquaredRelaxation: 1, ...o }),
+    orderKDelaunayMosaic: (o) => tda.orderKDelaunayMosaic(P3, { k: 2, ...o }),
+    orderKDelaunayMosaicPersistence: (o) => tda.orderKDelaunayMosaicPersistence(P3, { k: 2, ...o }),
+    witnessComplex: (o) => tda.witnessComplex(P2, { landmarks: 4, maxAlphaSquare: 1, ...o }),
     wingComplex: (o) => tda.wingComplex(P2, { ...wing, ...o }),
     wingPersistence: (o) => tda.wingPersistence(P2, { ...wing, ...o }),
     boxFiltration: (o) => tda.boxFiltration(P2, { ...box, ...o }),
@@ -245,7 +245,7 @@ test('errors: TypeError, RangeError or Error, with the messages the README print
     [RangeError, () => tda.ripsPersistence(P, { maxEdgeLength: -1 })],
     [RangeError, () => tda.ripsPersistence(P, { coeff: 4 })],
     [RangeError, () => tda.persistence({ vertices: [0, 1], offsets: [0, 2], filtrations: [0] })],
-    [RangeError, () => tda.kFoldCoverComplex(tda.pointCloud([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]]), { k: 1 })],
+    [RangeError, () => tda.orderKDelaunayMosaic(tda.pointCloud([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]]), { k: 1 })],
     [RangeError, () => tda.cubicalPersistence({ values: new Float64Array(8), shape: [2, 2, 2] }, { construction: 'V' })]
   ];
   for (const [kind, f] of cases) {
@@ -280,8 +280,8 @@ test('results are plain data: structuredClone gives them back whole', async () =
   const P3 = tda.pointCloud([[0, 0, 0], [1, 0.1, 0], [0.2, 1, 0.1], [0.1, 0.2, 1], [0.9, 0.8, 0.7], [0.4, 0.6, 0.3]]);
   const results = [
     tda.ripsPersistence(P, { representatives: true }),
-    tda.kFoldCoverPersistence(P3, { k: 2, complex: true }),
-    tda.boxFiltrationPersistence(P, { stepSize: 0.5, growth: 0.5, boxes: true, complex: true }),
+    tda.orderKDelaunayMosaicPersistence(P3, { k: 2, complex: true }),
+    tda.boxFiltrationPersistence(P, { stepSize: 0.5, weight: 0.5, boxes: true, complex: true }),
     tda.cubicalComplex({ values: Float64Array.of(0, 1, 2, 3), shape: [2, 2] }),
     tda.zigzagPersistence([tda.insertOp(0, [], 0, 0), tda.removeOp(0, 1)]),
     tda.volumeOptimalCycles(tda.alphaComplex(P3), { dim: 2 }),
@@ -365,8 +365,9 @@ test('the intro states what the package is and what GUDHI is to it', () => {
 
 test('no 0.2 names outside the passages about 0.2', () => {
   const generated = readme.slice(readme.indexOf('<!-- BEGIN GENERATED API REFERENCE -->'), readme.indexOf('<!-- END GENERATED API REFERENCE -->'));
-  const old = /\b(GudhiPersistentCohomology|getDefaultInstance|initialize\(|dispose\(|compute[A-Z]\w+|build\w+Handle|ComplexHandle|withSimplices|ValidationError|coeffField|maxSimplexDimension|maxFiltration|maxAlphaSquare|persistent_cohomology\.(js|mjs|wasm|ts)|persistent_cohomology_types|createInsertOp|createRemoveOp|flatComplexStats|initLadder|ladderVersion)\b|(?<!@topolab\/)\btda-wasm\/(ladder|dist)/;
+  const old = /\b(GudhiPersistentCohomology|getDefaultInstance|initialize\(|dispose\(|compute[A-Z]\w+|build\w+Handle|ComplexHandle|withSimplices|ValidationError|coeffField|maxSimplexDimension|maxFiltration|persistent_cohomology\.(js|mjs|wasm|ts)|persistent_cohomology_types|createInsertOp|createRemoveOp|flatComplexStats|initLadder|ladderVersion)\b|(?<!@topolab\/)\btda-wasm\/(ladder|dist)/;
   assert.ok(!readme.includes('\n## Migrating from 0.2\n'), 'the README has no migration section: 0.2 was never published');
+  assert.match(generated, /maxAlphaSquare: number/, 'the witness cutoff follows GUDHI');
   const outside = readme.replace(generated, '');
   // A paragraph (or table) that names a 0.2 call says it is 0.2's.
   for (const block of outside.split(/\n\s*\n/)) {

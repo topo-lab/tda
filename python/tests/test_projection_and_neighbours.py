@@ -50,12 +50,12 @@ class Geometry(unittest.TestCase):
         # Minimum pair separation is 2. Balls at squared radius 0.1
         # are disjoint, with five order-one components and no double cover.
         xyz = np.array([0.0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 3, 3, 3])
-        out = engine.kfold_cover_pipeline(xyz, 2, 0.1, 2, 2, True)
+        out = engine.order_k_delaunay_mosaic_pipeline(xyz, 2, 0.1, 2, 2, True)
         self.assertIsNone(out["pairs"])
         for arr, expected in zip(out["simplices"], [[], [0], []], strict=True):
             np.testing.assert_array_equal(arr, expected)
         np.testing.assert_array_equal(
-            engine.kfold_cover_pipeline(xyz, 1, 0.1, 2, 2, True)["pairs"],
+            engine.order_k_delaunay_mosaic_pipeline(xyz, 1, 0.1, 2, 2, True)["pairs"],
             [0, 0, np.inf] * 5,
         )
 

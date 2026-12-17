@@ -1,6 +1,6 @@
 //! End-to-end checks on the labelled complexes and their inclusions.
 use topolab_tda::chromatic_alpha::{
-    chromatic_alpha_complex, coupled_alpha_complex, nested_alpha_complex,
+    chromatic_alpha_complex, chromatic_alpha_layers, coupled_alpha_complex,
 };
 
 #[test]
@@ -12,7 +12,8 @@ fn three_singletons_form_a_triangle_at_its_enclosing_radius() {
             .collect();
         let k = chromatic_alpha_complex(&points, dim, &[0, 1, 2], f64::INFINITY, None).unwrap();
         assert_eq!(k.values, vec![0., 0., 0., 1., 1., 2., 2.]);
-        let rows = nested_alpha_complex(&points, dim, &[0, 1, 2], 3, f64::INFINITY, None).unwrap();
+        let rows =
+            chromatic_alpha_layers(&points, dim, &[0, 1, 2], 3, f64::INFINITY, None).unwrap();
         assert_eq!(
             rows.rows.iter().map(Vec::len).collect::<Vec<_>>(),
             [1, 3, 7]

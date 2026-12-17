@@ -19,7 +19,7 @@ function run(c) {
  case 'alpha':return simplices(tda.alphaComplex(tda.pointCloud(i.points),pick(i,['weights','maxSquaredRadius','flatTolerance'])));
  case 'delaunayCech':return simplices(tda.delaunayCechComplex(tda.pointCloud(i.points),{...pick(i,['maxRadius','flatTolerance']),maxSimplexDim:3}));
  case 'cech':return simplices(tda.cechComplex(tda.pointCloud(i.points),pick(i,['maxRadius','maxSimplexDim'])));
- case 'witness':return simplices(tda.witnessComplex(tda.pointCloud(i.points),pick(i,['landmarks','maxSquaredRelaxation','maxSimplexDim'])));
+ case 'witness':return simplices(tda.witnessComplex(tda.pointCloud(i.points),pick(i,['landmarks','maxAlphaSquare','maxSimplexDim'])));
  case 'persistence':return pairs(tda.persistence(tda.flatten(i.simplices.map(([vertices,filtration])=>({vertices,filtration}))),pick(i,['coeff','minPersistence'])).pairs);
  case 'cubical':return pairs(tda.cubicalPersistence({values:f(i.values),shape:i.shape},{coeff:2}).pairs);
  case 'bottleneck':return tda.diagramBottleneck(f(i.a),f(i.b)).distance;

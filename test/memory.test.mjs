@@ -1,5 +1,5 @@
 /**
- * Heap-growth regression test.
+ * Heap-expansion regression test.
  *
  * Repeatedly runs a computation and asserts that process memory does not
  * grow without bound: every path (ellipsoids() and wings(), the alpha and
@@ -8,7 +8,7 @@
  *
  * Two measures per test, each after a full garbage collection: the live
  * JavaScript memory (V8's used heap and the array buffers it holds; the
- * limit is generous: the goal is to catch unbounded per-iteration growth, a
+ * limit is generous: the goal is to catch an unbounded per-iteration increase, a
  * leak, not micro-regressions) and the WebAssembly memory itself, which only
  * grows when the module's allocator runs out of room, so after the warm-up
  * it must not grow at all. The ellipsoid and wing inputs (1000 points) are
@@ -27,7 +27,7 @@ import vm from 'node:vm';
 import * as tda from '@topolab/tda';
 
 // A full garbage collection before each reading, so that the results'
-// garbage (wings() returns 1000 objects a call) is not counted as growth:
+// garbage (wings() returns 1000 objects a call) is excluded from the increase:
 // the test runner gives no --expose-gc, so the flag is set at run time.
 v8.setFlagsFromString('--expose-gc');
 const gc = vm.runInNewContext('gc');
@@ -72,11 +72,11 @@ function assertNoGrowth(runOnce, what) {
   for (let i = 0; i < MEASURED_ITERATIONS; i++) runOnce();
 
   gc();
-  const growth = live() - baseline;
+  const increase = live() - baseline;
 
   assert.ok(
-    growth < MAX_GROWTH_BYTES,
-    `the live JavaScript memory grew by ${(growth / 1024 / 1024).toFixed(1)} MB over ${MEASURED_ITERATIONS} iterations ` +
+    increase < MAX_GROWTH_BYTES,
+    `the live JavaScript memory grew by ${(increase / 1024 / 1024).toFixed(1)} MB over ${MEASURED_ITERATIONS} iterations ` +
       `(limit ${(MAX_GROWTH_BYTES / 1024 / 1024).toFixed(0)} MB) — possible ${what} leak`
   );
   assert.strictEqual(
@@ -97,7 +97,7 @@ function circle(n, d) {
   return { coords, d };
 }
 
-describe('WASM heap growth under repeated computation', () => {
+describe('WASM heap expansion under repeated computation', () => {
   test('the WebAssembly memory is found', () => {
     assert.ok(wasmMemory instanceof WebAssembly.Memory);
   });

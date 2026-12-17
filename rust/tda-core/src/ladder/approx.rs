@@ -174,9 +174,9 @@ pub struct RowPoint {
     pub multiplicity: i64,
 }
 
-/// One coupling `[b2,d2]_2 ⊔ [b1,d1]_1` (ends inclusive) with its `δ`.
+/// One line segment `[b2,d2]_2 ⊔ [b1,d1]_1` (ends inclusive) with its `δ`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Coupling {
+pub struct LineSegment {
     /// `(b2, d2)`, the columns in the upper row.
     pub upper: (u32, u32),
     /// `(b1, d1)`, the columns in the lower row.
@@ -196,8 +196,8 @@ pub struct ConnectedDiagram {
     pub upper: Vec<RowPoint>,
     /// The points of the lower row (row 1), in interval order.
     pub lower: Vec<RowPoint>,
-    /// The couplings of the two rows, in interval order.
-    pub couplings: Vec<Coupling>,
+    /// The line segments of the two rows, in interval order.
+    pub line_segments: Vec<LineSegment>,
 }
 
 /// Everything the approximation produces, in interval order.
@@ -234,13 +234,13 @@ impl Approximation {
 
     /// The connected persistence diagram (Definition 4.7): the non-zero
     /// `δ̃` of the one-row intervals as points of their row and of the
-    /// two-row intervals as couplings.
+    /// two-row intervals as line segments.
     pub fn diagram(&self) -> ConnectedDiagram {
         let mut d = ConnectedDiagram {
             n: self.n,
             upper: Vec::new(),
             lower: Vec::new(),
-            couplings: Vec::new(),
+            line_segments: Vec::new(),
         };
         for (i, iv) in intervals(self.n).iter().enumerate() {
             let m = self.delta_tilde[i];
@@ -261,7 +261,7 @@ impl Approximation {
                         multiplicity: m,
                     });
                 }
-                (Some(u), Some(l)) => d.couplings.push(Coupling {
+                (Some(u), Some(l)) => d.line_segments.push(LineSegment {
                     upper: u,
                     lower: l,
                     multiplicity: m,
@@ -550,7 +550,7 @@ mod tests {
         }
         assert!(
             negative_seen > 0,
-            "some non-interval summand should show a negative coupling"
+            "some non-interval summand should show a line segment with negative multiplicity"
         );
     }
 
@@ -650,14 +650,14 @@ mod tests {
                 assert_eq!(d.lower, vec![point]);
             }
             assert_eq!(
-                da.couplings,
-                vec![Coupling {
+                da.line_segments,
+                vec![LineSegment {
                     upper: (3, 3),
                     lower: (3, 3),
                     multiplicity: 1
                 }]
             );
-            assert!(db.couplings.is_empty());
+            assert!(db.line_segments.is_empty());
         }
     }
 }

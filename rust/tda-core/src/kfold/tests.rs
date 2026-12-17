@@ -1,4 +1,4 @@
-//! Unit tests of the k-fold cover builder against its definitions. Fixture
+//! Unit tests of the order-k Delaunay mosaic builder against its definitions. Fixture
 //! comparisons are in `tests/kfold_recorded_builder.rs`,
 //! `tests/kfold_native_ports.rs` and `test/kfold_port_oracle.test.mjs`.
 
@@ -23,7 +23,7 @@ impl Rng {
     }
 }
 
-fn simplices(c: &KFoldCover) -> Vec<(&[i32], f64)> {
+fn simplices(c: &OrderKDelaunayMosaic) -> Vec<(&[i32], f64)> {
     (0..c.len())
         .map(|s| {
             (
@@ -34,7 +34,7 @@ fn simplices(c: &KFoldCover) -> Vec<(&[i32], f64)> {
         .collect()
 }
 
-fn same_complex(a: &KFoldCover, b: &KFoldCover) -> bool {
+fn same_complex(a: &OrderKDelaunayMosaic, b: &OrderKDelaunayMosaic) -> bool {
     a.mosaic_vertices == b.mosaic_vertices
         && a.vertices == b.vertices
         && a.offsets == b.offsets
@@ -78,8 +78,8 @@ fn level_sweep_equals_the_exact_enumeration_in_general_position() {
             if k as usize + 3 > n {
                 continue;
             }
-            let a = kfold_cover_complex_3d(&p, k, f64::INFINITY, 3).unwrap();
-            let b = kfold_cover_complex_3d_brute_force(&p, k, f64::INFINITY, 3).unwrap();
+            let a = order_k_delaunay_mosaic_3d(&p, k, f64::INFINITY, 3).unwrap();
+            let b = order_k_delaunay_mosaic_3d_brute_force(&p, k, f64::INFINITY, 3).unwrap();
             assert!(!a.diagnostics.used_exact_fallback);
             assert!(same_complex(&a, &b), "n {n} k {k}");
             assert_eq!(
@@ -97,13 +97,13 @@ fn the_complex_is_closed_monotone_and_made_of_k_subsets() {
     let mut r = Rng::new(2);
     for k in 1..=5i32 {
         let p = r.cloud(30);
-        let c = kfold_cover_complex_3d(&p, k, f64::INFINITY, 3).unwrap();
+        let c = order_k_delaunay_mosaic_3d(&p, k, f64::INFINITY, 3).unwrap();
         let k = k as usize;
         let d = &c.diagnostics;
         assert_eq!(c.mosaic_vertices.len(), k * d.num_mosaic_vertices);
         assert_eq!(
             (
-                d.interval_anomalies,
+                d.incomplete_rhomboid_intervals,
                 d.duplicate_simplices,
                 d.hidden_level_vertices
             ),
@@ -153,7 +153,7 @@ fn the_complex_is_closed_monotone_and_made_of_k_subsets() {
 fn at_k_1_the_vertices_are_the_points_at_minus_zero() {
     let mut r = Rng::new(3);
     let p = r.cloud(25);
-    let c = kfold_cover_complex_3d(&p, 1, f64::INFINITY, 3).unwrap();
+    let c = order_k_delaunay_mosaic_3d(&p, 1, f64::INFINITY, 3).unwrap();
     assert_eq!(c.mosaic_vertices, (0..25).collect::<Vec<i32>>());
     // A vertex's radius is the one-point power sphere's: max(-0.0, 0.0)
     // with std::max semantics gives -0.0.
@@ -166,10 +166,10 @@ fn at_k_1_the_vertices_are_the_points_at_minus_zero() {
 fn cutoff_and_dimension_cap_select_from_the_full_complex() {
     let mut r = Rng::new(4);
     let p = r.cloud(30);
-    let full = kfold_cover_complex_3d(&p, 3, f64::INFINITY, 3).unwrap();
+    let full = order_k_delaunay_mosaic_3d(&p, 3, f64::INFINITY, 3).unwrap();
     let all = simplices(&full);
     for cut in [0.0, 0.01, 0.05, 0.3] {
-        let c = kfold_cover_complex_3d(&p, 3, cut, 3).unwrap();
+        let c = order_k_delaunay_mosaic_3d(&p, 3, cut, 3).unwrap();
         let want: Vec<_> = all.iter().filter(|(_, v)| *v <= cut).copied().collect();
         assert_eq!(simplices(&c), want);
         assert_eq!(
@@ -178,7 +178,7 @@ fn cutoff_and_dimension_cap_select_from_the_full_complex() {
         );
     }
     for cap in [-1, 0, 1, 2] {
-        let c = kfold_cover_complex_3d(&p, 3, f64::INFINITY, cap).unwrap();
+        let c = order_k_delaunay_mosaic_3d(&p, 3, f64::INFINITY, cap).unwrap();
         let want: Vec<_> = all
             .iter()
             .filter(|(s, _)| s.len() as i32 - 1 <= cap)
@@ -190,24 +190,24 @@ fn cutoff_and_dimension_cap_select_from_the_full_complex() {
 
 #[test]
 fn exactly_cospherical_input_is_refused_and_nearly_cospherical_input_is_exact() {
-    let err = kfold_cover_complex_3d(&cube(), 2, f64::INFINITY, 3).unwrap_err();
+    let err = order_k_delaunay_mosaic_3d(&cube(), 2, f64::INFINITY, 3).unwrap_err();
     let Error::InvalidInput(m) = err else {
         panic!()
     };
     assert!(
         m.starts_with(
-            "kfold_cover_complex_3d: degenerate input: 7 of 19 order-2 sites are redundant"
+            "order_k_delaunay_mosaic_3d: degenerate input: 7 of 19 order-2 sites are redundant"
         ),
         "{m}"
     );
     let s = sphere(20);
     for k in 2..=4 {
-        let c = kfold_cover_complex_3d(&s, k, f64::INFINITY, 3).unwrap();
+        let c = order_k_delaunay_mosaic_3d(&s, k, f64::INFINITY, 3).unwrap();
         // before (5cbd4c5e): used_exact_fallback=true, hidden sites > 0.
         // Exact subset lifts now resolve these near-spheres directly.
         assert!(!c.diagnostics.used_exact_fallback);
         assert_eq!(c.diagnostics.hidden_level_vertices, 0);
-        let b = kfold_cover_complex_3d_brute_force(&s, k, f64::INFINITY, 3).unwrap();
+        let b = order_k_delaunay_mosaic_3d_brute_force(&s, k, f64::INFINITY, 3).unwrap();
         assert!(
             same_complex(&c, &b),
             "the fallback is the exact enumeration"
@@ -215,58 +215,59 @@ fn exactly_cospherical_input_is_refused_and_nearly_cospherical_input_is_exact() 
     }
     // before: refusal at fallback cap 10 (20 sites); the exact level
     // sweep now succeeds without enumeration, so that cap is irrelevant.
-    assert!(kfold_cover_complex_3d_with_cap(&s, 2, f64::INFINITY, 3, 10).is_ok());
+    assert!(order_k_delaunay_mosaic_3d_with_cap(&s, 2, f64::INFINITY, 3, 10).is_ok());
 }
 
 #[test]
 fn refusals_come_in_the_entry_points_order() {
     let mut r = Rng::new(5);
     let p = r.cloud(12);
-    let msg = |res: Result<KFoldCover, Error>| match res.unwrap_err() {
+    let msg = |res: Result<OrderKDelaunayMosaic, Error>| match res.unwrap_err() {
         Error::InvalidInput(m) => m,
         Error::TooLarge(m) => format!("too large: {m}"),
     };
     let mut ragged = p.clone();
     ragged.push(0.5);
-    assert!(
-        msg(kfold_cover(&ragged, 0, 0.0, -1)).starts_with("points length must be a multiple of 3")
-    );
+    assert!(msg(order_k_delaunay_mosaic(&ragged, 0, 0.0, -1))
+        .starts_with("points length must be a multiple of 3"));
     assert_eq!(
-        msg(kfold_cover(&p, 0, 0.0, -1)),
+        msg(order_k_delaunay_mosaic(&p, 0, 0.0, -1)),
         "maxSimplexDim must be non-negative, got -1"
     );
     assert_eq!(
-        msg(kfold_cover(&[], 1, 0.0, 3)),
-        "kfold_cover_complex_3d: coords must be a non-empty [x,y,z] per point array"
+        msg(order_k_delaunay_mosaic(&[], 1, 0.0, 3)),
+        "order_k_delaunay_mosaic_3d: coords must be a non-empty [x,y,z] per point array"
     );
     let mut flat = p.clone();
     for i in (2..flat.len()).step_by(3) {
         flat[i] = 0.0;
     }
     assert_eq!(
-        msg(kfold_cover(&flat, 0, 0.0, 3)),
-        "kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only"
+        msg(order_k_delaunay_mosaic(&flat, 0, 0.0, 3)),
+        "order_k_delaunay_mosaic_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only"
     );
     let mut twice = p.clone();
     twice.extend_from_slice(&p[6..9]);
     twice.extend_from_slice(&p[6..9]);
-    assert!(msg(kfold_cover(&twice, 0, 0.0, 3)).contains("points 2 and 12 are identical"));
-    assert_eq!(
-        msg(kfold_cover(&p, 0, 0.0, 3)),
-        "kfold_cover_complex_3d: k must be >= 1, got 0"
+    assert!(
+        msg(order_k_delaunay_mosaic(&twice, 0, 0.0, 3)).contains("points 2 and 12 are identical")
     );
     assert_eq!(
-        msg(kfold_cover(&p, i32::MAX, 0.0, 3)),
-        "kfold_cover_complex_3d: need at least k+3 points to build the order-k mosaic in 3D (k=2147483647, n=12)"
+        msg(order_k_delaunay_mosaic(&p, 0, 0.0, 3)),
+        "order_k_delaunay_mosaic_3d: k must be >= 1, got 0"
     );
-    assert!(kfold_cover(&p, 9, 0.0, 3).is_ok());
+    assert_eq!(
+        msg(order_k_delaunay_mosaic(&p, i32::MAX, 0.0, 3)),
+        "order_k_delaunay_mosaic_3d: need at least k+3 points to build the order-k mosaic in 3D (k=2147483647, n=12)"
+    );
+    assert!(order_k_delaunay_mosaic(&p, 9, 0.0, 3).is_ok());
     // Since #50 the range check after the centring comes before the rank.
     for bad in [f64::NAN, f64::INFINITY] {
         let mut q = p.clone();
         q[4] = bad;
         assert_eq!(
-            msg(kfold_cover(&q, 1, 0.0, 3)),
-            "kfold_cover_complex_3d: input outside the range of the exact predicates: a coordinate is not finite"
+            msg(order_k_delaunay_mosaic(&q, 1, 0.0, 3)),
+            "order_k_delaunay_mosaic_3d: input outside the range of the exact predicates: a coordinate is not finite"
         );
     }
 }
@@ -275,9 +276,9 @@ fn refusals_come_in_the_entry_points_order() {
 fn a_non_positive_or_nan_cutoff_keeps_everything() {
     let mut r = Rng::new(6);
     let p = r.cloud(15);
-    let all = kfold_cover(&p, 2, f64::INFINITY, 3).unwrap();
+    let all = order_k_delaunay_mosaic(&p, 2, f64::INFINITY, 3).unwrap();
     for cut in [0.0, -1.0, f64::NAN] {
-        assert_eq!(kfold_cover(&p, 2, cut, 3).unwrap(), all);
+        assert_eq!(order_k_delaunay_mosaic(&p, 2, cut, 3).unwrap(), all);
     }
 }
 
@@ -696,17 +697,22 @@ fn clouds_beyond_the_exact_range_are_refused_up_front() {
         -1.9118137786985255e-126,
         1.0,
     ];
-    let refused = |r: Result<KFoldCover, Error>| match r {
+    let refused = |r: Result<OrderKDelaunayMosaic, Error>| match r {
         Err(Error::InvalidInput(m)) => m.starts_with(
-            "kfold_cover_complex_3d: input outside the range of the exact predicates: the \
+            "order_k_delaunay_mosaic_3d: input outside the range of the exact predicates: the \
              coordinates' lowest set bit",
         ),
         _ => false,
     };
     for k in 1..=3 {
         for coords in [&six[..], &six300[..], &k1b[..]] {
-            assert!(refused(kfold_cover_complex_3d(coords, k, f64::INFINITY, 3)));
-            assert!(refused(kfold_cover_complex_3d_brute_force(
+            assert!(refused(order_k_delaunay_mosaic_3d(
+                coords,
+                k,
+                f64::INFINITY,
+                3
+            )));
+            assert!(refused(order_k_delaunay_mosaic_3d_brute_force(
                 coords,
                 k,
                 f64::INFINITY,
@@ -726,8 +732,8 @@ fn the_exact_fallback_is_the_same_at_every_power_of_two_scale() {
     for (e, k) in [(400, 2), (400, 3), (-300, 2)] {
         let f = f64::powi(2.0, e);
         let scaled: Vec<f64> = s.iter().map(|x| x * f).collect();
-        let a = kfold_cover_complex_3d(&s, k, f64::INFINITY, 3).unwrap();
-        let b = kfold_cover_complex_3d(&scaled, k, f64::INFINITY, 3).unwrap();
+        let a = order_k_delaunay_mosaic_3d(&s, k, f64::INFINITY, 3).unwrap();
+        let b = order_k_delaunay_mosaic_3d(&scaled, k, f64::INFINITY, 3).unwrap();
         assert!(!a.diagnostics.used_exact_fallback && !b.diagnostics.used_exact_fallback);
         assert_eq!(
             (&a.mosaic_vertices, &a.vertices, &a.offsets),
@@ -766,13 +772,14 @@ const TIE_LATTICE: [f64; 90] = [
 /// `side_test_ties_three_off_the_lattice` distinguishes them.
 #[test]
 fn side_test_ties() {
-    let full =
-        |ties| kfold_cover_complex_3d_with_ties(&TIE_LATTICE, 1, f64::INFINITY, 3, ties).unwrap();
-    let built = kfold_cover_complex_3d(&TIE_LATTICE, 1, f64::INFINITY, 3).unwrap();
+    let full = |ties| {
+        order_k_delaunay_mosaic_3d_with_ties(&TIE_LATTICE, 1, f64::INFINITY, 3, ties).unwrap()
+    };
+    let built = order_k_delaunay_mosaic_3d(&TIE_LATTICE, 1, f64::INFINITY, 3).unwrap();
     let include = full(Ties::INCLUDE);
     assert_eq!(built, include, "the builder's rule is inclusion");
     assert!(include.diagnostics.exact_sign_fallbacks > 0);
-    let vertex_values = |c: &KFoldCover| -> Vec<f64> {
+    let vertex_values = |c: &OrderKDelaunayMosaic| -> Vec<f64> {
         (0..c.len())
             .filter(|&s| c.offsets[s + 1] - c.offsets[s] == 1)
             .map(|s| c.values[s])
@@ -796,8 +803,8 @@ fn side_test_ties() {
         0,
         "strict |A_on| = 4 puts vertices above 0: {wrong:?}"
     );
-    assert_eq!(include.diagnostics.interval_anomalies, 0);
-    assert_eq!(strict4.diagnostics.interval_anomalies, 0);
+    assert_eq!(include.diagnostics.incomplete_rhomboid_intervals, 0);
+    assert_eq!(strict4.diagnostics.incomplete_rhomboid_intervals, 0);
     assert_eq!(strict4, include);
 
     let strict3 = full(Ties {
@@ -850,8 +857,8 @@ fn side_test_ties_three_off_the_lattice() {
         1.4175745404582378,
         0.9801358942234351,
     ];
-    let built = kfold_cover_complex_3d(&pts, 1, f64::INFINITY, 3).unwrap();
-    let strict3 = kfold_cover_complex_3d_with_ties(
+    let built = order_k_delaunay_mosaic_3d(&pts, 1, f64::INFINITY, 3).unwrap();
+    let strict3 = order_k_delaunay_mosaic_3d_with_ties(
         &pts,
         1,
         f64::INFINITY,
@@ -866,7 +873,7 @@ fn side_test_ties_three_off_the_lattice() {
         (&strict3.vertices, &strict3.offsets),
         (&built.vertices, &built.offsets)
     );
-    let value = |c: &KFoldCover, e: [i32; 2]| {
+    let value = |c: &OrderKDelaunayMosaic, e: [i32; 2]| {
         let s = (0..c.len())
             .find(|&s| c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] == e)
             .unwrap();
@@ -926,10 +933,10 @@ fn side_test_ties_four_off_the_lattice() {
     assert!((0..3).all(|d| (p(0)[d] + p(1)[d]) % 2 == 0));
     assert!((1..4).all(|i| r2(i) == r2(0)) && r2(0) == 2624835332451330);
 
-    let built = kfold_cover_complex_3d(&M18_RIGHT_ANGLES, 1, f64::INFINITY, 3).unwrap();
+    let built = order_k_delaunay_mosaic_3d(&M18_RIGHT_ANGLES, 1, f64::INFINITY, 3).unwrap();
     assert_eq!(built.diagnostics.exact_sign_fallbacks, 2);
-    assert_eq!(built.diagnostics.interval_anomalies, 0);
-    let strict4 = kfold_cover_complex_3d_with_ties(
+    assert_eq!(built.diagnostics.incomplete_rhomboid_intervals, 0);
+    let strict4 = order_k_delaunay_mosaic_3d_with_ties(
         &M18_RIGHT_ANGLES,
         1,
         f64::INFINITY,
@@ -944,7 +951,7 @@ fn side_test_ties_four_off_the_lattice() {
         (&strict4.vertices, &strict4.offsets),
         (&built.vertices, &built.offsets)
     );
-    let value = |c: &KFoldCover, e: &[i32]| {
+    let value = |c: &OrderKDelaunayMosaic, e: &[i32]| {
         let s = (0..c.len())
             .find(|&s| &c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] == e)
             .unwrap();
@@ -978,7 +985,8 @@ const M1_ANOMALIES: [f64; 21] = [
 
 #[test]
 fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
-    let Err(Error::InvalidInput(m)) = kfold_cover_complex_3d(&M1_ANOMALIES, 2, f64::INFINITY, 3)
+    let Err(Error::InvalidInput(m)) =
+        order_k_delaunay_mosaic_3d(&M1_ANOMALIES, 2, f64::INFINITY, 3)
     else {
         panic!("expected the refusal")
     };
@@ -1007,14 +1015,14 @@ fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
         )
     };
     let built = build(Ties::INCLUDE);
-    assert_eq!(built.diagnostics.interval_anomalies, 0);
+    assert_eq!(built.diagnostics.incomplete_rhomboid_intervals, 0);
     // before: 176 simplices from rounded level sites on this refused cloud.
     assert_eq!(built.len(), 180);
     let strict4 = build(Ties {
         three: true,
         four: false,
     });
-    assert_eq!(strict4.diagnostics.interval_anomalies, 0);
+    assert_eq!(strict4.diagnostics.incomplete_rhomboid_intervals, 0);
     assert_eq!(
         (&strict4.vertices, &strict4.offsets),
         (&built.vertices, &built.offsets)
@@ -1033,11 +1041,11 @@ const M34_ROUNDED_CENTRING: [f64; 54] = [
 
 #[test]
 fn the_issue_77_cloud_needs_no_anomaly_repair() {
-    let c = kfold_cover_complex_3d(&M34_ROUNDED_CENTRING, 4, f64::INFINITY, 3).unwrap();
+    let c = order_k_delaunay_mosaic_3d(&M34_ROUNDED_CENTRING, 4, f64::INFINITY, 3).unwrap();
     // before: fallback=true, anomalies=3; vertex {6,10,16,17} was
     // spuriously present. It is not a vertex of the input's exact mosaic.
     assert!(!c.diagnostics.used_exact_fallback);
-    assert_eq!(c.diagnostics.interval_anomalies, 0);
+    assert_eq!(c.diagnostics.incomplete_rhomboid_intervals, 0);
     assert!(!c
         .mosaic_vertices
         .chunks_exact(4)
@@ -1082,11 +1090,12 @@ fn the_exact_fallback_stops_at_depth_k() {
         .expect("the exact enumeration stops before the zero beyond depth k");
     let perturbed = sweep::top_rhomboids_brute_force(&pts, n, 3, false).unwrap();
     assert_eq!(checked.len(), perturbed.len());
-    let c = kfold_cover_complex_3d(&ZERO_BEYOND_DEPTH, 3, f64::INFINITY, 3).unwrap();
+    let c = order_k_delaunay_mosaic_3d(&ZERO_BEYOND_DEPTH, 3, f64::INFINITY, 3).unwrap();
     assert!(!c.diagnostics.used_exact_fallback);
     // The answer is the perturbed exact enumeration's, which reads every
     // point (and never refuses).
-    let b = kfold_cover_complex_3d_brute_force(&ZERO_BEYOND_DEPTH, 3, f64::INFINITY, 3).unwrap();
+    let b =
+        order_k_delaunay_mosaic_3d_brute_force(&ZERO_BEYOND_DEPTH, 3, f64::INFINITY, 3).unwrap();
     assert!(same_complex(&c, &b));
 }
 
@@ -1104,12 +1113,12 @@ fn rank_ties_go_to_the_first_point() {
         5.0, 0.0, 0.0, -4.0, -3.0, 0.0, 3.0, -4.0, 0.0, -5.0, 0.0, 0.0, 1.0, 2.0, 6.2e-11,
     ];
     assert_eq!(
-        kfold_cover_complex_3d(&a, 1, f64::INFINITY, 3)
+        order_k_delaunay_mosaic_3d(&a, 1, f64::INFINITY, 3)
             .unwrap()
             .len(),
         23
     );
-    let Err(Error::InvalidInput(m)) = kfold_cover_complex_3d(&c, 1, f64::INFINITY, 3) else {
+    let Err(Error::InvalidInput(m)) = order_k_delaunay_mosaic_3d(&c, 1, f64::INFINITY, 3) else {
         panic!("expected the rank refusal")
     };
     assert!(m.contains("(got rank 2)"), "{m}");
@@ -1126,14 +1135,14 @@ fn rank_three_needs_a_residual_above_the_tolerance() {
     let pts = [
         a, 0.0, 0.0, -a, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, -0.5, 0.0, 0.0, 0.0, c, 0.0, 0.0, -c,
     ];
-    let Err(Error::InvalidInput(m)) = kfold_cover_complex_3d(&pts, 1, f64::INFINITY, 3) else {
+    let Err(Error::InvalidInput(m)) = order_k_delaunay_mosaic_3d(&pts, 1, f64::INFINITY, 3) else {
         panic!("expected the rank refusal")
     };
     assert!(m.contains("(got rank 2)"), "{m}");
     let mut taller = pts;
     taller[14] = f64::from_bits(c.to_bits() + 1);
     taller[17] = -taller[14];
-    assert!(kfold_cover_complex_3d(&taller, 1, f64::INFINITY, 3).is_ok());
+    assert!(order_k_delaunay_mosaic_3d(&taller, 1, f64::INFINITY, 3).is_ok());
 }
 
 /// EO'20's radius is a constrained sphere minimum, not the radius zero of
@@ -1169,7 +1178,7 @@ fn anomaly_repair_uses_the_first_incident_sublevel() {
 fn overflowed_radii_count_as_clamped_cells() {
     let p = [0., 0., 0., 1e160, 0., 0., 0., 1e160, 0., 0., 0., 1e160];
     for cutoff in [f64::INFINITY, 1.0] {
-        let c = kfold_cover_complex_3d(&p, 1, cutoff, 3).unwrap();
+        let c = order_k_delaunay_mosaic_3d(&p, 1, cutoff, 3).unwrap();
         assert_eq!(c.diagnostics.clamped_cells, 11);
     }
 }
@@ -1179,10 +1188,12 @@ fn level_contracts() {
     let err = build_with(&cube(), 2, f64::INFINITY, 3, 7, Ties::INCLUDE).unwrap_err();
     assert!(err.to_string().contains("limited to 7 points (got 8)"));
     let tetra = [0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1.];
-    assert!(kfold_cover_complex_3d_brute_force(&tetra, 0, 1., 3).is_err());
-    assert!(!kfold_cover(&tetra, 1, 1., 3).unwrap().is_empty());
+    assert!(order_k_delaunay_mosaic_3d_brute_force(&tetra, 0, 1., 3).is_err());
+    assert!(!order_k_delaunay_mosaic(&tetra, 1, 1., 3)
+        .unwrap()
+        .is_empty());
     for p in [2, 3] {
-        let bars = kfold_cover_persistence(&tetra, 1, 1., 3, p).unwrap();
+        let bars = order_k_delaunay_mosaic_persistence(&tetra, 1, 1., 3, p).unwrap();
         assert_eq!(
             bars.iter()
                 .filter(|b| b.dim == 0 && b.death.is_infinite())
@@ -1196,8 +1207,8 @@ fn level_contracts() {
             3
         );
     }
-    assert!(kfold_cover_persistence(&tetra, 1, 1., 3, 4).is_err());
-    assert!(kfold_cover_persistence(&tetra, 0, 1., 3, 2).is_err());
+    assert!(order_k_delaunay_mosaic_persistence(&tetra, 1, 1., 3, 4).is_err());
+    assert!(order_k_delaunay_mosaic_persistence(&tetra, 0, 1., 3, 2).is_err());
 }
 
 #[test]
@@ -1212,7 +1223,7 @@ fn exponent_contracts() {
     assert_eq!(scaled[3], 1.);
     pts[3] = 1.;
     assert!(
-        matches!(prepare_points(&pts),Err(Error::InvalidInput(m)) if m.contains("kfold_cover_complex_3d"))
+        matches!(prepare_points(&pts),Err(Error::InvalidInput(m)) if m.contains("order_k_delaunay_mosaic_3d"))
     );
 }
 
@@ -1244,7 +1255,7 @@ fn exact_recovery_contracts() {
     let err = resolve_sweep(&p[..9], 3, 1, 4, &mut diag, short).unwrap_err();
     assert!(err.to_string().contains("only 3 vertices"));
     assert!(!diag.used_exact_fallback);
-    let mut cover = kfold_cover(&p, 1, f64::INFINITY, 3).unwrap();
+    let mut cover = order_k_delaunay_mosaic(&p, 1, f64::INFINITY, 3).unwrap();
     cover.offsets.clear();
     assert!(matches!(
         reduce_cover(cover, 2),

@@ -40,12 +40,12 @@ from compare import DATA, ROOT, WORK, cz_worker, fzz_guard_record, ours_worker, 
 
 DEFAULT_CASES = [
     ("example_4_10_Xa", 2),
-    ("realized_universal_N11", 2),
-    ("realized_universal_N11", 3),
-    ("realized_universal_N11", 5),
-    ("realized_universal_N11", 7),
-    ("realized_universal_N11", 11),
-    ("realized_universal_N11", 32749),
+    ("realized_every_field_N11", 2),
+    ("realized_every_field_N11", 3),
+    ("realized_every_field_N11", 5),
+    ("realized_every_field_N11", 7),
+    ("realized_every_field_N11", 11),
+    ("realized_every_field_N11", 32749),
     ("rips_circle60_n4", 2),
     ("dogbone_thinning_n4", 2),
 ]

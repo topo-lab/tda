@@ -40,7 +40,7 @@ function __oomBegin() {
 function __oomCapacity(context, phase, requestedBytes, extra = {}) {
     const memoryBytes = extra.memoryBytes ?? wasm.memory.buffer.byteLength;
     // A recorded allocator failure whose request still fits the declared
-    // remaining address space means the host refused growth before that max.
+    // remaining address space means the host refused expansion before that max.
     // The reached pages are a conservative retry budget, not a discovered
     // permanent browser ceiling. Never infer this from a Layout/JS-copy error.
     const record = new Uint32Array(wasm.memory.buffer, __oomRecordAddress, 5);
@@ -59,13 +59,13 @@ function __oomCapacity(context, phase, requestedBytes, extra = {}) {
     const describe = value => JSON.stringify(value,(_key,x)=>typeof x==='number' && !Number.isFinite(x)?String(x):x);
     const remedy = __oomRemedies[context.function] ?? 'Use a smaller input.';
     const ceiling = requestedBytes > 2147483647 ? '; exceeds the wasm32 per-allocation ceiling (just below 2 GiB)' : '';
-    // A growth the standard library refused before its size was checked
+    // An expansion the standard library refused before its size was checked
     // (the panic hook's record, alignment 0): only a lower bound is known.
     const atLeast = capacityOverflow && extra.alignment === 0 ? 'at least ' : '';
-    const growth = growthRefused ? '; this browser refused to grow WebAssembly memory beyond '+__oomSize(limitBytes)+' (declared maximum '+__oomSize(__oomLimit)+')' : '';
+    const refusal = growthRefused ? '; this browser refused to grow WebAssembly memory beyond '+__oomSize(limitBytes)+' (declared maximum '+__oomSize(__oomLimit)+')' : '';
     const fit = details.estimatedMaxInput;
     const estimate = fit ? '. About '+fit.toLocaleString('en-US')+' '+details.estimateUnit+' should fit with these parameters'+(details.estimatedInputShape ? ' (shape '+details.estimatedInputShape.join(' × ')+')' : '')+' in a fresh instance; estimate, not a guarantee' : '. No whole-input fit estimate is available for this stage';
-    const error = new RangeError(context.function+': input too large for WebAssembly memory while building '+phase+'; '+atLeast+__oomSize(requestedBytes)+' requested'+ceiling+'; '+__oomSize(details.memoryBytes)+' committed (live usage unknown) of a '+__oomSize(__oomLimit)+' maximum'+growth+'; input '+describe(context.input)+'; parameters '+describe(context.parameters)+estimate+'. '+remedy);
+    const error = new RangeError(context.function+': input too large for WebAssembly memory while building '+phase+'; '+atLeast+__oomSize(requestedBytes)+' requested'+ceiling+'; '+__oomSize(details.memoryBytes)+' committed (live usage unknown) of a '+__oomSize(__oomLimit)+' maximum'+refusal+'; input '+describe(context.input)+'; parameters '+describe(context.parameters)+estimate+'. '+remedy);
     error.code='TOO_LARGE'; error.details=details;
     return error;
 }
@@ -128,9 +128,9 @@ const __oomRemedies = {
     alphaComplex:'Use fewer points or a smaller maxSquaredRadius.',
     alphaPersistence:'Use fewer points or a smaller maxSquaredRadius.',
     coupledAlphaComplex:'Use a smaller maxSquaredRadius or a smaller maxSimplexDim.',
-    kFoldCoverComplex:'Use fewer points, a smaller k, a smaller maxSquaredRadius or a smaller maxSimplexDim.',
-    kFoldCoverPersistence:'Use fewer points, a smaller k, a smaller maxSquaredRadius or a smaller maxSimplexDim.',
-    witnessComplex:'Use fewer points or landmarks, a smaller maxSquaredRelaxation or a smaller maxSimplexDim.',
+    orderKDelaunayMosaic:'Use fewer points, a smaller k, a smaller maxSquaredRadius or a smaller maxSimplexDim.',
+    orderKDelaunayMosaicPersistence:'Use fewer points, a smaller k, a smaller maxSquaredRadius or a smaller maxSimplexDim.',
+    witnessComplex:'Use fewer points or landmarks, a smaller maxAlphaSquare or a smaller maxSimplexDim.',
     ellipsoids:'Use fewer points or a smaller neighbors.',
     ellipsoidRipsComplex:'Use fewer points, a smaller maxEdgeLength or a smaller maxSimplexDim.',
     ellipsoidRipsPersistence:'Use fewer points, a smaller maxEdgeLength or a smaller maxSimplexDim.',
@@ -159,5 +159,5 @@ const __oomRemedies = {
     intervalApproximation:'Use a shorter ladder (a smaller n) or a smaller filtration.',
     decomposeCL4:'Use a smaller filtration.',
     courseRank:'Use a smaller filtration or a shorter course.',
-    ripsThinningLadder:'Use fewer points, fewer edgeLengths or a smaller maxSimplexDim.'
+    ripsThinningModel:'Use fewer points, fewer edgeLengths or a smaller maxSimplexDim.'
 };

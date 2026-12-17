@@ -766,13 +766,13 @@ describe('routed engines against the recorded oracle', () => {
       complex: tda.ellipsoidCechComplex, fused: tda.ellipsoidCechPersistence, factor: 2 }),
     wing: (a) => ({ points: cloud(a[0], 2), opts: { q: a[1], theta: a[2], normals: a[3], maxSimplexDim: a[4], maxEpsilon: a[5] },
       complex: tda.wingComplex, fused: tda.wingPersistence }),
-    box: (a) => ({ points: cloud(a[0], a[1]), opts: { stepSize: a[2], growth: a[3], maxSteps: a[4], maxSimplexDim: a[5], boxes: a[6] },
+    box: (a) => ({ points: cloud(a[0], a[1]), opts: { stepSize: a[2], weight: a[3], maxSteps: a[4], maxSimplexDim: a[5], boxes: a[6] },
       complex: tda.boxFiltration, fused: tda.boxFiltrationPersistence }),
     kfold: (a) => ({ points: cloud(a[0], 3), opts: { k: a[1], ...(a[2] === undefined ? {} : { maxSquaredRadius: a[2] }), maxSimplexDim: a[3] },
-      complex: tda.kFoldCoverComplex, fused: tda.kFoldCoverPersistence }),
+      complex: tda.orderKDelaunayMosaic, fused: tda.orderKDelaunayMosaicPersistence }),
     alpha: (a) => ({ points: cloud(a[0].flatMap((q) => [q.x, q.y, q.z]), 3), opts: { weights: a[0].map((q) => q.weight) },
       complex: tda.alphaComplex, fused: tda.alphaPersistence, wasOrdered: true }),
-    witness: (a) => ({ points: cloud(a[0], a[1]), opts: { landmarks: a[2], maxSquaredRelaxation: a[3], maxSimplexDim: a[4] },
+    witness: (a) => ({ points: cloud(a[0], a[1]), opts: { landmarks: a[2], maxAlphaSquare: a[3], maxSimplexDim: a[4] },
       complex: tda.witnessComplex }),
   };
   /** A complex's arrays with its values times `factor` (the recorded scale). */

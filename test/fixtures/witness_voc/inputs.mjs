@@ -133,7 +133,7 @@ export function witnessCases() {
     { name: 'offset_1e6', args: [cloud(300, 3, 6006, 1, 1e6), 3, 25, 0.05, 3] },
     { name: 'tiny_1e-6', args: [cloud(200, 3, 7007, 1e-6), 3, 20, 1e-14, 3] },
     { name: 'negative_2d', args: [cloud(400, 2, 8008, 10, -5), 2, 40, 0.5, 2] },
-    // dense: many re-witnessed simplices, hash growth (W5, W7)
+    // dense: many re-witnessed simplices, hash expansion (W5, W7)
     { name: 'dense_3d_d4', args: [cloud(2000, 3, 2002), 3, 100, 0.02, 4] },
     { name: 'sphere_L30', args: [sphere, 3, 30, 0.1, 2] },
     { name: 'small_relaxed', args: [cloud(60, 3, 6060), 3, 8, 3, 3], full: true },

@@ -17,7 +17,7 @@
       "gudhi_version": "3.11.0",
       "geometry": "src/geom over third_party/geogram_delaunay (no CGAL); Rips persistence also via third_party/ripser"
     },
-    "note": "filtered_ms/index_ms/core_ms are the shipped GUDHI backend, fast_* the FastZigzag conversion path (src/geom/zigzag_fast.hpp); all are medians; core_ms excludes JS marshalling; speedup_* is shipped/fast; bars_agree is bar-count agreement only (the diagram equality is pinned by test/zigzag_differential.test.mjs); heap_mb is the ArrayBuffer growth over the case on a fresh module instance (WASM linear memory); ripser_ms computes H0-H1 only and drops zero-length pairs"
+    "note": "filtered_ms/index_ms/core_ms are the shipped GUDHI backend, fast_* the FastZigzag conversion path (src/geom/zigzag_fast.hpp); all are medians; core_ms excludes JS marshalling; speedup_* is shipped/fast; bars_agree is bar-count agreement only (the diagram equality is pinned by test/zigzag_differential.test.mjs); heap_mb is the ArrayBuffer expansion over the case on a fresh module instance (WASM linear memory); ripser_ms computes H0-H1 only and drops zero-length pairs"
   },
   "results": [
     {

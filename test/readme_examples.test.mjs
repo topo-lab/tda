@@ -116,7 +116,7 @@ test('the README examples are where they were (one js block per entry)', () => {
       'Ellipsoid complex (Rips-type)',
       'Ellipsoidal Čech complex (a true nerve)',
       'Wing complex (2D, flag / Rips-type)',
-      'k-fold cover complex (multicover, fixed k)',
+      'order-k Delaunay mosaic (multicover, fixed k)',
       'Box filtration (2D/3D, a nerve)',
       'Euclidean witness complex',
       'Chromatic and coupled alpha complexes',
@@ -286,7 +286,7 @@ describe('README claims next to the examples', () => {
     const round5 = (x) => Math.round(x * 1e5) / 1e5;
     const rows = [];
     for (let i = 0; i < 12; i++) rows.push([round5(Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
-    const box = tda.boxFiltration(tda.pointCloud(rows), { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 });
+    const box = tda.boxFiltration(tda.pointCloud(rows), { stepSize: 0.1, weight: 0.5, maxSimplexDim: 2 });
     for (const v of box.filtrations) assert.equal(v, Math.round(v / 0.1) * 0.1);
   });
 
@@ -308,11 +308,11 @@ describe('README claims next to the examples', () => {
     const cases = [
       ['alpha', tda.alphaPersistence(P3, { complex: true }), tda.alphaComplex(P3)],
       ['cech (Delaunay–Čech)', tda.cechPersistence(P2, { maxRadius: 0.3, maxSimplexDim: 2, complex: true }), tda.delaunayCechComplex(P2, { maxRadius: 0.3 })],
-      ['k-fold', tda.kFoldCoverPersistence(P3, { k: 2, complex: true }), tda.kFoldCoverComplex(P3, { k: 2 })],
+      ['k-fold', tda.orderKDelaunayMosaicPersistence(P3, { k: 2, complex: true }), tda.orderKDelaunayMosaic(P3, { k: 2 })],
       ['ellipsoid Rips', tda.ellipsoidRipsPersistence(P2, { neighbors: 5, axes: 2, complex: true }), tda.ellipsoidRipsComplex(P2, { neighbors: 5, axes: 2 })],
       ['ellipsoidal Čech', tda.ellipsoidCechPersistence(P2, { neighbors: 5, axes: 2, maxRadius: 0.3, complex: true }), tda.ellipsoidCechComplex(P2, { neighbors: 5, axes: 2, maxRadius: 0.3 })],
       ['wing', tda.wingPersistence(P2, { q: 0.3, theta: 1, normals: 5, maxSimplexDim: 2, complex: true }), tda.wingComplex(P2, { q: 0.3, theta: 1, normals: 5, maxSimplexDim: 2 })],
-      ['box', tda.boxFiltrationPersistence(P2, { stepSize: 0.05, growth: 0.5, maxSimplexDim: 2, complex: true }), tda.boxFiltration(P2, { stepSize: 0.05, growth: 0.5, maxSimplexDim: 2 })]
+      ['box', tda.boxFiltrationPersistence(P2, { stepSize: 0.05, weight: 0.5, maxSimplexDim: 2, complex: true }), tda.boxFiltration(P2, { stepSize: 0.05, weight: 0.5, maxSimplexDim: 2 })]
     ];
     for (const [name, fused, built] of cases) {
       assert.ok(sameComplex(fused.complex, built), `${name}: complex: true is not the builder's complex`);

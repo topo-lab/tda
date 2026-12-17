@@ -25,8 +25,8 @@
 //!   farthest-point sampling and the relaxed weak witness complex.
 //! * [`triangulation`]: regular (weighted Delaunay) triangulations with
 //!   exact predicates and a consistent symbolic perturbation, under the
-//!   weighted alpha, Delaunay–Čech and k-fold cover builders.
-//! * [`kfold`]: the k-fold cover (multicover) complex in 3D, the order-k
+//!   weighted alpha, Delaunay–Čech and order-k Delaunay mosaic builders.
+//! * [`kfold`]: the order-k Delaunay mosaic complex in 3D, the order-k
 //!   Delaunay mosaic filtered by the squared radius function ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018)), on the [`triangulation`].
 //! * [`zigzag`]: zigzag persistence over Z/2 by the FastZigzag conversion
 //!   ([13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022)) to one ordinary filtration of a cone, reduced
@@ -64,7 +64,7 @@
 //! the same options: [`rips::rips_from_points`],
 //! [`persistence::complex_persistence`], [`cubical::cubical_persistence`]
 //! (any number of axes), [`geometry::cech::cech_persistence`],
-//! [`alpha::alpha_persistence`], [`kfold::kfold_cover_persistence`],
+//! [`alpha::alpha_persistence`], [`kfold::order_k_delaunay_mosaic_persistence`],
 //! [`ellipsoid::rips_persistence`], [`ellipsoid::cech::persistence`],
 //! [`wing::persistence`] and [`boxes::box_filtration_persistence`]. Their
 //! steps are public too (a builder, then [`complex::Complex::persistence`]),

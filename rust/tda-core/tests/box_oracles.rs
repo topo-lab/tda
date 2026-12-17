@@ -1,19 +1,19 @@
 //! Independent oracles for [`topolab_tda::boxes::box_filtration`]. The four
-//! tests of the growth solver itself
+//! tests of the expansion solver itself
 //! (`expansion_matches_brute_force_vertex_enumeration`,
 //! `expansion_is_not_beaten_by_random_probes_3d`,
-//! `growth_does_not_separate_per_axis`,
+//! `box_expansion_does_not_separate_per_axis`,
 //! `flat_objective_takes_the_largest_optimal_expansion`) need the solver,
 //! which is private: they are in `src/boxes/native_oracles.rs`.
 //!
 //! The oracles are built
 //! from the definitions and are independent of the shipped algorithm:
 //!
-//! 1. `brute_force_expansion`: the growth objective minimised by enumerating
+//! 1. `brute_force_expansion`: the expansion objective minimised by enumerating
 //!    the vertices of the hyperplane arrangement its kinks induce, widest
 //!    minimiser first (no convexity argument; the builder uses
 //!    L-natural-convex steepest descent);
-//! 2. the closed forms at alpha = 0 (no growth) and alpha = 1 (l-infinity
+//! 2. the closed forms at alpha = 0 (no expansion) and alpha = 1 (l-infinity
 //!    balls), in 2D and 3D;
 //! 3. `brute_force_filtration`: the whole construction re-derived (pivot
 //!    boxes, open neighbourhoods, expansions by (1)) with the nerve by an
@@ -161,19 +161,19 @@ fn nerve_equals_flag(r: &mut BoxFiltration) -> bool {
     true
 }
 
-// ---- oracle 1: vertex enumeration of the growth objective's arrangement ----
+// ---- oracle 1: vertex enumeration of the expansion objective's arrangement ----
 
 const MAX_VARS: usize = 6;
-type Growth = [f64; MAX_VARS];
+type Expansion = [f64; MAX_VARS];
 
 struct Problem {
     num_vars: usize,
-    cap: Growth,
-    excess: Vec<Growth>,
+    cap: Expansion,
+    excess: Vec<Expansion>,
 }
 
 /// Eq. (2a) with w_x eliminated, computed independently of the builder.
-fn cost(p: &Problem, alpha: f64, z: &Growth) -> f64 {
+fn cost(p: &Problem, alpha: f64, z: &Expansion) -> f64 {
     let mut coverage = 0.0;
     for r in &p.excess {
         let mut worst = 0.0;
@@ -190,7 +190,7 @@ fn cost(p: &Problem, alpha: f64, z: &Growth) -> f64 {
 }
 
 struct Plane {
-    normal: Growth,
+    normal: Expansion,
     offset: f64,
 }
 
@@ -236,7 +236,7 @@ fn arrangement_planes(p: &Problem) -> Vec<Plane> {
 }
 
 /// Dense Gaussian elimination with partial pivoting, n <= 6.
-fn solve_dense(mut m: [Growth; MAX_VARS], mut rhs: Growth, n: usize) -> Option<Growth> {
+fn solve_dense(mut m: [Expansion; MAX_VARS], mut rhs: Expansion, n: usize) -> Option<Expansion> {
     for col in 0..n {
         let mut pivot = col;
         for row in col + 1..n {
@@ -270,8 +270,8 @@ fn solve_dense(mut m: [Growth; MAX_VARS], mut rhs: Growth, n: usize) -> Option<G
     Some(out)
 }
 
-/// Widest minimiser of the growth objective by arrangement-vertex enumeration.
-fn brute_force_expansion(p: &Problem, alpha: f64) -> Growth {
+/// Widest minimiser of the expansion objective by arrangement-vertex enumeration.
+fn brute_force_expansion(p: &Problem, alpha: f64) -> Expansion {
     let planes = arrangement_planes(p);
     let vars = p.num_vars;
     let total = planes.len();

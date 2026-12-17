@@ -17,8 +17,8 @@
 //!    `cubicalPersistence(image, { coeff })` returns it (the same reducer
 //!    over the cubical cells of `cubicalComplex(image)`). Fixtures: Rips from
 //!    points and from a distance matrix, alpha 3D (weighted and not, a
-//!    degenerate grid), alpha 2D (the coupled alpha complex with every point a
-//!    survivor, and with two colours), Čech, Delaunay–Čech, cubical grids of
+//!    degenerate grid), alpha 2D (the coupled alpha complex with every point in
+//!    X, and with two colours), Čech, Delaunay–Čech, cubical grids of
 //!    1, 4, 5 and 6 axes, and hand-made complexes: RP^2 and the Klein bottle
 //!    (Z/2 and odd fields differ), the torus, S^2, S^3, a filtration of ties
 //!    with both signs of zero and many zero-length pairs, a hollow and a

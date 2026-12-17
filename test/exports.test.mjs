@@ -26,9 +26,9 @@ const manifest = JSON.parse(readFileSync(`${PKG}package.json`, 'utf8'));
 
 const ROOT_VALUES = [
   'alphaComplex', 'alphaPersistence', 'bettiCurve', 'bettiNumbers', 'bifiltrationPresentation', 'bigradedBetti', 'boxFiltration', 'boxFiltrationPersistence',
-  'cechComplex', 'cechPersistence', 'chromaticAlphaComplex', 'colorSubcomplex', 'nestedAlphaComplex', 'coupledAlphaComplex', 'cubicalComplex', 'cubicalPersistence', 'cubicalVineyard', 'degreeRipsPresentation', 'delaunayCechComplex',
+  'cechComplex', 'cechPersistence', 'chromaticAlphaComplex', 'colorSubcomplex', 'coupledAlphaComplex', 'cubicalComplex', 'cubicalPersistence', 'cubicalVineyard', 'degreeRipsPresentation', 'delaunayCechComplex',
   'diagramBottleneck', 'diagramWasserstein', 'ellipsoidCechComplex', 'ellipsoidCechPersistence', 'ellipsoidRipsComplex',
-  'ellipsoidRipsPersistence', 'ellipsoids', 'coarsenPresentation', 'fiberedBarcode', 'firepPresentation', 'flatten', 'functionRipsPresentation', 'insertOp', 'isLoaded', 'kFoldCoverComplex', 'kFoldCoverPersistence',
+  'ellipsoidRipsPersistence', 'ellipsoids', 'coarsenPresentation', 'fiberedBarcode', 'firepPresentation', 'flatten', 'functionRipsPresentation', 'insertOp', 'isLoaded', 'orderKDelaunayMosaic', 'orderKDelaunayMosaicPersistence',
   'load', 'materialize', 'persistence', 'persistenceImage', 'parseRivetInput', 'persistenceLandscape', 'pointCloud', 'removeOp', 'ripsComplex', 'rivetPresentation',
   'ripsPersistence', 'ripsVineyard', 'unload', 'version', 'vineyard', 'volumeOptimalCycles', 'wingComplex', 'wingPersistence', 'wings', 'witnessComplex',
   'zigzagPersistence'
@@ -37,12 +37,12 @@ const ROOT_TYPES = [
   'AlphaComplexOptions', 'AlphaPersistence', 'AlphaPersistenceOptions', 'Bifiltration', 'BifiltrationPresentationOptions', 'BigradedBetti',
   'BoxExtent', 'BoxFiltration', 'BoxFiltrationDiagnostics',
   'BoxFiltrationOptions', 'BoxFiltrationPersistenceOptions', 'BuilderPersistence', 'BuilderPersistenceOptions', 'CapacityDetails', 'CapacityError',
-  'CechComplexOptions', 'CechPersistenceOptions', 'Complex', 'ComplexLike', 'ChromaticAlphaComplexOptions', 'NestedAlphaComplexOptions', 'CoupledAlphaComplexOptions', 'CubicalComplex',
+  'CechComplexOptions', 'CechPersistenceOptions', 'Complex', 'ComplexLike', 'ChromaticAlphaComplexOptions', 'ChromaticAlphaLayersOptions', 'ChromaticAlphaLayers', 'CoupledAlphaComplexOptions', 'CubicalComplex',
   'CubicalPersistenceOptions', 'CoarsenPresentationOptions', 'CubicalVineyard', 'DegreeRipsPresentationOptions', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
   'DistanceMatrix', 'EllipsoidAxes', 'EllipsoidCechComplexOptions', 'EllipsoidCechPersistenceOptions', 'EllipsoidGeometry',
   'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'FiberedBarcode', 'FlattenableComplex', 'Flattened',
   'Firep', 'FirepMatrix', 'FirepPresentationOptions', 'FunctionRipsPresentationOptions', 'Grid', 'ImageBounds', 'InsertOp',
-  'KFoldCoverComplex', 'KFoldCoverComplexOptions', 'KFoldCoverDiagnostics', 'KFoldCoverPersistenceOptions', 'LoadSource',
+  'OrderKDelaunayMosaic', 'OrderKDelaunayMosaicOptions', 'OrderKDelaunayMosaicDiagnostics', 'OrderKDelaunayMosaicPersistenceOptions', 'LoadSource',
   'PackedZigzag', 'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud', 'Presentation',
   'RemoveOp', 'RepresentativesOptions', 'RivetInput', 'RivetPresentationOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
   'RipsRepresentative', 'RipsRepresentatives', 'RipsVineyard', 'RipsVineyardOptions', 'Scale', 'Simplex', 'SliceLine', 'Vec', 'Vineyard', 'VineyardOptions', 'VineyardRepresentatives', 'VineyardRepresentativesOptions', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
@@ -51,12 +51,12 @@ const ROOT_TYPES = [
 ];
 const LADDER_VALUES = [
   'cl4Catalogue', 'clnCatalogue', 'connectedPersistenceDiagram', 'courseRank', 'decomposeCL4', 'flattenLadderFiltration',
-  'intervalApproximation', 'intervalName', 'isLoaded', 'load', 'ripsThinningLadder', 'unload', 'version'
+  'intervalApproximation', 'intervalName', 'isLoaded', 'load', 'ripsThinningModel', 'unload', 'version'
 ];
 const LADDER_TYPES = [
-  'CL4Course', 'CL4Decomposition', 'CL4Indecomposable', 'CLnIndecomposable', 'CpdCouplingV1', 'CpdPointV1', 'CpdRecordMeta',
-  'CpdRecordV1', 'FlatLadderFiltration', 'IntervalApproximation', 'LadderFiltration', 'LadderInterval', 'LadderOptions',
-  'LoadSource', 'PointCloud', 'RipsThinningOptions'
+  'CL4Course', 'CL4Decomposition', 'CL4Indecomposable', 'CLnIndecomposable', 'CpdLineSegmentV2', 'CpdPointV2', 'CpdRecordMeta',
+  'CpdRecordV2', 'FlatLadderFiltration', 'IntervalApproximation', 'LadderFiltration', 'LadderInterval', 'LadderOptions',
+  'LoadSource', 'PointCloud', 'RipsThinningModelOptions'
 ];
 const EXPERIMENTAL_VALUES = ['augmentedArrangement', 'prepareComplex'];
 const EXPERIMENTAL_TYPES = ['AugmentedArrangement', 'PreparedComplex'];
@@ -71,9 +71,9 @@ function declared(file) {
 
 const sorted = (list) => [...list].sort();
 
-test('package.json: @topolab/tda 0.5.0, private, exports ., ./ladder, ./experimental, the two binaries and ./package.json', () => {
+test('package.json: @topolab/tda 0.6.0, private, exports ., ./ladder, ./experimental, the two binaries and ./package.json', () => {
   assert.equal(manifest.name, '@topolab/tda');
-  assert.equal(manifest.version, '0.5.0');
+  assert.equal(manifest.version, '0.6.0');
   assert.equal(manifest.private, true);
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './experimental', './ladder', './ladder.wasm', './package.json', './tda.wasm']);
   assert.equal(manifest.exports['./tda.wasm'], './dist/tda.wasm');

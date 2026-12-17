@@ -134,7 +134,7 @@ def vineyard(
         The prime ``p`` of the coefficient field Z/p, from 2 to 2^31 − 1.
     min_persistence
         Leave out the vines whose ``death - birth`` is at most
-        ``min_persistence`` at every knot; essential vines are always kept.
+        ``min_persistence`` at every breakpoint; essential vines are always kept.
     {representatives}
 
     Returns

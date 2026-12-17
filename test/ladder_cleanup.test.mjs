@@ -17,7 +17,7 @@ test('late ladder cleanup cannot clear current data, and non-capacity host error
  const bytes=readFileSync('dist/ladder/tda_ladder_bg.wasm');
  const u=(...a)=>Uint32Array.from(a);
  const single=[4,u(0,1),u(0),u(1),u(1),0,2];
- const objects=()=>[m.cl4Catalogue(),m.clnCatalogue(4),m.intervalApproximation(...single),m.decomposeCL4(...single),m.ripsThinningLadder(Float64Array.of(0,2),1,Uint8Array.of(1,0),Float64Array.of(1,2),1)];
+ const objects=()=>[m.cl4Catalogue(),m.clnCatalogue(4),m.intervalApproximation(...single),m.decomposeCL4(...single),m.ripsThinningModel(Float64Array.of(0,2),1,Uint8Array.of(1,0),Float64Array.of(1,2),1)];
  const schedule=()=>{
    const x=objects();
    assert.deepEqual([...x[2].compressed],Array(55).fill(1));

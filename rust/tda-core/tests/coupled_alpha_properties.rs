@@ -308,8 +308,8 @@ fn compare_cech_diagram(p: &[[f64; 2]], colors: &[u32]) {
     let ball_upper = cech(p);
     let ids: Vec<u32> = (0..n as u32).filter(|&i| colors[i as usize] == 0).collect();
     let q: Cloud = ids.iter().map(|&i| p[i as usize]).collect();
-    let survivors = mask(ids.iter().copied());
-    let lower = restrict_to(&upper, survivors);
+    let subset_x = mask(ids.iter().copied());
+    let lower = restrict_to(&upper, subset_x);
     let ball_lower = relabel(&cech(&q), &ids);
     let scales = [0.03, 0.19, 0.37, 0.61, 0.91, 1.27, 2.11, 4.31];
     for (i, &t) in scales.iter().enumerate() {

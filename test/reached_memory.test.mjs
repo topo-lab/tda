@@ -27,7 +27,7 @@ test('production main and ladder declare 4 GiB',async()=>{
   assert.equal(new TextDecoder().decode(WebAssembly.Module.customSections(compiled,'topolab.memory-limit').at(-1)),'4294967296');
  }
 });
-test('real 64 MiB growth refusal with 4 GiB declared metadata uses reached size and recovers',async()=>{
+test('real 64 MiB expansion refusal with 4 GiB declared metadata uses reached size and recovers',async()=>{
  // Same real memory.grow refusal technique as small-memory tests. The VM
  // enforces 64 MiB; product metadata retains 4 GiB, modelling a host cap.
  await api.load(smallMemory(bytes,1024,4294967296));

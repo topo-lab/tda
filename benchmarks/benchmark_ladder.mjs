@@ -25,7 +25,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { pointCloud } from '@topolab/tda';
-import { load, version, ripsThinningLadder, intervalApproximation, decomposeCL4 } from '@topolab/tda/ladder';
+import { load, version, ripsThinningModel, intervalApproximation, decomposeCL4 } from '@topolab/tda/ladder';
 import { lcg } from '../test/fixtures/ladder_filtrations.mjs';
 
 const arg = (name, fallback) => {
@@ -101,7 +101,7 @@ for (const [name, points, rmax] of clouds) {
   const keep = points.map((_, i) => i % 2 === 0);
   for (const n of ns) {
     const edgeLengths = Array.from({ length: n }, (_, i) => (rmax * (i + 1)) / n);
-    const f = ripsThinningLadder(cloud, { keep, edgeLengths, maxSimplexDim: 2 });
+    const f = ripsThinningModel(cloud, { keep, edgeLengths, maxSimplexDim: 2 });
     const zigzags = (n * (n + 1)) / 2;
     const ms = time(() => intervalApproximation(f, { dim: 1, coeff: 2 }));
     const row = {
@@ -127,7 +127,7 @@ for (const [name, points, rmax] of clouds) {
     }
   }
   const t4 = [0.25, 0.5, 0.75, 1].map((x) => x * rmax);
-  const f4 = ripsThinningLadder(cloud, { keep, edgeLengths: t4, maxSimplexDim: 2 });
+  const f4 = ripsThinningModel(cloud, { keep, edgeLengths: t4, maxSimplexDim: 2 });
   const ms4 = time(() => decomposeCL4(f4, { dim: 1, coeff: 2 }));
   results.push({ cloud: name, points: points.length, kept: keep.filter(Boolean).length, rmax, task: 'cl4', n: 4, simplices: f4.lower.length, zigzags: 76, prime: 2, ms: +ms4.toFixed(2), per_zigzag_ms: +(ms4 / 76).toFixed(3) });
   console.log(`${name.padEnd(11)} decomposeCL4 simplices ${String(f4.lower.length).padStart(6)} zigzags  76                 ${ms4.toFixed(1).padStart(9)} ms  (${(ms4 / 76).toFixed(3)} ms/zigzag)`);
@@ -140,7 +140,7 @@ if (jsonOut) {
     platform: `${process.platform} ${process.arch}`,
     date: new Date().toISOString(),
     reps,
-    note: 'median of reps after one warmup; Rips thinning ladders (every other point kept), H_1',
+    note: 'median of reps after one warmup; Rips thinning models (every other point kept), H_1',
   };
   writeFileSync(jsonOut, `${JSON.stringify({ meta, results }, null, 2)}\n`);
   console.log(`wrote ${jsonOut}`);

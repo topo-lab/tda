@@ -2,8 +2,8 @@
 use serde_json::{json, Value};
 use topolab_tda::alpha::FlatSimplices;
 use topolab_tda::chromatic_alpha::{
-    chromatic_alpha_complex, color_subcomplex, coupled_alpha_complex,
-    coupled_alpha_survivors_and_all_points, nested_alpha_complex,
+    chromatic_alpha_complex, chromatic_alpha_layers, color_subcomplex, coupled_alpha_complex,
+    coupled_alpha_subset_x_and_all_points,
 };
 use topolab_tda::persistence::complex_persistence;
 use topolab_tda::Pair;
@@ -67,17 +67,17 @@ fn examples() -> Value {
     let colors: Vec<_> = (0..inner.len() as u32 / 2).map(|i| i % 2).collect();
     let complement = coupled_alpha_complex(&inner, 2, &colors, f64::INFINITY, None).unwrap();
     let all_points =
-        coupled_alpha_survivors_and_all_points(&inner, 2, &colors, f64::INFINITY, None).unwrap();
+        coupled_alpha_subset_x_and_all_points(&inner, 2, &colors, f64::INFINITY, None).unwrap();
     let mut labels: Vec<_> = colors.iter().copied().filter(|&c| c == 0).collect();
     labels.resize(labels.len() + colors.len(), 1);
     let inclusion = |k: &FlatSimplices, labels: &[u32]| {
         let row = color_subcomplex(k, labels, &[0]).unwrap();
         json!({"simplices":k.values.len(),"source":row.len(),"ranks":image_ranks(k,&row,0.6,0.7)})
     };
-    let coupled = json!({"survivors-and-complement":inclusion(&complement,&colors),"survivors-and-all-points":inclusion(&all_points,&labels)});
+    let coupled = json!({"subset-x-and-complement":inclusion(&complement,&colors),"subset-x-and-all-points":inclusion(&all_points,&labels)});
 
     let nested =
-        nested_alpha_complex(&cloud("sphere"), 3, &[0, 0, 1, 1, 2, 2], 3, 0.5, None).unwrap();
+        chromatic_alpha_layers(&cloud("sphere"), 3, &[0, 0, 1, 1, 2, 2], 3, 0.5, None).unwrap();
     let colors = [0, 0, 1, 2];
     let tetra =
         chromatic_alpha_complex(&cloud("tetrahedron"), 3, &colors, f64::INFINITY, None).unwrap();

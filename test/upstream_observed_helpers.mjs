@@ -56,7 +56,7 @@ export function evaluateObservation(c) {
       });
     }
     case 'kfoldCells': {
-      const result = tda.kFoldCoverComplex(tda.pointCloud(i.points), {k:i.k});
+      const result = tda.orderKDelaunayMosaic(tda.pointCloud(i.points), {k:i.k});
       return tda.materialize(result).map(s=>[s.vertices.map(v=>result.mosaicVertices[v]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),s.filtration]);
     }
     default: throw Error(`Unadapted observation kind ${c.kind}`);

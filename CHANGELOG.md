@@ -6,6 +6,49 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] — npm package `@topolab/tda` (unreleased)
+
+## [0.4.0] — Python package and Rust crate `topolab-tda` (unreleased)
+
+### Breaking changes and migration
+
+Replace the names below. There are no compatibility aliases. A dash means
+the language did not expose that name.
+
+| API | TypeScript | Rust | Python |
+| --- | --- | --- | --- |
+| Order-k Delaunay mosaic | `kFoldCoverComplex` → `orderKDelaunayMosaic` | `kfold_cover` → `order_k_delaunay_mosaic` in `kfold` | `k_fold_cover_complex` → `order_k_delaunay_mosaic` |
+| Mosaic persistence | `kFoldCoverPersistence` → `orderKDelaunayMosaicPersistence` | `kfold_cover_persistence` → `order_k_delaunay_mosaic_persistence` | `k_fold_cover_persistence` → `order_k_delaunay_mosaic_persistence` |
+| Mosaic result | `KFoldCoverComplex` → `OrderKDelaunayMosaic` | `KFoldCover` → `OrderKDelaunayMosaic` | `KFoldCoverComplex` → `OrderKDelaunayMosaic` |
+| Options and diagnostics | `KFoldCoverComplexOptions` → `OrderKDelaunayMosaicOptions`, `KFoldCoverPersistenceOptions` → `OrderKDelaunayMosaicPersistenceOptions`, `KFoldCoverDiagnostics` → `OrderKDelaunayMosaicDiagnostics` | `Diagnostics` unchanged | `KFoldCoverDiagnostics` → `OrderKDelaunayMosaicDiagnostics` |
+| Lower-level builders | Wasm `kFoldCoverComplexFlat` → `orderKDelaunayMosaicFlat`, `kFoldCoverPipeline` → `orderKDelaunayMosaicPipeline` | `kfold_cover_complex_3d` → `order_k_delaunay_mosaic_3d`, also with `_with_cap`, `_with_ties` and `_brute_force` | — |
+| Nested layers | `nestedAlphaComplex(p, { colors, layerCount: n })` → `chromaticAlphaComplex(p, { colors, layers: n })` | `nested_alpha_complex` → `chromatic_alpha_layers` in `chromatic_alpha`, `layer_count` → `layers` | `nested_alpha_complex(p, colors=c, layer_count=n)` → `chromatic_alpha_complex(p, colors=c, layers=n)` |
+| Layer types | `NestedAlphaComplexOptions` → `ChromaticAlphaLayersOptions`, result `ChromaticAlphaLayers` | `NestedAlpha` → `ChromaticAlphaLayers` | `NestedAlpha` → `ChromaticAlphaLayers` |
+| Vine terminology | `knots` → `breakpoints` | `knots` → `breakpoints` | `knots` → `breakpoints` |
+| Rhomboid diagnostic | `intervalAnomalies` → `incompleteRhomboidIntervals`, Wasm `numIntervalAnomalies` → `numIncompleteRhomboidIntervals` | `interval_anomalies` → `incomplete_rhomboid_intervals` | `interval_anomalies` → `incomplete_rhomboid_intervals` |
+| Bricks | — | `find_universal_brick` → `find_brick_over_every_field`, `is_universal_brick` → `is_brick_over_every_field` | — |
+| Witness cutoff and scale | `maxSquaredRelaxation` → `maxAlphaSquare`, `squaredRelaxation` → `alphaSquare` | `max_alpha_square` unchanged | `max_squared_relaxation` → `max_alpha_square`, `squared_relaxation` → `alpha_square` |
+| Thinning model | `ripsThinningLadder` → `ripsThinningModel`, `RipsThinningOptions` → `RipsThinningModelOptions` | `rips_thinning_ladder` → `rips_thinning_model` | `rips_thinning_ladder` → `rips_thinning_model` |
+| Coupled alpha encoding | `survivors-and-complement` → `subset-x-and-complement`, `survivors-and-all-points` → `subset-x-and-all-points` | `coupled_alpha_survivors_and_all_points` → `coupled_alpha_subset_x_and_all_points` | `survivors-and-complement` → `subset-x-and-complement`, `survivors-and-all-points` → `subset-x-and-all-points` |
+| Box option, result and scale | `growth` → `weight`, `growthRadius` → `stepLength` | `alpha` and `step_size` unchanged | `growth` → `weight`, `growth_radius` → `step_length` |
+| Connected persistence diagram | `couplings` → `lineSegments`, `CpdCouplingV1` → `CpdLineSegmentV2` | `couplings` → `line_segments`, `Coupling` → `LineSegment` | `couplings` → `line_segments` |
+| Record format | `topolab.cpd.v1` → `topolab.cpd.v2`, `CpdRecordV1` → `CpdRecordV2`, `CpdPointV1` → `CpdPointV2` | — | `topolab.cpd.v1` → `topolab.cpd.v2` |
+
+- For nested layers, label each point by its first layer. Row j of the
+  shared chromatic alpha complex uses colours 0 through j. Omit `layers` in
+  TypeScript or Python to get the complex alone.
+- Vine breakpoints still use the parallel time, birth and death arrays
+  indexed by offsets. No separate array needs to be copied.
+- A box value at step j remains j times `stepSize` (Python `step_size`).
+  The weight is α and the step length is π.
+- A line segment joins two diagram points and carries a signed multiplicity.
+  Use the column for your language when reading a version 2 record.
+
+### Documentation
+
+Clarified squared-radius scales, full-complex defaults, colour and layer
+validation, the two Rust alpha reduction paths and the ellipsoid axes in §2.1.
+
 ## [0.5.0] — npm package `@topolab/tda`
 
 ### Breaking changes
@@ -218,14 +261,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   its direction is built by the crate's `Line::from_angle` or `Line::new`,
   so the npm package, the Python package and the crate return the same
   bits.
-
-## [0.3.1]
-
-### Fixed
-
-- The changelog. 0.3.0 shipped the vineyard additions (any prime field, representative
-  cycles at chosen times) under an `[Unreleased]` heading; they are listed under 0.3.0 below. The
-  code is the same as in 0.3.0.
 
 ## [0.3.0] — first public release
 

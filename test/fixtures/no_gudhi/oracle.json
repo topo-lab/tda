@@ -34,7 +34,7 @@
    },
    "extras": {
     "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
-    "diagnostics": "db814a45c47a55c9b2d7b58eed11c67114096374a82d7bc9105222b11d508aed"
+    "diagnostics": "501fefde478d30ba9262cf8c522a2f0d3a9fcecd553aca5b4fd8c6caaf34c721"
    },
    "twoCall": {
     "2": {
@@ -1185,7 +1185,7 @@
    },
    "extras": {
     "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
-    "diagnostics": "78879fc1f29b068cf553c83aac284eb6570baeb6eec5dd02e48c2c26c08ed50a"
+    "diagnostics": "f71a2d01cfecc5cf219a03673b773d07530c03a7cd38d754dad2f689860188d8"
    },
    "twoCall": {
     "2": {
@@ -2335,7 +2335,7 @@
    },
    "extras": {
     "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
-    "diagnostics": "c18e48f74d8a54b5e85e25aea61e4a8784f406bf8c24d2075e2623d88ab59f2a"
+    "diagnostics": "2f38ca4a518611a6acf2542334826cf96434b78f676ab4c16e00c94e0dfc7ea9"
    },
    "twoCall": {
     "2": {
@@ -3868,7 +3868,7 @@
    },
    "extras": {
     "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
-    "diagnostics": "cab1e41a7d53fcbac25c39cadb7cd1d43a30dacd480eff2be5d377f77f97551b"
+    "diagnostics": "07ea3ad96a7081be38432996c169c78756b2f57c928c2cf3d6027e1ad9e4e007"
    },
    "twoCall": {
     "2": {
@@ -5017,7 +5017,7 @@
    },
    "extras": {
     "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
-    "diagnostics": "6e3639e0b98152edd0565f473f29f41049c317b138b605f81bd6cf7aae79eec3"
+    "diagnostics": "6787615d59f54bc222cfbaa4b927d2008d68e7cf7c21bd5f094eca345bfe5844"
    },
    "twoCall": {
     "2": {
@@ -5969,7 +5969,7 @@
    },
    "extras": {
     "mosaicVertices": "72b3d5bb03ba99ae9e518034a944fc9a402ada2ba2375f38000e77f89897d6cb",
-    "diagnostics": "020549b55b9883dab7a0b5372f91fcaf0748176cea560a988f189c88d54bb378"
+    "diagnostics": "a2d8da5b70461b8e847ea8d39d1ad6f386f1a8b17a277b81e5056f01f30746cf"
    },
    "twoCall": {
     "2": {
@@ -23660,19 +23660,19 @@
  },
  "builderErrors": {
   "kfold_coplanar": {
-   "flat": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only",
-   "pipeline": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only",
-   "handle": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only"
+   "flat": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only",
+   "pipeline": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only",
+   "handle": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only"
   },
   "kfold_duplicate_point": {
-   "flat": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)",
-   "pipeline": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)",
-   "handle": "k-fold cover complex computation failed: kfold_cover_complex_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)"
+   "flat": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)",
+   "pipeline": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)",
+   "handle": "order-k Delaunay mosaic computation failed: order_k_delaunay_mosaic_3d: input must not contain coincident points; points 8 and 9 are identical. The order-k mosaic construction assumes distinct sites (a repeated site has an empty order-1 power cell and would silently mislabel the mosaic)"
   },
   "kfold_negative_dim": {
-   "flat": "k-fold cover complex computation failed: maxSimplexDimension must be non-negative, got -1",
-   "pipeline": "k-fold cover complex computation failed: maxSimplexDimension must be non-negative, got -1",
-   "handle": "k-fold cover complex computation failed: maxSimplexDimension must be non-negative, got -1"
+   "flat": "order-k Delaunay mosaic computation failed: maxSimplexDimension must be non-negative, got -1",
+   "pipeline": "order-k Delaunay mosaic computation failed: maxSimplexDimension must be non-negative, got -1",
+   "handle": "order-k Delaunay mosaic computation failed: maxSimplexDimension must be non-negative, got -1"
   },
   "kfold_too_few_points": {
    "flat": "Need at least k + 3 points to build the order-k mosaic in 3D (k=2, n=4)",

@@ -18,10 +18,10 @@ export async function checkStopEntry(id,n) {
   invoke=()=>api.alphaPersistence(p,o);
  } else if(id.startsWith('cech')) {
   binding='cechPipeline';const d=id.endsWith('2d')?2:3,p=points(d);invoke=()=>api.cechPersistence(p,{maxRadius:Infinity,maxSimplexDim:d===2?1:3});
- } else if(id==='kfold') {binding='kFoldCoverPipeline';const p=points(3);invoke=()=>api.kFoldCoverPersistence(p,{k:2,maxSimplexDim:2});}
+ } else if(id==='kfold') {binding='orderKDelaunayMosaicPipeline';const p=points(3);invoke=()=>api.orderKDelaunayMosaicPersistence(p,{k:2,maxSimplexDim:2});}
  else if(id.startsWith('cubical')) {
   binding='cubicalPersistenceFlat';const d=id.endsWith('2d')?2:3,shape=new Array(d).fill(n),values=new Float64Array(n**d);invoke=()=>api.cubicalPersistence({shape,values});
- } else if(id==='witness') {binding='euclideanWitnessComplexFlat';const p=points(3);invoke=()=>api.witnessComplex(p,{landmarks:Math.max(4,Math.min(n,Math.round(Math.sqrt(n)))),maxSquaredRelaxation:0.05,maxSimplexDim:1});}
+ } else if(id==='witness') {binding='euclideanWitnessComplexFlat';const p=points(3);invoke=()=>api.witnessComplex(p,{landmarks:Math.max(4,Math.min(n,Math.round(Math.sqrt(n)))),maxAlphaSquare:0.05,maxSimplexDim:1});}
  else {binding='zigzagPersistenceFlat';const records=zigzagRecords(n);invoke=()=>api.zigzagPersistence({records,withValues:true});}
  const original=raw[binding],sentinel={};let buffers;
  raw[binding]=(...args)=>{buffers=args.filter(x=>ArrayBuffer.isView(x)).map(x=>({type:x.constructor.name,elements:x.length,bytes:x.byteLength}));throw sentinel;};

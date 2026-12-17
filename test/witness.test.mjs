@@ -32,16 +32,16 @@
  * - edge {0,2} = {L0,L2}, witness p0: D = 9, m = 16, value 0.
  * - edge {0,1} = {L0,L1}, witness p2: D = 16, m = 25, value 0.
  *   So edges {0,1} and {0,2} both appear at filtration 0 for ANY
- *   maxSquaredRelaxation >= 0.
+ *   maxAlphaSquare >= 0.
  * - edge {1,2} = {L1,L2}: witness p2 gives D - m = 25 - 16 = 9, p1 gives
  *   25 - 9 = 16, p0 gives 16 - 0 = 16; the value is 9, and the edge appears
- *   only once maxSquaredRelaxation >= 9.
+ *   only once maxAlphaSquare >= 9.
  * - triangle {0,1,2}: no landmark outside it (m = +inf), so 0 for every
  *   witness, raised to its facets' largest value: 9, present from
- *   maxSquaredRelaxation >= 9.
+ *   maxAlphaSquare >= 9.
  *
  * This derivation was cross-checked against this module's actual WASM
- * output at maxSquaredRelaxation in {0, 5, 9, 9.5, 10, 25, 100}; all match
+ * output at maxAlphaSquare in {0, 5, 9, 9.5, 10, 25, 100}; all match
  * exactly.
  */
 
@@ -52,8 +52,8 @@ import { load, unload, witnessComplex, materialize } from '@topolab/tda';
 await load();
 
 /** The 0.2 argument list (flat points, dimension, landmarks, relaxation, simplex cap) as a 0.3 call. */
-const witness = (points, d, landmarks, maxSquaredRelaxation, maxSimplexDim) =>
-  witnessComplex({ coords: Float64Array.from(points), d }, { landmarks, maxSquaredRelaxation, maxSimplexDim });
+const witness = (points, d, landmarks, maxAlphaSquare, maxSimplexDim) =>
+  witnessComplex({ coords: Float64Array.from(points), d }, { landmarks, maxAlphaSquare, maxSimplexDim });
 
 function summarize(result) {
   const byKey = new Map();
@@ -212,13 +212,13 @@ test('witnessComplex - landmarks validation', () => {
   );
 });
 
-test('witnessComplex - maxSquaredRelaxation validation', () => {
+test('witnessComplex - maxAlphaSquare validation', () => {
   const points = [0, 0, 1, 1];
 
   assert.throws(
     () => witness(points, 2, 1, -1.0, 2),
-    { name: 'RangeError', message: 'maxSquaredRelaxation must be non-negative, got -1' },
-    'Should reject negative maxSquaredRelaxation'
+    { name: 'RangeError', message: 'maxAlphaSquare must be non-negative, got -1' },
+    'Should reject negative maxAlphaSquare'
   );
 });
 

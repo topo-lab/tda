@@ -13,7 +13,7 @@ diagrams), 876 KB, all built through the public API of @topolab/tda 0.3:
 - 23 simplicial complexes: `ripsComplex` of points and of distance matrices
   (one with `Infinity` entries), `alphaComplex` in 3D (random points,
   weighted points, a 3 x 3 x 3 grid), `coupledAlphaComplex` in 2D (every
-  point a survivor, and two colours), `cechComplex` and
+  point in X, and two colours), `cechComplex` and
   `delaunayCechComplex`; and hand-made complexes given to the API as arrays:
   RP^2 (twice), the Klein bottle (H1 and H2 over Z/2 differ from the odd
   fields), the 7-vertex torus, S^2, S^3, a clique complex of ties with both

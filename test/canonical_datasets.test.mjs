@@ -1,6 +1,6 @@
 /**
  * Canonical-dataset topology checks for ellipsoid-Rips, ellipsoid-Čech,
- * wing and k-fold cover, with Rips and alpha baselines.
+ * wing and order-k Delaunay mosaic, with Rips and alpha baselines.
  *
  * The fixtures in test/fixtures/datasets/ are produced by
  * test/fixtures/datasets/gen_review_datasets.mjs (mulberry32, fixed seeds), so
@@ -17,7 +17,7 @@
  *     tests here double its values (exact) so that they compare with the
  *     ellipsoid-Rips ones and with the measured numbers quoted below, which
  *     were taken on that doubled scale.
- *   - alpha and k-fold cover: SQUARED radii. Lifetimes on those two are
+ *   - alpha and order-k Delaunay mosaic: SQUARED radii. Lifetimes on those two are
  *     therefore not comparable with the Rips-scale ones.
  *
  * Whole file runs in a few seconds; no subsampling was needed (the most
@@ -390,17 +390,17 @@ test('sphere_3d - ellipsoid-Rips carries one H2 class and no spurious loop', asy
   assert.strictEqual(essential(persistence, 1).length, 0);
 });
 
-test('sphere_3d - k-fold cover at k=1 reproduces the alpha complex void exactly', async () => {
+test('sphere_3d - order-k Delaunay mosaic at k=1 reproduces the alpha complex void exactly', async () => {
   const { points } = await dataset('sphere_3d');
   const alpha = tda.alphaComplex(cloud(points, 3));
-  const kfold = tda.kFoldCoverComplex(cloud(points, 3), { k: 1, maxSimplexDim: 3 });
+  const kfold = tda.orderKDelaunayMosaic(cloud(points, 3), { k: 1, maxSimplexDim: 3 });
 
   // Order-1 mosaic vertices are singletons of the input, in input order.
   assert.strictEqual(kfold.mosaicVertices.length, points.length / 3);
   assert.ok(kfold.mosaicVertices.every((set, i) => set.length === 1 && set[0] === i));
   assert.deepStrictEqual(dimensionCounts(kfold), dimensionCounts(alpha));
   assert.strictEqual(kfold.diagnostics.octahedra, 0);
-  assert.strictEqual(kfold.diagnostics.intervalAnomalies, 0);
+  assert.strictEqual(kfold.diagnostics.incompleteRhomboidIntervals, 0);
 
   const alphaH2 = bars(tda.persistence(alpha, { coeff: 2 }), 2);
   const kfoldH2 = bars(tda.persistence(kfold, { coeff: 2 }), 2);
@@ -442,7 +442,7 @@ async function ringPoints() {
 }
 
 const kfoldH1 = (points, k) => bars(
-  tda.persistence(tda.kFoldCoverComplex(cloud(points, 3), { k, maxSimplexDim: 3 }), { coeff: 2 }), 1
+  tda.persistence(tda.orderKDelaunayMosaic(cloud(points, 3), { k, maxSimplexDim: 3 }), { coeff: 2 }), 1
 );
 
 test('dense_ring_sparse_ring_3d - k=1 sees each ring as one clean loop in isolation', async () => {

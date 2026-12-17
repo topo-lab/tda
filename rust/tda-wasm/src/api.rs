@@ -23,7 +23,7 @@ pub mod chromatic_alpha;
 pub mod ellipsoid;
 /// The full Čech and witness complexes (`rust/tda-core/src/geometry`).
 pub mod geometry;
-/// The k-fold cover complex (`rust/tda-core/src/kfold`).
+/// The order-k Delaunay mosaic (`rust/tda-core/src/kfold`).
 pub mod kfold;
 /// The `getPersistentPairs` test hook.
 pub mod pairs;
@@ -442,17 +442,17 @@ pub struct VineyardReps {
 pub struct Vines {
     /// Homology dimension per vine.
     pub dims: Vec<u8>,
-    /// Knot offsets (vines + 1).
+    /// Breakpoint offsets (vines + 1).
     pub offsets: Vec<u32>,
-    /// Time per knot.
+    /// Time per breakpoint.
     pub times: Vec<f64>,
-    /// Birth per knot.
+    /// Birth per breakpoint.
     pub births: Vec<f64>,
-    /// Death per knot (`+inf` for an essential class).
+    /// Death per breakpoint (`+inf` for an essential class).
     pub deaths: Vec<f64>,
-    /// The birth simplex from each knot on, an index into the input.
+    /// The birth simplex from each breakpoint on, an index into the input.
     pub birth_simplices: Vec<u32>,
-    /// The death simplex from each knot on, -1 for an essential class.
+    /// The death simplex from each breakpoint on, -1 for an essential class.
     pub death_simplices: Vec<i32>,
     /// Transpositions made.
     pub transpositions: f64,

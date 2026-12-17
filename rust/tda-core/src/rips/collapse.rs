@@ -188,7 +188,7 @@ pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
             kept.remove_edge(u, v);
         }
     }
-    // Survivors, ordered by (new time, old rank).
+    // Remaining edges, ordered by (new time, old rank).
     let mut keep: Vec<(u32, u32)> = memory_phase::capacity_collect!((0..m as u32)
         .filter(|&k| fin[k as usize] != NONE)
         .map(|k| (fin[k as usize], k)));

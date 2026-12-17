@@ -16,7 +16,7 @@ export interface CapacityDetails {
   readonly committedBytes: number;
   /** Applicable ceiling: Rust Layout, reached wasm memory, module maximum, or documented JS conversion budget. */
   readonly limitBytes: number;
-  /** Module maximum, even when the host refuses growth earlier. */
+  /** Module maximum, even when the host refuses expansion earlier. */
   readonly declaredMaxBytes: number;
   readonly allocationLimitBytes: number;
   readonly input: Readonly<Record<string, number | readonly number[]>>;

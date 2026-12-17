@@ -70,7 +70,7 @@ def main():
     add('## Rips persistence end-to-end (point cloud -> diagram)')
     add('')
     add('Threshold 2.0 over unit-square 2D points (complete graph; '
-        'worst-case simplex growth). topolab TDA and GUDHI build the full '
+        'worst-case increase in simplex count). topolab TDA and GUDHI build the full '
         '2-skeleton simplex tree; ripser (maxdim=1, same H0/H1 output) works '
         'from implicit cofacets and never materializes the complex.')
     add('')

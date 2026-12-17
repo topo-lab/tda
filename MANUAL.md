@@ -23,13 +23,13 @@ module.
 | **Cubical complex** | Stable | Rust core | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
 | **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion ([13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022)): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by the Rust core's persistent cohomology. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against barcodes recorded from GUDHI's `Zigzag_persistence`, and against Dionysus 2 on 24 sequences with true removals and reinsertions. |
-| **Persistence vineyards** | Stable | Rust core (`rust/tda-core/src/vineyard`) | `vineyard(complex, frames)`: every class of the diagram followed through a straight-line homotopy of the values on one complex over `Z/coeff` ([9](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)). The decomposition D = RU of the boundary matrix is computed once and repaired in linear time at each transposition of two simplices adjacent in the filtration order, every case of the paper; the vines come back as their knots (time, birth, death and the simplices that carry the class), and `representatives: { times, dims? }` extracts representative cycles at chosen times. Checked against GUDHI 3.12 on 30 seeded simplicial, cubical and Rips homotopies over Z/2 and Z/3 at frames and interpolated times, and against the from-scratch reducer after every transposition in the Rust tests. `cubicalVineyard(images)`: the same for a sequence of images or volumes of one shape (the T-construction complex, cells as bitmap positions). `ripsVineyard(clouds)`: for moving points, on one flag complex valued by each cloud's longest edges, exact below `maxEdgeLength` |
+| **Persistence vineyards** | Stable | Rust core (`rust/tda-core/src/vineyard`) | `vineyard(complex, frames)`: every class of the diagram followed through a straight-line homotopy of the values on one complex over `Z/coeff` ([9](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)). The decomposition D = RU of the boundary matrix is computed once and repaired in linear time at each transposition of two simplices adjacent in the filtration order, every case of the paper; the vines come back as their breakpoints (time, birth, death and the simplices that carry the class), and `representatives: { times, dims? }` extracts representative cycles at chosen times. Checked against GUDHI 3.12 on 30 seeded simplicial, cubical and Rips homotopies over Z/2 and Z/3 at frames and interpolated times, and against the from-scratch reducer after every transposition in the Rust tests. `cubicalVineyard(images)`: the same for a sequence of images or volumes of one shape (the T-construction complex, cells as bitmap positions). `ripsVineyard(clouds)`: for moving points, on one flag complex valued by each cloud's longest edges, exact below `maxEdgeLength` |
 | **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from minimal enclosing balls ([38](https://topolab.ai/tda/docs/references/#welzl-1991)). `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram in homology dimensions below `maxSimplexDim` ([4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)) (bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision). Above dimension 3 it computes on the full complex. |
 | **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA ([7](https://topolab.ai/tda/docs/references/#canova-et-al)). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
 | **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values), cutoff `maxRadius` |
 | **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Edge entry values are computed analytically [39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026). `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
-| **Box filtration** | Experimental | Rust (`rust/tda-core/src/boxes.rs`) | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Bar endpoints are multiples of the chosen step size [2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy). No LP solver: the paper's growth program is solved by exact steepest descent with a closed-form line search |
-| **k-fold cover complex** | Stable | Rust (`rust/tda-core/src/kfold`, on the Rust triangulation and predicates) | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (the "Almost Nerve" lemma ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018))), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
+| **Box filtration** | Experimental | Rust (`rust/tda-core/src/boxes.rs`) | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Bar endpoints are multiples of the chosen step size [2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy). No LP solver: the paper's expansion program is solved by exact steepest descent with a closed-form line search |
+| **order-k Delaunay mosaic** | Stable | Rust (`rust/tda-core/src/kfold`, on the Rust triangulation and predicates) | `orderKDelaunayMosaic`, `orderKDelaunayMosaicPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (the "Almost Nerve" lemma ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018))), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
 | **Chromatic and coupled alpha (2D and 3D)** | Experimental | Rust (`rust/tda-core/src/chromatic_alpha`) | Squared-radius complexes, colour restrictions and nested layers. See [Chromatic alpha complexes](docs/CHROMATIC_ALPHA.md). |
 | **Euclidean witness complex** | Experimental | Rust (`rust/tda-core/src/geometry`) | `witnessComplex`: the *weak* (relaxed) witness complex only ([11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck distance** | Stable | Rust (`topolab_tda::distances`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The same values and messages as `@topolab/ot` |
@@ -40,7 +40,7 @@ module.
 | **Persistence images** | Experimental | Rust core | `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })`: Gaussian kernels of the pairs on a `[rows, columns]` grid of (persistence, birth) pixels, each pixel's terms added in the input order of the pairs |
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method ([35](https://topolab.ai/tda/docs/references/#obayashi-2018), §5), for **(n−1)-homology** on convex triangulations in Rⁿ only. Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
-| **Commutative ladders** | Experimental | Rust → wasm (`topolab_tda::ladder`, `@topolab/tda/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topolab.cpd.v1` record ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023)). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
+| **Commutative ladders** | Experimental | Rust → wasm (`topolab_tda::ladder`, `@topolab/tda/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topolab.cpd.v2` record ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023)). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
 | **Two-parameter persistence** | Experimental | Rust (`rust/tda-core/src/two_parameter`) | Over Z/2. `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`: the minimal presentation of the homology of a function-Rips or degree-Rips bifiltration or of any bifiltered complex, one grade a cell or several; `bigradedBetti`: the bigraded Betti numbers and the Hilbert function; `fiberedBarcode`: the barcode along lines of non-negative slope; `coarsenPresentation`: the module coarsened onto RIVET's grid of bins; `parseRivetInput`, `rivetPresentation`, `firepPresentation`: RIVET's input files (point clouds, metric spaces, bifiltrations, FIReps) and their modules. `augmentedArrangement` (`@topolab/tda/experimental`): RIVET's augmented arrangement, which answers barcodes along lines from a stored template per cell; its barcodes match RIVET's on the lines of `benchmarks/two_parameter/rivet_fibered.py`. |
 | **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. Its handle owns native memory, as does `augmentedArrangement`'s: call `dispose()` (or `unload()`). May change or go away in any release. |
 
@@ -76,7 +76,7 @@ the stable API.
 ## Installation
 
 ```bash
-npm install @topolab/tda@0.5.0
+npm install @topolab/tda@0.6.0
 ```
 
 The package is ES-module only and has no runtime dependencies. It needs
@@ -361,9 +361,9 @@ diagram.
 
 `materialize(complex)` gives the `{ vertices, filtration }[]` list, only when
 you need objects; `flatten(simplices, scale?)` turns such a list back into a
-complex. Some builders return extras beside the arrays: the k-fold cover
-complex its `mosaicVertices` and `diagnostics`, the box filtration its grid
-(`numSteps`, `stepSize`, `growth`, `maxBirthStep`, `numEdges`), `diagnostics`
+complex. Some builders return extras beside the arrays: the order-k mosaic
+returns its `mosaicVertices` and `diagnostics`. The box filtration returns its grid
+(`numSteps`, `stepSize`, `weight`, `maxBirthStep`, `numEdges`), `diagnostics`
 and, on request, the grown `boxes`. A cubical complex is
 `{ shape, cells, dims, filtrations, scale: 'value' }`, each cell by its
 position in the bitmap of `2 · shape[i] + 1` positions along axis `i`, in the
@@ -433,10 +433,10 @@ quantity has one cutoff name:
 |---|---|---|---|
 | `'edgeLength'` | an edge length, twice a ball radius | `ripsComplex`, `ripsPersistence`, `ellipsoidRipsComplex`, `ellipsoidRipsPersistence` | `maxEdgeLength` |
 | `'radius'` | the radius of a ball | `cechComplex`, `cechPersistence`, `delaunayCechComplex`, `ellipsoidCechComplex`, `ellipsoidCechPersistence` | `maxRadius` |
-| `'squaredRadius'` | a squared radius, negative at weighted vertices | `alphaComplex`, `alphaPersistence`, `chromaticAlphaComplex`, `coupledAlphaComplex`, `kFoldCoverComplex`, `kFoldCoverPersistence` | `maxSquaredRadius` |
-| `'squaredRelaxation'` | the witness relaxation, a squared length | `witnessComplex` | `maxSquaredRelaxation` |
+| `'squaredRadius'` | a squared radius, negative at weighted vertices | `alphaComplex`, `alphaPersistence`, `chromaticAlphaComplex`, `coupledAlphaComplex`, `orderKDelaunayMosaic`, `orderKDelaunayMosaicPersistence` | `maxSquaredRadius` |
+| `'alphaSquare'` | the witness relaxation, a squared length | `witnessComplex` | `maxAlphaSquare` |
 | `'epsilon'` | the wing length ε | `wingComplex`, `wingPersistence` | `maxEpsilon` |
-| `'growthRadius'` | the ℓ∞ radius `j · stepSize` within which the boxes grow | `boxFiltration`, `boxFiltrationPersistence` | `stepSize`, `maxSteps` |
+| `'stepLength'` | the ℓ∞ radius `j · stepSize` within which the boxes grow | `boxFiltration`, `boxFiltrationPersistence` | `stepSize`, `maxSteps` |
 | `'value'` | the caller's own values | `cubicalComplex`, `cubicalPersistence`, `zigzagPersistence`, a complex built by hand | none |
 
 So a Rips value is twice the Čech radius of the same balls, and an alpha
@@ -460,7 +460,7 @@ A call fails in one of five ways, and each has its own signature:
 | What happened | What is thrown | `code` |
 |---|---|---|
 | A bad argument: a value of the wrong type, or out of range, or an option the function does not take | `TypeError` or `RangeError`; the message names the parameter as the API calls it (`points.coords`, `maxEdgeLength`, `coeff`, `opts`), and an option the function does not take names the function and the key (`cechPersistence: unknown option "maxDim"`) | none |
-| An input an engine refuses: a complex that is not closed, an operation that does not make a zigzag, coincident points for the k-fold cover | `RangeError` with the engine's message; where the engine names the routine that refused, the message names the API function | none |
+| An input an engine refuses: a complex that is not closed, an operation that does not make a zigzag, coincident points for the order-k mosaic | `RangeError` with the engine's message; where the engine names the routine that refused, the message names the API function | none |
 | An input over a fixed size limit of an engine (a Rips complex above 2^25 simplices, a Rips cohomology column over 256 MiB, a dense Wasserstein problem of more than 16,777,216 entries) | `RangeError` whose message starts with `input too large:` and says what to make smaller | none |
 | **The input is too large for the module's memory** | `RangeError` with **`code: 'TOO_LARGE'`** and a `details` object ([below](#too_large-the-input-does-not-fit)) | `'TOO_LARGE'` |
 | A failure inside an engine (for example an ellipsoid too thin to factor in double precision), or a call before `load()` | `Error` with the engine's message | none |
@@ -848,7 +848,7 @@ This matters more here than it does for the ellipsoids. With a neighbour count t
 
 The k nearest neighbours of a point are the k smallest (squared distance, index) pairs: among neighbours at the same distance the lower indices win. `normalSource` says where each normal came from: `'supplied'`, `'osculating'` (the circle fit), `'tangent'` (the fit was singular or its radius exceeded 1e6 times the local kNN scale, so the PCA tangent took over) or `'isolated'`. `curvatureRadius / neighborhoodScale` is the ratio that clamp tests, so you can see how close a point came to the fallback. Estimated normals carry the failure modes the source paper does not address, because it uses exact second-derivative normals: at an inflection the osculating centre jumps sides and the normal flips, noise can reverse a wing outright, and `k` has to sit between the noise scale and the feature scale. A wing drawn from an estimated normal is exactly as trustworthy as the birth that normal produced.
 
-### k-fold cover complex (multicover, fixed k)
+### order-k Delaunay mosaic (multicover, fixed k)
 
 **Guarantee: exact (order-k Delaunay nerve).** The sublevel sets of this
 filtration are homotopy equivalent to the k-fold cover
@@ -871,7 +871,7 @@ points: a vertex of the order-k mosaic stands for a k-subset of the input (the
 k points nearest to its order-k Voronoi domain).
 
 ```js
-import { load, pointCloud, kFoldCoverComplex, kFoldCoverPersistence } from '@topolab/tda';
+import { load, pointCloud, orderKDelaunayMosaic, orderKDelaunayMosaicPersistence } from '@topolab/tda';
 
 await load();
 
@@ -880,14 +880,14 @@ let seed = 1;
 const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const points = pointCloud(Array.from({ length: 30 }, () => [random(), random(), random()]));
 
-const cover = kFoldCoverComplex(points, { k: 2 });
+const cover = orderKDelaunayMosaic(points, { k: 2 });
 console.log(cover.mosaicVertices.length);         // 158
 // Vertex 0 stands for input points 0 and 3.
 console.log(cover.mosaicVertices[0]);             // [0, 3]
 console.log(cover.filtrations.length);            // 3439
-console.log(cover.diagnostics.intervalAnomalies); // 0
+console.log(cover.diagnostics.incompleteRhomboidIntervals); // 0
 
-const D = kFoldCoverPersistence(points, { k: 2, coeff: 3 });
+const D = orderKDelaunayMosaicPersistence(points, { k: 2, coeff: 3 });
 console.log(D.pairs.map((p) => p.length / 2));    // [65, 98, 38, 0]
 ```
 
@@ -916,7 +916,7 @@ Limits worth knowing:
 - `diagnostics.clampedCells` counts mosaic **cells** with non-finite radii
   from overflow or dependent support, over all radii. Finite radii are retained.
   `diagnostics.squaredRadiusBound` is 4 · (bounding-box diagonal)², an
-  informational scale of the input. `diagnostics.intervalAnomalies`
+  informational scale of the input. `diagnostics.incompleteRhomboidIntervals`
   must be 0.
 
 ### Box filtration (2D/3D, a nerve)
@@ -924,9 +924,9 @@ Limits worth knowing:
 The box filtration ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)).
 Each point starts as a degenerate box and grows, one step of `stepSize` (π in
 the paper) at a time, inside the ℓ∞ ball of radius `j · stepSize` around
-itself. Growth is worth taking when it covers other points, each worth
-`growth` (the paper's α), for less than it costs in added width, each unit of
-which costs `1 − growth`. Because the boxes grow asymmetrically and at
+itself. Expansion pays when it covers other points, each worth
+`weight` (the paper's α), for less than it costs in added width, each unit of
+which costs `1 − weight`. Because the boxes grow asymmetrically and at
 different rates per axis, the cover adapts to how the points are laid out.
 
 **Guarantee: this one is a nerve.** Axis-aligned boxes have the Helly property
@@ -945,7 +945,7 @@ const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can di
 const rows = [];
 for (let i = 0; i < 12; i++) rows.push([round5(Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
-const opts = { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 };
+const opts = { stepSize: 0.1, weight: 0.5, maxSimplexDim: 2 };
 
 const box = boxFiltration(points, opts);
 console.log(box.numSteps, box.numEdges, box.diagnostics.iterationCapHits); // 19, 66, 0
@@ -962,7 +962,7 @@ birth and death is exactly `j · stepSize`. Three consequences:
 - A bar one step long means "appeared and vanished between two consecutive grid
   values". It is a statement about the resolution you chose, not about noise.
 - Halving the step doubles the resolution and roughly doubles the cost. On the
-  `dogbone_2d` fixture at `growth` 0.5, a step of 0.3 loses the neck-corridor
+  `dogbone_2d` fixture at `weight` 0.5, a step of 0.3 loses the neck-corridor
   loop entirely, 0.1 shows all three features at 2, 2 and 1 steps, and 0.05
   shows them at 4, 4 and 2.
 - Diagrams computed at different step sizes are not comparable bar for bar; a
@@ -973,13 +973,13 @@ Other limits worth knowing:
 - **2D and 3D only**, point cover only. The paper's pixel cover, its
   cover-graph construction and k-optimal expansion are not implemented.
 - **Duplicate points are accepted** and connect at value 0, as do collinear
-  clouds and a single point. This differs from the k-fold cover, which refuses
+  clouds and a single point. This differs from the order-k mosaic, which refuses
   duplicates because they break the order-k mosaic; here a duplicate is just
   two cover elements that always coincide.
 - **Reproducible bit for bit** on all input, degenerate included. The step
   index is an integer, box corners come from closed-form interval arithmetic,
   and the intersection tests are exact interval comparisons with no epsilon.
-- **`growth` is the knob that matters.** At 0 boxes never grow and the complex
+- **`weight` is the knob that matters.** At 0 boxes never grow and the complex
   stays discrete; at 1 every box fills its whole neighbourhood, which makes the
   result the ℓ∞ Rips filtration sampled on the grid. Values around 0.5 are
   what the paper's experiments use.
@@ -1000,7 +1000,7 @@ Other limits worth knowing:
 
 ### Euclidean witness complex
 
-*Weak* (relaxed) witness complex only ([11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)) (the definitions are stated at the top of `rust/tda-core/src/geometry/witness.rs`): the semantics of GUDHI's `Euclidean_witness_complex`, the same complex wherever the landmarks agree; the strong witness complex is not implemented. Landmarks are chosen from the input points by deterministic farthest-point sampling (the greedy permutation, fixed starting index 0, an exact tie to the smallest index), not at random, so the same input always gives the same landmarks. The sampler is an edited port of GUDHI's `choose_n_farthest_points`. Vertex ids in the result index the landmarks in selection order, not the input points. Values are squared relaxations (`'squaredRelaxation'`, cutoff `maxSquaredRelaxation`).
+*Weak* (relaxed) witness complex only ([11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)) (the definitions are stated at the top of `rust/tda-core/src/geometry/witness.rs`): the semantics of GUDHI's `Euclidean_witness_complex`, the same complex wherever the landmarks agree; the strong witness complex is not implemented. Landmarks are chosen from the input points by deterministic farthest-point sampling (the greedy permutation, fixed starting index 0, an exact tie to the smallest index), not at random, so the same input always gives the same landmarks. The sampler is an edited port of GUDHI's `choose_n_farthest_points`. Vertex ids in the result index the landmarks in selection order, not the input points. Values are squared relaxations (`'alphaSquare'`, cutoff `maxAlphaSquare`).
 
 ```js
 import { load, pointCloud, witnessComplex, persistence } from '@topolab/tda';
@@ -1017,7 +1017,7 @@ for (let i = 0; i < 40; i++) {
   const a = (2 * Math.PI * (i + 0.3 * random())) / 40;
   rows.push([round5(Math.cos(a)), round5(Math.sin(a))]);
 }
-const complex = witnessComplex(pointCloud(rows), { landmarks: 10, maxSquaredRelaxation: 2, maxSimplexDim: 2 });
+const complex = witnessComplex(pointCloud(rows), { landmarks: 10, maxAlphaSquare: 2, maxSimplexDim: 2 });
 console.log(complex.filtrations.length);        // 127
 console.log(Array.from(persistence(complex).pairs[1])); // [0, 1.9171547161999998]
 ```
@@ -1028,7 +1028,7 @@ as far as the enumeration reads them.
 
 ### Chromatic and coupled alpha complexes
 
-Construct one filtered chromatic Delaunay triangulation, select subcomplexes by colour, or construct all prefix layers at once. By default, coupled alpha uses survivors and complement, retaining input indices. For survivors and all points, set `encoding: 'survivors-and-all-points'`. The survivor vertices then precede the entire cloud. For nested layers, pass `{ colors, layerCount }` to `nestedAlphaComplex`, with each colour giving the first layer that contains the point. Vertex labels and global simplex indices identify the inclusions. See [Chromatic alpha complexes](docs/CHROMATIC_ALPHA.md).
+Construct one filtered chromatic Delaunay triangulation, select subcomplexes by colour, or construct all prefix layers at once. By default, coupled alpha uses X and its complement, retaining input indices. For X and the whole cloud, set `encoding: 'subset-x-and-all-points'`. The vertices of X then precede the entire cloud. For nested layers, pass `{ colors, layers }` to `chromaticAlphaComplex`, with each colour giving the first layer that contains the point. Vertex labels and global simplex indices identify the inclusions. See [Chromatic alpha complexes](docs/CHROMATIC_ALPHA.md).
 
 ```js
 import { load, pointCloud, coupledAlphaComplex, materialize, flatten, persistence } from '@topolab/tda';
@@ -1041,14 +1041,14 @@ const upper = coupledAlphaComplex(points, { colors, maxSimplexDim: 2 });
 const lower = materialize(upper).filter((s) => s.vertices.every((v) => colors[v] === 0));
 console.log(upper.filtrations.length, lower.length);  // 14, 7
 
-// Over Z/2 the survivors' H1 is [1, 169/144); the whole complex has no H1.
+// Over Z/2 the H1 interval of X is [1, 169/144); the whole complex has no H1.
 console.log(Array.from(persistence(flatten(lower, 'squaredRadius')).pairs[1])); // [1, 1.1736111111111112]
 console.log(Array.from(persistence(upper).pairs[1]));  // []
 ```
 
 ### Fused build and persistence
 
-`cechPersistence`, `alphaPersistence`, `kFoldCoverPersistence`,
+`cechPersistence`, `alphaPersistence`, `orderKDelaunayMosaicPersistence`,
 `ellipsoidRipsPersistence`, `ellipsoidCechPersistence`, `wingPersistence` and
 `boxFiltrationPersistence` build their builder's complex and reduce it in one
 call; no simplex leaves WebAssembly. Each takes the builder's options plus
@@ -1069,7 +1069,7 @@ const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can di
 const rows = [];
 for (let i = 0; i < 12; i++) rows.push([round5(Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
-const opts = { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 };
+const opts = { stepSize: 0.1, weight: 0.5, maxSimplexDim: 2 };
 
 const D = boxFiltrationPersistence(points, { ...opts, complex: true });
 console.log(D.complex.numSteps, D.complex.filtrations.length);      // 19, 298
@@ -1300,7 +1300,7 @@ values at time 0 and one array of values per later frame (frame `m` at time
 `m + 1`, one value per simplex in the complex's order); between two frames
 every value moves on a straight line. Each class traces a *vine*: its birth
 and death are piecewise linear in time, and the result lists every vine as
-its knots, the entries `offsets[v] .. offsets[v + 1]` of `times`, `births`,
+its breakpoints, the entries `offsets[v] .. offsets[v + 1]` of `times`, `births`,
 `deaths`, `birthSimplices` and `deathSimplices` (indices into the complex;
 `-1` for the death simplex of an essential class): time 0, every frame, and
 every time the pairing switches for that vine. Vines that never leave the
@@ -1550,21 +1550,21 @@ the lower row and the column at which it enters the upper row of CL(n) (0 for
 never). `decomposeCL4` gives the exact indecomposable decomposition of `H_q`
 for n ≤ 4; `intervalApproximation` and `connectedPersistenceDiagram` give the
 source-sink interval approximation and the connected persistence diagram for
-any n. `ripsThinningLadder` builds the ladder of a point cloud and a thinned
+any n. `ripsThinningModel` builds the ladder of a point cloud and a thinned
 copy of it with Rips complexes at given edge lengths. The options are
 `{ dim, coeff }`. The engine is its own WebAssembly module with its own
 `load()`; see [`docs/LADDER.md`](docs/LADDER.md).
 
 ```js
 import { pointCloud } from '@topolab/tda';
-import { load, ripsThinningLadder, decomposeCL4, intervalApproximation, connectedPersistenceDiagram, intervalName } from '@topolab/tda/ladder';
+import { load, ripsThinningModel, decomposeCL4, intervalApproximation, connectedPersistenceDiagram, intervalName } from '@topolab/tda/ladder';
 
 await load();
 
 // Upper row: the octagon; lower row: every other point of it (a square). Rips at four edge lengths.
 const s = Math.SQRT1_2; // cos(π/4) = √½, a constant: Math.cos and Math.sin can differ in the last bit between engines
 const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
-const ladder = ripsThinningLadder(pointCloud(rows), { keep: rows.map((_, i) => i % 2 === 0), edgeLengths: [0.8, 1.5, 1.9, 2.1] });
+const ladder = ripsThinningModel(pointCloud(rows), { keep: rows.map((_, i) => i % 2 === 0), edgeLengths: [0.8, 1.5, 1.9, 2.1] });
 console.log(ladder.n, ladder.lower.length);     // 4, 92
 
 // The octagon's loop persists at columns 1 to 2, the square's at 2 to 3, and the inclusion maps one onto the other at column 2.
@@ -1575,7 +1575,7 @@ console.log(d.isIntervalDecomposable);          // true
 const a = intervalApproximation(ladder, { dim: 1 });
 console.log(a.intervals.filter((iv, i) => a.delta[i] !== 0).map(intervalName)); // ['[1,2]_2 ⊔ [2,3]_1']
 const record = connectedPersistenceDiagram(a, { title: 'Octagon and its square', provenance: 'the README example' });
-console.log(record.schema, record.couplings.length); // 'topolab.cpd.v1', 1
+console.log(record.schema, record.lineSegments.length); // 'topolab.cpd.v2', 1
 ```
 
 ### Prepared complexes (`@topolab/tda/experimental`, experimental)
@@ -1735,9 +1735,9 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `bigradedBetti` | function | The bigraded Betti numbers ξ₀, ξ₁, ξ₂ of a presented module (the grades of the generators, the relations and the relations among relations, with multiplicity) and its Hilbert function, the dimension of the module at every point of the plane. |
 | `BigradedBetti` | interface | The bigraded Betti numbers of a module and its Hilbert function. |
 | `BoxExtent` | interface | A box: its lower and its upper corner. |
-| `boxFiltration` | function | The box filtration of points in two or three dimensions, a nerve ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'growthRadius'`), following the paper's rule: growth is worth taking when it covers other points (each worth `growth`) for less than it costs in added width (each unit worth `1 − growth`). |
+| `boxFiltration` | function | The box filtration of points in two or three dimensions, a nerve ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'stepLength'`), following the paper's rule: expansion is worth taking when it covers other points (each worth `weight`) for less than it costs in added width (each unit worth `1 − weight`). |
 | `BoxFiltration` | interface | The box filtration: the complex (vertex `i` is the box grown from point `i`; values exactly the grid `{0, stepSize, …, numSteps · stepSize}`), the grid, the diagnostics and, on request, the grown boxes. |
-| `BoxFiltrationDiagnostics` | interface | Numerical diagnostics of the box filtration's growth engine. |
+| `BoxFiltrationDiagnostics` | interface | Numerical diagnostics of the box filtration's expansion engine. |
 | `BoxFiltrationOptions` | interface | Options of `boxFiltration`. |
 | `boxFiltrationPersistence` | function | The persistence of `boxFiltration`, built and reduced in one call: homology up to `maxSimplexDim`. |
 | `BoxFiltrationPersistenceOptions` | interface | Options of `boxFiltrationPersistence`. |
@@ -1751,12 +1751,14 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `CechPersistenceOptions` | interface | Options of `cechPersistence`. |
 | `chromaticAlphaComplex` | function | The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [10](https://topolab.ai/tda/docs/references/#cultrera-di-montesano-et-al). |
 | `ChromaticAlphaComplexOptions` | interface | Options of the chromatic alpha construction. |
+| `ChromaticAlphaLayers` | interface | The shared chromatic alpha complex and its initial-colour subcomplexes. |
+| `ChromaticAlphaLayersOptions` | interface | Options for the initial-colour subcomplexes of `chromaticAlphaComplex`. |
 | `coarsenPresentation` | function | The minimal presentation of the module coarsened onto a grid, as RIVET coarsens with `--xbins` and `--ybins`: `xbins` values evenly spaced over `xRange`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 … xbins`), the same for `y`, and every grade rounded up to the grid. |
 | `CoarsenPresentationOptions` | interface | Options of `coarsenPresentation`. |
 | `colorSubcomplex` | function | Global simplex indices induced by the selected colours, in filtration order. |
 | `Complex` | interface | A filtered simplicial complex as three typed arrays (CSR): simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in increasing order, entered at `filtrations[i]`. |
 | `ComplexLike` | interface | What the functions that take a complex accept: a `Complex`, or the same three arrays as number arrays (converted, with integer checks), with or without `scale`. |
-| `coupledAlphaComplex` | function | Construct coupled alpha in 2D or 3D for survivors (label 0) and their complement (label 1), or for survivors and all points [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021). |
+| `coupledAlphaComplex` | function | Construct coupled alpha in 2D or 3D for subset X and its complement or for X and the entire cloud [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021). |
 | `CoupledAlphaComplexOptions` | interface | Options of `coupledAlphaComplex`. |
 | `cubicalComplex` | function | Every cell of the cubical complex of an image or a volume, T-construction (each value on a top-dimensional cell, every lower cell at the smallest value of the top cells containing it), by the Rust core: the cells, values and order of GUDHI's `Bitmap_cubical_complex`. |
 | `CubicalComplex` | interface | Every cell of a T-construction cubical complex, in the order (value, then cell dimension, then bitmap position). |
@@ -1774,7 +1776,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `diagramWasserstein` | function | The exact Wasserstein distance of order `order` between two persistence diagrams of one homology dimension, each a flat `[birth, death, …]` array. |
 | `DiagramWassersteinOptions` | interface | Options of `diagramWasserstein`. |
 | `DistanceMatrix` | interface | A dense `n × n` distance matrix, row-major; only the strict lower triangle (`distances[i·n + j]`, `i > j`) is read, and no entry may be NaN or negative. |
-| `EllipsoidAxes` | type | The semi-axes of the ellipsoids: a tangent-to-normal ratio `q >= 1` ([7](https://topolab.ai/tda/docs/references/#canova-et-al), §2.1; the `d − 1` tangent semi-axes have length 1, the normal one `1/q`), or `'pca'`, the semi-axes from the normalized local singular values with a 1e-4 floor (the paper's Appendix 8.1). |
+| `EllipsoidAxes` | type | The semi-axes of the ellipsoids: a tangent-to-normal ratio `q >= 1` ([7](https://topolab.ai/tda/docs/references/#canova-et-al), §2.1), where the `d − 1` tangent semi-axes have length 1 and the normal one `1/q`, or `'pca'`, the semi-axes from the normalized local singular values with a 1e-4 floor (the paper's Appendix 8.1). |
 | `ellipsoidCechComplex` | function | The ellipsoidal Čech complex, a nerve ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): the ellipsoids of `ellipsoidRipsComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). |
 | `EllipsoidCechComplexOptions` | interface | Options of `ellipsoidCechComplex`. |
 | `ellipsoidCechPersistence` | function | The persistence of `ellipsoidCechComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
@@ -1802,17 +1804,15 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `insertOp` | function | Insert cell `cell` of dimension `dim` with faces `boundary`, at `value` if given. |
 | `InsertOp` | interface | An insertion of a cell into a zigzag (made by `insertOp`). |
 | `isLoaded` | function | Whether the module is loaded (a `load` has resolved and no `unload` followed). |
-| `kFoldCoverComplex` | function | The k-fold cover complex of unweighted points in three dimensions: the order-k Delaunay mosaic filtered by the squared radius function (scale `'squaredRadius'`), the exact nerve of the k-fold cover, so its persistence is the k-fold cover's ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018)). |
-| `KFoldCoverComplex` | interface | The k-fold cover complex: the complex, the k-subset of the input each vertex stands for, and the diagnostics. |
-| `KFoldCoverComplexOptions` | interface | Options of `kFoldCoverComplex`. |
-| `KFoldCoverDiagnostics` | interface | Numerical diagnostics of the k-fold cover builder. |
-| `kFoldCoverPersistence` | function | The persistence of `kFoldCoverComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
-| `KFoldCoverPersistenceOptions` | interface | Options of `kFoldCoverPersistence`. |
 | `load` | function | Load the module. |
 | `LoadSource` | type | Where `load` reads a module from: a URL (or its string; in Node the string must be an absolute URL, such as a `file:` URL) or request, a fetch `Response` (or a promise of one), the bytes (an `ArrayBuffer`, or any view of one: a typed array, a Node `Buffer` or a `DataView`), or a compiled `WebAssembly.Module`. |
 | `materialize` | function | Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[]. |
-| `nestedAlphaComplex` | function | Construct the shared chromatic alpha complex and the simplex indices of each nested layer. |
-| `NestedAlphaComplexOptions` | interface | Options of `nestedAlphaComplex`. |
+| `orderKDelaunayMosaic` | function | The order-k Delaunay mosaic of unweighted points in three dimensions, filtered by the squared radius function (scale `'squaredRadius'`), homotopy equivalent at each radius to the k-fold cover ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018)). |
+| `OrderKDelaunayMosaic` | interface | The order-k Delaunay mosaic: the complex, the k-subset of the input each vertex stands for, and the diagnostics. |
+| `OrderKDelaunayMosaicDiagnostics` | interface | Numerical diagnostics of the order-k Delaunay mosaic builder. |
+| `OrderKDelaunayMosaicOptions` | interface | Options of `orderKDelaunayMosaic`. |
+| `orderKDelaunayMosaicPersistence` | function | The persistence of `orderKDelaunayMosaic`, built and reduced in one call: homology up to `maxSimplexDim`. |
+| `OrderKDelaunayMosaicPersistenceOptions` | interface | Options of `orderKDelaunayMosaicPersistence`. |
 | `PackedZigzag` | interface | Packed zigzag operations, without one JavaScript object per operation. |
 | `parseRivetInput` | function | Reads the text of a RIVET input data file into plain data, as `RivetInput`. |
 | `persistence` | function | The persistence diagram of a filtered simplicial complex: one a builder returned, or one the caller builds as `{ vertices, offsets, filtrations }` (`scale` is read when present, `'value'` otherwise). |
@@ -1864,7 +1864,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `wingPersistence` | function | The persistence of `wingComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
 | `WingPersistenceOptions` | interface | Options of `wingPersistence`. |
 | `wings` | function | The wings `wingComplex` builds, for renderers that draw them. |
-| `witnessComplex` | function | The Euclidean (relaxed weak) witness complex of a point cloud ([11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)), on squared distances: a set of landmarks is a simplex at the smallest `a <= maxSquaredRelaxation` at which it and its faces are a-witnessed, a witness w a-witnessing it when its squared distance to the farthest of them is at most `a` more than its squared distance to the nearest other landmark (scale `'squaredRelaxation'`). |
+| `witnessComplex` | function | The Euclidean (relaxed weak) witness complex of a point cloud ([11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)), on squared distances: a set of landmarks is a simplex at the smallest `a <= maxAlphaSquare` at which it and its faces are a-witnessed, a witness w a-witnessing it when its squared distance to the farthest of them is at most `a` more than its squared distance to the nearest other landmark (scale `'alphaSquare'`). |
 | `WitnessComplexOptions` | interface | Options of `witnessComplex`. |
 | `ZigzagOp` | type | One operation of a zigzag. |
 | `zigzagPersistence` | function | Zigzag persistence of a sequence of insertions and removals of cells, by the FastZigzag conversion ([13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022)): the zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 and read back as zigzag intervals. |
@@ -2008,13 +2008,17 @@ Options (`AlphaComplexOptions`):
 ##### `chromaticAlphaComplex(points, opts)`
 
 ```typescript
+chromaticAlphaComplex(points: PointCloud, opts: ChromaticAlphaLayersOptions): ChromaticAlphaLayers
 chromaticAlphaComplex(points: PointCloud, opts: ChromaticAlphaComplexOptions): Complex
 ```
 
-The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [10](https://topolab.ai/tda/docs/references/#cultrera-di-montesano-et-al).
+The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [10](https://topolab.ai/tda/docs/references/#cultrera-di-montesano-et-al). Omit `maxSimplexDim` for the full complex. With `layers: n`, each colour gives the first layer containing its point. The result includes the complex and n rows of simplex indices. Row j uses colours 0 through j. Inclusions preserve indices.
 
-Options (`ChromaticAlphaComplexOptions`):
+Throws `RangeError` unless there is one unsigned integer colour per point, with at most four nonempty colours in 2D or three in 3D. When supplied, `layers` must be a positive integer and every label must be less than `layers`. Non-numeric labels raise `TypeError`.
 
+Options (`ChromaticAlphaLayersOptions`):
+
+- `layers: number` — Number of layers, including layers with no new points. Each colour is the first layer containing its point, starting at zero.
 - `colors: ArrayLike<number>` — One unsigned integer colour label per input point.
 - `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
 - `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.
@@ -2025,22 +2029,7 @@ Options (`ChromaticAlphaComplexOptions`):
 colorSubcomplex(complex: Complex, colors: ArrayLike<number>, subset: ArrayLike<number>): Uint32Array<ArrayBufferLike>
 ```
 
-Global simplex indices induced by the selected colours, in filtration order.
-
-##### `nestedAlphaComplex(points, opts)`
-
-```typescript
-nestedAlphaComplex(points: PointCloud, opts: NestedAlphaComplexOptions): { complex: Complex; rows: Uint32Array<ArrayBufferLike>[]; }
-```
-
-Construct the shared chromatic alpha complex and the simplex indices of each nested layer. Each input label is its first layer, starting at zero. Every row contains indices into the shared complex. Inclusions preserve these indices.
-
-Options (`NestedAlphaComplexOptions`):
-
-- `layerCount: number` — Number of layers, including empty layer differences.
-- `colors: ArrayLike<number>` — One unsigned integer colour label per input point.
-- `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
-- `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.
+Global simplex indices induced by the selected colours, in filtration order. Throws `RangeError` if any vertex lacks a colour.
 
 ##### `coupledAlphaComplex(points, opts)`
 
@@ -2048,11 +2037,11 @@ Options (`NestedAlphaComplexOptions`):
 coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex
 ```
 
-Construct coupled alpha in 2D or 3D for survivors (label 0) and their complement (label 1), or for survivors and all points [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021).
+Construct coupled alpha in 2D or 3D for subset X and its complement or for X and the entire cloud [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021). The default is the full complex. Supply one label per point, 0 for X and 1 for its complement. A wrong label count or a value outside {0, 1} raises `RangeError`. Non-numeric labels raise `TypeError`.
 
 Options (`CoupledAlphaComplexOptions`):
 
-- `encoding?: "survivors-and-complement" | "survivors-and-all-points"` — By default, survivors and complement keep their input indices. With survivors and all points, survivor vertices precede the entire input cloud.
+- `encoding?: "subset-x-and-complement" | "subset-x-and-all-points"` — Use X and its complement in input order (default), or list X first and then the entire input cloud.
 - `colors: ArrayLike<number>` — One unsigned integer colour label per input point.
 - `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
 - `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.
@@ -2063,23 +2052,23 @@ Options (`CoupledAlphaComplexOptions`):
 witnessComplex(points: PointCloud, opts: WitnessComplexOptions): Complex
 ```
 
-The Euclidean (relaxed weak) witness complex of a point cloud ([11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)), on squared distances: a set of landmarks is a simplex at the smallest `a <= maxSquaredRelaxation` at which it and its faces are a-witnessed, a witness w a-witnessing it when its squared distance to the farthest of them is at most `a` more than its squared distance to the nearest other landmark (scale `'squaredRelaxation'`). Landmarks are chosen by deterministic farthest-point sampling; vertex ids index the landmarks in selection order, not the input points. The strong witness complex is not implemented. A cloud with two points whose squared distance overflows double precision is refused (a `RangeError`: rescale it).
+The Euclidean (relaxed weak) witness complex of a point cloud ([11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)), on squared distances: a set of landmarks is a simplex at the smallest `a <= maxAlphaSquare` at which it and its faces are a-witnessed, a witness w a-witnessing it when its squared distance to the farthest of them is at most `a` more than its squared distance to the nearest other landmark (scale `'alphaSquare'`). Landmarks are chosen by deterministic farthest-point sampling; vertex ids index the landmarks in selection order, not the input points. The strong witness complex is not implemented. A cloud with two points whose squared distance overflows double precision is refused (a `RangeError`: rescale it).
 
 Options (`WitnessComplexOptions`):
 
 - `landmarks: number` — The number of landmarks, chosen by farthest-point sampling, a positive integer. Required.
-- `maxSquaredRelaxation: number` — The largest relaxation `a` (a squared length), non-negative. Required.
+- `maxAlphaSquare: number` — The maximum α² (a squared length), non-negative. Required.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
 
-##### `kFoldCoverComplex(points, opts)`
+##### `orderKDelaunayMosaic(points, opts)`
 
 ```typescript
-kFoldCoverComplex(points: PointCloud, opts: KFoldCoverComplexOptions): KFoldCoverComplex
+orderKDelaunayMosaic(points: PointCloud, opts: OrderKDelaunayMosaicOptions): OrderKDelaunayMosaic
 ```
 
-The k-fold cover complex of unweighted points in three dimensions: the order-k Delaunay mosaic filtered by the squared radius function (scale `'squaredRadius'`), the exact nerve of the k-fold cover, so its persistence is the k-fold cover's ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018)). `k = 1` is the alpha complex. The input must be genuinely three-dimensional and must not repeat a point; exactly cospherical input that makes two order-k sites coincide (an integer grid from `k = 2`) is refused: perturb it. The mosaic is a pure function of the input.
+The order-k Delaunay mosaic of unweighted points in three dimensions, filtered by the squared radius function (scale `'squaredRadius'`), homotopy equivalent at each radius to the k-fold cover ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018)). `k = 1` is the alpha complex. The input must be genuinely three-dimensional and must not repeat a point; exactly cospherical input that makes two order-k sites coincide (an integer grid from `k = 2`) is refused: perturb it. The mosaic is a pure function of the input.
 
-Options (`KFoldCoverComplexOptions`):
+Options (`OrderKDelaunayMosaicOptions`):
 
 - `k: number` — The cover multiplicity, a positive integer (at least `k + 3` points are needed). Required.
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
@@ -2145,7 +2134,7 @@ Options (`WingComplexOptions`):
 boxFiltration(points: PointCloud, opts: BoxFiltrationOptions): BoxFiltration
 ```
 
-The box filtration of points in two or three dimensions, a nerve ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'growthRadius'`), following the paper's rule: growth is worth taking when it covers other points (each worth `growth`) for less than it costs in added width (each unit worth `1 − growth`). Simplices enter when their boxes first intersect; boxes have the Helly property, so the flag complex of the intersection graph is the nerve and the nerve theorem applies.
+The box filtration of points in two or three dimensions, a nerve ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'stepLength'`), following the paper's rule: expansion is worth taking when it covers other points (each worth `weight`) for less than it costs in added width (each unit worth `1 − weight`). Simplices enter when their boxes first intersect; boxes have the Helly property, so the flag complex of the intersection graph is the nerve and the nerve theorem applies.
 
 Every value is a multiple of `stepSize`: compare diagrams only at equal `stepSize`. Deterministic, bit for bit: the steps are integer and the intersection tests exact. Duplicate, collinear and coincident points are accepted.
 
@@ -2153,8 +2142,8 @@ The build holds every box at every step, whether or not `boxes` returns them: `(
 
 Options (`BoxFiltrationOptions`):
 
-- `stepSize: number` — π > 0, finite: the growth increment and the grid of values. Required.
-- `growth: number` — The growth aggressiveness, in [0, 1]: 0 never grows (the discrete complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips filtration on the grid). The paper's experiments use about 0.5. Required.
+- `stepSize: number` — π > 0, finite: the step length and grid spacing. Required.
+- `weight: number` — The weight α, in [0, 1]: 0 never grows (the discrete complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips filtration on the grid). The paper's experiments use about 0.5. Required.
 - `maxSteps?: number` — Stop after this many steps, a positive integer. Default: the paper's m, the first step whose neighbourhood covers the whole cloud.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
 - `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`. The build holds those boxes either way, so the step limit of `boxFiltration` applies with `false` too.
@@ -2268,15 +2257,15 @@ Options (`AlphaPersistenceOptions`):
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
-##### `kFoldCoverPersistence(points, opts)`
+##### `orderKDelaunayMosaicPersistence(points, opts)`
 
 ```typescript
-kFoldCoverPersistence(points: PointCloud, opts: KFoldCoverPersistenceOptions): BuilderPersistence<KFoldCoverComplex>
+orderKDelaunayMosaicPersistence(points: PointCloud, opts: OrderKDelaunayMosaicPersistenceOptions): BuilderPersistence<OrderKDelaunayMosaic>
 ```
 
-The persistence of `kFoldCoverComplex`, built and reduced in one call: homology up to `maxSimplexDim`.
+The persistence of `orderKDelaunayMosaic`, built and reduced in one call: homology up to `maxSimplexDim`.
 
-Options (`KFoldCoverPersistenceOptions`):
+Options (`OrderKDelaunayMosaicPersistenceOptions`):
 
 - `k: number` — The cover multiplicity, a positive integer (at least `k + 3` points are needed). Required.
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
@@ -2350,8 +2339,8 @@ The persistence of `boxFiltration`, built and reduced in one call: homology up t
 
 Options (`BoxFiltrationPersistenceOptions`):
 
-- `stepSize: number` — π > 0, finite: the growth increment and the grid of values. Required.
-- `growth: number` — The growth aggressiveness, in [0, 1]: 0 never grows (the discrete complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips filtration on the grid). The paper's experiments use about 0.5. Required.
+- `stepSize: number` — π > 0, finite: the step length and grid spacing. Required.
+- `weight: number` — The weight α, in [0, 1]: 0 never grows (the discrete complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips filtration on the grid). The paper's experiments use about 0.5. Required.
 - `maxSteps?: number` — Stop after this many steps, a positive integer. Default: the paper's m, the first step whose neighbourhood covers the whole cloud.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
 - `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`. The build holds those boxes either way, so the step limit of `boxFiltration` applies with `false` too.
@@ -2420,7 +2409,7 @@ Memory bounds a vineyard before its size limits do: the decomposition keeps U, e
 Options (`VineyardOptions`):
 
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
-- `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
+- `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every breakpoint; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
 - `representatives?: VineyardRepresentativesOptions` — Also return one representative cycle per kept vine persisting at each requested time (`death > birth` at that time, or essential) in the requested dimensions. Every transposition at crossing time `<= t` is applied before the snapshot at `t` is taken.
 
 ##### `cubicalVineyard(images, opts?)`
@@ -2438,7 +2427,7 @@ Every image must be a `Grid` with the same shape as `images[0]` and finite value
 Options (`VineyardOptions`):
 
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
-- `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
+- `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every breakpoint; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
 - `representatives?: VineyardRepresentativesOptions` — Also return one representative cycle per kept vine persisting at each requested time (`death > birth` at that time, or essential) in the requested dimensions. Every transposition at crossing time `<= t` is applied before the snapshot at `t` is taken.
 
 ##### `ripsVineyard(clouds, opts?)`
@@ -2460,7 +2449,7 @@ Options (`RipsVineyardOptions`):
 - `maxDim?: number` — Maximum homology dimension, an integer from 0 to 9. Default 1.
 - `maxEdgeLength?: number` — Non-negative edge-length threshold. Keep only simplices whose edges each have length at most `maxEdgeLength` in at least one cloud (the cloud may differ from edge to edge). Default `Infinity`: include every simplex up to dimension `maxDim + 1`, so every vine is exact.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
-- `minPersistence?: number` — Minimum persistence threshold, a finite number `>= 0`. Omit vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. Default 0: omit only vines that never leave the diagonal.
+- `minPersistence?: number` — Minimum persistence threshold, a finite number `>= 0`. Omit vines whose `death − birth` is at most `minPersistence` at every breakpoint; essential vines are always kept. Default 0: omit only vines that never leave the diagonal.
 - `representatives?: VineyardRepresentativesOptions` — Also return one representative cycle per kept vine persisting at each requested time (`death > birth` at that time, or essential) in the requested dimensions (up to `maxDim`). Every transposition at crossing time `<= t` is applied before the snapshot at `t` is taken.
 
 ##### `volumeOptimalCycles(complex, opts)`
@@ -2696,12 +2685,12 @@ Options (`RivetPresentationOptions`):
 | `CL4Indecomposable` | interface | One of the 76 indecomposables of CL(4). |
 | `clnCatalogue` | function | The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zero in `cl4Catalogue` — 3, 11, 29 and 76 of them for n = 1…4. |
 | `CLnIndecomposable` | interface | An indecomposable of CL(n), `n ≤ 4`, through its extension by zero into CL(4) (the first `4 − n` columns padded with zero spaces). |
-| `connectedPersistenceDiagram` | function | The connected persistence diagram (Definition 4.7) as a `topolab.cpd.v1` record. |
+| `connectedPersistenceDiagram` | function | The connected persistence diagram (Definition 4.7) as a `topolab.cpd.v2` record. |
 | `courseRank` | function | The course function (4.1) of the degree-`q` homology: the multiplicity of the longest interval in the tour along an alternating zigzag course, labels as `[column, row]` (`F(1) → F(2) ← F(3) → …`). |
-| `CpdCouplingV1` | interface | A coupling of `topolab.cpd.v1`, endpoints by coordinate. |
-| `CpdPointV1` | interface | A point of `topolab.cpd.v1`: `(birth, death)` with death EXCLUSIVE. |
+| `CpdLineSegmentV2` | interface | A line segment of `topolab.cpd.v2`, endpoints by coordinate. |
+| `CpdPointV2` | interface | A point of `topolab.cpd.v2`: `(birth, death)` with death EXCLUSIVE. |
 | `CpdRecordMeta` | interface | What a record says about its data; everything else is filled in. |
-| `CpdRecordV1` | interface | The `topolab.cpd.v1` record: the connected persistence diagram as a viewer of the record reads it (https://topolab.ai/tda/docs/guides/commutative-ladders/). |
+| `CpdRecordV2` | interface | The `topolab.cpd.v2` record: the connected persistence diagram with line segments between the rows (https://topolab.ai/tda/docs/guides/commutative-ladders/). |
 | `decomposeCL4` | function | The exact indecomposable decomposition of the degree-`q` homology over GF(p) of a ladder filtration on CL(n), `n ≤ 4`: 76 zigzag persistence computations (one per course), then `d = A⁻¹ r` solved exactly. |
 | `FlatLadderFiltration` | interface | A ladder filtration in the flat form the engine takes and returns. |
 | `flattenLadderFiltration` | function | The flat form of a filtration (no copy when it already is flat). |
@@ -2715,8 +2704,8 @@ Options (`RivetPresentationOptions`):
 | `load` | function | Load the engine. |
 | `LoadSource` | type | Where `load` reads a module from: a URL (or its string; in Node the string must be an absolute URL, such as a `file:` URL) or request, a fetch `Response` (or a promise of one), the bytes (an `ArrayBuffer`, or any view of one: a typed array, a Node `Buffer` or a `DataView`), or a compiled `WebAssembly.Module`. |
 | `PointCloud` | interface | A point cloud: `n` points of `d` coordinates, row-major (`coords[i·d + c]`). |
-| `ripsThinningLadder` | function | The thinning model ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), §5.2) with Vietoris–Rips complexes: the upper row is the Rips filtration of the cloud, the lower row the Rips filtration of the points kept, both at the given edge lengths. |
-| `RipsThinningOptions` | interface | Options of `ripsThinningLadder`. |
+| `ripsThinningModel` | function | The thinning model ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), §5.2) with Vietoris–Rips complexes: the upper row is the Rips filtration of the cloud, the lower row the Rips filtration of the points kept, both at the given edge lengths. |
+| `RipsThinningModelOptions` | interface | Options of `ripsThinningModel`. |
 | `unload` | function | Drop the engine, so that its memory can be reclaimed. |
 | `version` | function | The version of the loaded engine (equal to the package's). |
 
@@ -2760,15 +2749,15 @@ The version of the loaded engine (equal to the package's).
 
 #### Ladder filtrations (`@topolab/tda/ladder`)
 
-##### `ripsThinningLadder(cloud, opts)`
+##### `ripsThinningModel(cloud, opts)`
 
 ```typescript
-ripsThinningLadder(cloud: PointCloud, opts: RipsThinningOptions): FlatLadderFiltration
+ripsThinningModel(cloud: PointCloud, opts: RipsThinningModelOptions): FlatLadderFiltration
 ```
 
 The thinning model ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), §5.2) with Vietoris–Rips complexes: the upper row is the Rips filtration of the cloud, the lower row the Rips filtration of the points kept, both at the given edge lengths. Rips of a subset is the full subcomplex of Rips of the whole cloud, so the rows nest.
 
-Options (`RipsThinningOptions`):
+Options (`RipsThinningModelOptions`):
 
 - `keep: ArrayLike<number | boolean>` — Whether each point survives the thinning (is in the lower row's cloud), one entry per point: `true` or `1` to keep it, `false` or `0`. Required.
 - `edgeLengths: ArrayLike<number>` — The edge lengths `ℓ_1 < … < ℓ_n`, finite, non-negative and strictly increasing: a simplex enters at the first `ℓ_i` at least its diameter (its longest edge). Required.
@@ -2798,10 +2787,10 @@ Options (`LadderOptions`):
 ##### `connectedPersistenceDiagram(a, meta)`
 
 ```typescript
-connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdRecordMeta): CpdRecordV1
+connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdRecordMeta): CpdRecordV2
 ```
 
-The connected persistence diagram (Definition 4.7) as a `topolab.cpd.v1` record. Points carry EXCLUSIVE deaths: the interval `[b, d]` of a row is the point `(b, d + 1)`, and a two-row interval `[b2,d2]_2 ⊔ [b1,d1]_1` is the coupling from `(b2, d2 + 1)` to `(b1, d1 + 1)`. Zero multiplicities are omitted; couplings may be negative. `a` is what `intervalApproximation` returns (a ladder of length at least 2: CL(1) has no diagram); `meta` is checked as `CpdRecordMeta` describes, an unknown key included.
+The connected persistence diagram (Definition 4.7) as a `topolab.cpd.v2` record. Points carry EXCLUSIVE deaths: the interval `[b, d]` of a row is the point `(b, d + 1)`, and a two-row interval `[b2,d2]_2 ⊔ [b1,d1]_1` is the line segment from `(b2, d2 + 1)` to `(b1, d1 + 1)`. Zero multiplicities are omitted. Line segment multiplicities can be negative. `a` is what `intervalApproximation` returns (a ladder of length at least 2: CL(1) has no diagram); `meta` is checked as `CpdRecordMeta` describes, an unknown key included.
 
 ##### `intervalName(iv)`
 
@@ -3017,7 +3006,7 @@ npm run test:ellipsoid                                          # Rips-type elli
 npm run test:ellipsoid-cech                                     # ellipsoidal Čech complex (true nerve)
 node scripts/run_test_files.mjs test/wing.test.mjs              # 2D wing complex (flag / Rips-type)
 node scripts/run_test_files.mjs test/box.test.mjs               # box filtration (nerve, step-quantized)
-node scripts/run_test_files.mjs test/kfold.test.mjs             # k-fold cover complex
+node scripts/run_test_files.mjs test/kfold.test.mjs             # order-k Delaunay mosaic
 node scripts/run_test_files.mjs test/witness.test.mjs           # Euclidean witness complex
 node scripts/run_test_files.mjs test/distance.test.mjs          # diagram distances
 node scripts/run_test_files.mjs test/representations.test.mjs   # landscapes, images, Betti curves
@@ -3087,7 +3076,7 @@ sizes, machines, browsers or thread counts).
 │   Rust engines                           │
 │   ├── tda-core: complexes (Rips, alpha,  │
 │   │   Čech, Delaunay–Čech, witness,      │
-│   │   k-fold cover, coupled alpha,       │
+│   │   order-k mosaic, coupled alpha,       │
 │   │   ellipsoid, wing, box, cubical),    │
 │   │   triangulations, persistence,       │
 │   │   zigzag, representatives,           │
@@ -3107,11 +3096,11 @@ values, the Čech and Delaunay–Čech complexes, farthest-point subsampling, th
 weak witness complex, the Rips-type ellipsoid complex, the ellipsoidal Čech
 complex (the nerve over the same ellipsoids), a 2D wing complex (flag /
 Rips-type, never a nerve), the box filtration (a nerve, by Helly for boxes),
-the k-fold cover and the chromatic and coupled alpha complexes. The weighted regular
+the order-k Delaunay mosaic and the chromatic and coupled alpha complexes. The weighted regular
 triangulations, in 3D and in the plane, are the Rust core's
 (`rust/tda-core/src/triangulation`: exact predicates and Simulation of
 Simplicity, Geogram's tie rule in 3D and a consistent one in 2D), and so are the
-k-fold cover's exact signs (`exact.rs`). The box filtration touches neither,
+order-k mosaic's exact signs (`exact.rs`). The box filtration touches neither,
 being pure interval arithmetic.
 
 Arithmetic is double precision, so near-degenerate input carries rounding; exactly degenerate input
@@ -3131,7 +3120,7 @@ the Čech complex. The wing complex and the box filtration have no such oracle; 
 oracles in `rust/tda-core/tests/wing_oracles.rs` and
 `rust/tda-core/tests/box_oracles.rs`.
 The box filtration's oracles are an arrangement-vertex enumeration of its
-growth objective and an all-subset nerve simulator that never uses the Helly
+expansion objective and an all-subset nerve simulator that never uses the Helly
 shortcut.
 
 **Precision.** The triangulation *combinatorics* are decided by exact
@@ -3163,7 +3152,7 @@ A declared maximum
 is an address-space bound, not a promise that a browser or device can supply it.
 Desktop acceptance checks cover installed Chrome/Edge, Playwright Firefox/WebKit
 and real macOS Safari. iOS 27.1 Simulator Safari can load the same module and
-run small calls. In the million-point 3D alpha check it refuses growth after
+run small calls. In the million-point 3D alpha check it refuses expansion after
 reaching 2,581,528,576 bytes (2.40 GiB): `TOO_LARGE` reports that reached size
 and the next small call works.
 Physical iOS devices have not been measured. Rust's separate single-allocation
@@ -3302,9 +3291,9 @@ exact byte counts remain in details. Large-stage entry stores one phase id;
 examples include `edge list`, `coboundary columns`, `Delaunay triangulation`,
 `filtration`, `boundary matrix`, `cost matrix` and `transport plan`.
 
-Where a growth model is available, `details.estimatedMaxInput` is a rounded-down
+Where a scaling model is available, `details.estimatedMaxInput` is a rounded-down
 fresh-instance estimate, labelled by `estimateUnit` and (for grids/matrices)
-`estimatedInputShape`. `estimateMethod` states the growth, failed-request scaling,
+`estimatedInputShape`. `estimateMethod` states the scaling law, failed-request scaling,
 working-set allowance and exclusions. `capacityReference`, when present, is the
 measured capacity-benchmark success for the explicitly labelled uniform-data parameters.
 It is not a universal input limit. Discard retained handles before retrying;
@@ -3342,10 +3331,10 @@ iOS 27.1 Simulator Safari loads the 4 GiB module, runs small calls, and refuses 
 | alphaPersistence, weights uniform in [0, 0.01), points uniform in the unit cube [0,1]^3, no cutoff, coeff 2 | 8388608 | 8388608 | 8388608 | 10000000 |
 | cechPersistence, points uniform in the unit square [0,1]^2, maxRadius Infinity, maxSimplexDim 1, coeff 2. In dimension 2 this is the Delaunay-Cech persistence | 4194304 | 4194304 | 4194304 | 10000000 |
 | cechPersistence, points uniform in the unit cube [0,1]^3, maxRadius Infinity, maxSimplexDim 3, coeff 2. There is no delaunayCechPersistence export; in dimension 3 this call is the Delaunay-Cech persistence of the whole triangulation | 1048576 | 1048576 | 1048576 | 2097152 |
-| kFoldCoverPersistence, points uniform in the unit cube [0,1]^3, k 2, maxSquaredRadius omitted (Infinity), maxSimplexDim 2, coeff 2 | 65536 | 65536 | 65536 | 131072 |
+| orderKDelaunayMosaicPersistence, points uniform in the unit cube [0,1]^3, k 2, maxSquaredRadius omitted (Infinity), maxSimplexDim 2, coeff 2 | 65536 | 65536 | 65536 | 131072 |
 | cubicalPersistence, construction 'T' (the default), values uniform in [0,1], shape [side, side]. Size is the side length | 8192 | 8192 | 8192 | 16384 |
 | cubicalPersistence, construction 'T' (the default), values uniform in [0,1], shape [side, side, side]. Size is the side length | 256 | 256 | 256 | 256 |
-| witnessComplex, witnesses uniform in the unit cube [0,1]^3, landmarks = max(4, min(n, round(sqrt(n)))), maxSquaredRelaxation 0.05, maxSimplexDim 1 | 1048576 | 1048576 | 1048576 | 1048576 |
+| witnessComplex, witnesses uniform in the unit cube [0,1]^3, landmarks = max(4, min(n, round(sqrt(n)))), maxAlphaSquare 0.05, maxSimplexDim 1 | 1048576 | 1048576 | 1048576 | 1048576 |
 | zigzagPersistence, a path on n vertices: insert the vertices, insert the n-1 edges, remove the edges in reverse, remove the vertices in reverse. Every operation has a value equal to its index. Size is n | 4194304 | 4194304 | 4194304 | 10000000 |
 | volumeOptimalCycles, dim 2, the single longest finite H2 pair of the unweighted 3D alpha complex of a unit-cube cloud (ties: smaller birth, then smaller death). Building that complex is setup, outside the 60 s call budget. Size is the number of points | 1048576 | 1048576 | 1048576 | 2097152 |
 | diagramBottleneck of two diagrams, each n finite pairs, birth uniform in [0,1], death = birth + 0.05 + 0.95 * uniform. Size is n | 16384 | 16384 | 16384 | 32768 |
@@ -3365,7 +3354,7 @@ Next tested size and stop by runtime. The 4 GiB check's memory refusals are `TOO
 | Alpha 3D weighted | 16777216 TOO_LARGE (see "Checked WebAssembly capacity overflow") | 16777216 TOO_LARGE | 16777216 TOO_LARGE | ceiling 10000000; returned ok |
 | Cech 2D | 8388608 TOO_LARGE | 8388608 TOO_LARGE | 8388608 TOO_LARGE | ceiling 10000000; returned ok |
 | Cech 3D | 2097152 TOO_LARGE | 2097152 TOO_LARGE | 2097152 TOO_LARGE | 4194304 timeout at 60000 ms |
-| k-fold cover | 131072 timeout at 60 s | 131072 timeout at 60 s | 131072 timeout at 60 s | 262144 timeout at 60000 ms |
+| order-k Delaunay mosaic | 131072 timeout at 60 s | 131072 timeout at 60 s | 131072 timeout at 60 s | 262144 timeout at 60000 ms |
 | Cubical 2D | 16384 TOO_LARGE | 16384 TOO_LARGE | 16384 TOO_LARGE | 32768 timeout at 60000 ms |
 | Cubical 3D | 512 TOO_LARGE | 512 TOO_LARGE | 512 TOO_LARGE | 512 timeout at 60000 ms |
 | Witness complex | 2097152 timeout at 60 s | 2097152 timeout at 60 s | 2097152 timeout at 60 s | 2097152 timeout at 60000 ms |
@@ -3392,7 +3381,7 @@ uses the existing instance-recovery path. It reports `RangeError` with
 ceiling of 2,147,483,647 bytes as `limitBytes` (or a lower declared module maximum).
 `declaredMaxBytes` still identifies the module maximum. Amortized reserves also
 check the capacity Vec would request after doubling. A buffer that grows past
-that ceiling where the package does not check its growth is refused by Rust's
+that ceiling where the package does not check its expansion is refused by Rust's
 standard library before any allocation, without its size. A panic hook in the
 main and ladder modules records it, and it is reported the same way, with
 `details.capacityOverflow: true` and `requestedBytes` 2,147,483,648, the

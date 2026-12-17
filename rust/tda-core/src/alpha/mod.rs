@@ -442,23 +442,23 @@ pub fn delaunay_cech_bulk_flat(
 
 /// The persistence of the weighted alpha complex in one call, as the npm
 /// package's `alphaPersistence(points, { weights, maxSquaredRadius,
-/// flatTolerance, coeff })`: [`alpha_bulk_flat`], then [`Bulk::persistence`]
-/// over Z/`coeff_field`; homology up to dimension 3. Returns the pairs and
-/// what the flattening did (`None` without it).
+/// flatTolerance, coeff })`. The diagram-only path calls
+/// [`alpha_boundary_flat`] followed by [`AlphaBoundary::into_diagram`] over the
+/// prime field of order `coeff_field`. It returns pairs through dimension 3
+/// and the optional flattening information. For `complex: true` the npm
+/// wrapper instead uses [`alpha_diagram_and_complex`].
 ///
-/// The npm options: `coords` holds `[x, y, z, weight]` per point (npm's
-/// `weights`, default all 0); `maxSquaredRadius` is `max_squared_radius`
-/// (npm's default `Infinity`: a non-positive value or NaN keeps every
-/// simplex here); `flatTolerance` is `flat_tolerance` (default `None`);
-/// `coeff` is `coeff_field` (default 2); `minPersistence` (default 0) is
-/// [`crate::min_persistence::is_long`] applied to the pairs; `complex: true`
-/// is [`alpha_bulk_flat`], [`Bulk::flat`] and [`Bulk::persistence`] called
-/// apart. An empty complex has an empty diagram (the field is still checked).
+/// `coords` holds `[x, y, z, weight]` per point (npm weights default to 0).
+/// `max_squared_radius` is the squared cutoff (infinity by default in npm).
+/// A non-positive value or NaN keeps every simplex here. `flat_tolerance`
+/// defaults to `None` and the npm coefficient defaults to 2. The wrapper
+/// applies [`crate::min_persistence::is_long`] to filter the pairs.
 ///
 /// # Errors
 ///
-/// Those of [`alpha_bulk_flat`], then of [`Bulk::persistence`] ("coefficient
-/// field must be a prime, got {p}" first).
+/// Construction errors from [`alpha_boundary_flat`] propagate first. Then
+/// [`AlphaBoundary::into_diagram`] checks the prime coefficient even for
+/// an empty complex and propagates any reduction error.
 pub fn alpha_persistence(
     coords: &[f64],
     max_squared_radius: f64,

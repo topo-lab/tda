@@ -2,7 +2,7 @@
 // every public function whose result depends on the regular triangulation
 // (alphaComplex/alphaPersistence on rank-3 and rank-2 input,
 // delaunayCechComplex/cechPersistence on points in dimension 1 to 3,
-// kFoldCoverComplex/kFoldCoverPersistence), on general-position, weighted,
+// orderKDelaunayMosaic/orderKDelaunayMosaicPersistence), on general-position, weighted,
 // cospherical, cocircular, near-degenerate, repeated and extreme-scale
 // input. Seeded and platform-independent (integer arithmetic on BigInt, and
 // + - * / and Math.sqrt on IEEE doubles only: no Math.sin or Math.cos, whose
@@ -225,7 +225,7 @@ export function cases() {
   dc('dcech 3D uniform 100 radius 0.2 dim 2', 3, uniform(100, 3, 780), 'cutoff', { maxRadius: 0.2, maxSimplexDim: 2 });
   for (const s of [1e-80, 1e80]) dc(`dcech 3D uniform 30 scaled ${s}`, 3, scaled(uniform(30, 3, 790), s), 'extreme scale');
 
-  // ---- k-fold cover ---------------------------------------------------------
+  // ---- order-k Delaunay mosaic ---------------------------------------------------------
   for (const [n, k] of [[8, 1], [8, 2], [12, 1], [12, 2], [12, 3], [20, 1], [20, 2], [20, 3], [20, 4], [40, 2], [40, 3]]) {
     add(`kfold uniform ${n} k=${k}`, 'kfold', 3, uniform(n, 3, 800 + 10 * n + k), { k }, 'general position');
   }

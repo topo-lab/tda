@@ -278,7 +278,7 @@ export async function runChecks(tda, experimental, ladder, env) {
 
   if (env.memory4gib) {
     if (env.memoryGrowthRefusal) {
-      env.stage = '9 iOS capacity-benchmark workload growth refusal and recovery';
+      env.stage = '9 iOS capacity-benchmark workload expansion refusal and recovery';
       extra.memory4gib = await largeWorkload(tda, true);
       flags.memory4gib = extra.memory4gib.recovered;
     } else {

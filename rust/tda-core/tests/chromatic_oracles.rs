@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use topolab_tda::alpha::FlatSimplices;
 use topolab_tda::chromatic_alpha::{
-    chromatic_alpha_complex, color_subcomplex, coupled_alpha_complex,
-    coupled_alpha_survivors_and_all_points, nested_alpha_complex,
+    chromatic_alpha_complex, chromatic_alpha_layers, color_subcomplex, coupled_alpha_complex,
+    coupled_alpha_subset_x_and_all_points,
 };
 use topolab_tda::persistence::complex_persistence;
 
@@ -77,7 +77,7 @@ fn shared_oracle_corpus_and_inclusions() {
         let layers: Vec<_> = colors.iter().map(|c| 2 * c + 1).collect();
         let count = layers.iter().max().unwrap() + 2;
         let nested =
-            nested_alpha_complex(&p, d, &layers, count as usize, f64::INFINITY, None).unwrap();
+            chromatic_alpha_layers(&p, d, &layers, count as usize, f64::INFINITY, None).unwrap();
         assert_eq!(k, nested.complex);
         for (j, row) in nested.rows.iter().enumerate() {
             let wanted: Vec<_> = (0..=j as u32).collect();
@@ -129,8 +129,7 @@ fn shared_oracle_corpus_and_inclusions() {
                 coupled_alpha_complex(&p, d, &colors, f64::INFINITY, None).unwrap()
             );
             let all_points =
-                coupled_alpha_survivors_and_all_points(&p, d, &colors, f64::INFINITY, None)
-                    .unwrap();
+                coupled_alpha_subset_x_and_all_points(&p, d, &colors, f64::INFINITY, None).unwrap();
             let mut expanded: Vec<_> = points
                 .iter()
                 .zip(&colors)
@@ -200,7 +199,7 @@ fn coordinates_shapes_colours_and_squared_radius_range() {
                 for build in [
                     chromatic_alpha_complex,
                     coupled_alpha_complex,
-                    coupled_alpha_survivors_and_all_points,
+                    coupled_alpha_subset_x_and_all_points,
                 ] {
                     let err = build(&coords, dim, &[0, 1], cut, cap).unwrap_err();
                     assert!(
@@ -208,7 +207,7 @@ fn coordinates_shapes_colours_and_squared_radius_range() {
                         "{err}"
                     );
                 }
-                assert!(nested_alpha_complex(&coords, dim, &[0, 1], 2, cut, cap)
+                assert!(chromatic_alpha_layers(&coords, dim, &[0, 1], 2, cut, cap)
                     .unwrap_err()
                     .to_string()
                     .contains(msg));

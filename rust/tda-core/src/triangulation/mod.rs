@@ -1,5 +1,5 @@
 //! Regular (weighted Delaunay) triangulations with exact predicates, the
-//! triangulations under the weighted alpha, Delaunay–Čech and k-fold cover
+//! triangulations under the weighted alpha, Delaunay–Čech and order-k Delaunay mosaic
 //! builders.
 //!
 //! * [`regular_triangulation_3d`]: sites `[x, y, z, w]`, the finite
@@ -9,7 +9,7 @@
 //!
 //! Inside the crate, `expansion` (Shewchuk's exact expansion arithmetic),
 //! `predicates` (filtered exact `orient3d` and the lifted power test with
-//! Simulation of Simplicity) and `exact` (the k-fold cover's exact signs)
+//! Simulation of Simplicity) and `exact` (the order-k mosaic's exact signs)
 //! give the builders their exact signs, in Geogram's conventions; they are
 //! not part of the supported API.
 //!
@@ -85,7 +85,7 @@ pub struct RegularTriangulation3 {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options3 {
     /// Refuse negative weights (the weighted alpha and Delaunay–Čech paths);
-    /// the k-fold cover passes non-positive weights.
+    /// the order-k Delaunay mosaic passes non-positive weights.
     pub require_non_negative_weights: bool,
     /// Morton priority: makes the Morton rank the perturbation
     /// priority (the Delaunay–Čech and k-fold paths); otherwise the input
@@ -759,7 +759,7 @@ pub(crate) fn triangulate_subsets(
     let insert = order::brio_order(memory_phase::capacity_collect!(0..n as u32));
     let t = delaunay3::regular_triangulation_subsets(&points, &insert, &exact).map_err(|_| {
         Error::InvalidInput(
-            "kfold_cover_complex_3d: exact level sites have affine rank below 3".into(),
+            "order_k_delaunay_mosaic_3d: exact level sites have affine rank below 3".into(),
         )
     })?;
     let mut hidden = memory_phase::capacity_repeat!(true, n, (n) as u64);

@@ -109,7 +109,7 @@ export function builderCases() {
   const cases = [];
   const add = (name, builder, args, opts = {}) => cases.push({ name, builder, args, fields: FIELDS, ...opts });
 
-  // k-fold cover (order-k Delaunay mosaic; exact nerve)
+  // order-k Delaunay mosaic
   add('kfold_k1_cloud20', 'kfold', [cloud(20, 3, 2020), 1, undefined, 3]);
   add('kfold_k2_cloud18', 'kfold', [cloud(18, 3, 1818), 2, undefined, 3]);
   add('kfold_k3_cloud30_cut', 'kfold', [cloud(30, 3, 3030), 3, 0.15, 2]);

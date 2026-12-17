@@ -22,8 +22,8 @@ const fixture = JSON.parse(
 
 /**
  * Tolerance for evaluating piecewise-linear vines at interpolated times
- * t = m + s between frames: knot times at simplex crossings and knot values
- * are computed in IEEE 754 f64, then re-interpolated between adjacent knots
+ * t = m + s between frames: breakpoint times at simplex crossings and breakpoint values
+ * are computed in IEEE 754 f64, then re-interpolated between adjacent breakpoints
  * when evaluating at t. Checked as |got - want| <= INTERP_TOL * max(1, |want|).
  */
 const INTERP_TOL = 1e-12;

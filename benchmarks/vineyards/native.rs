@@ -369,7 +369,7 @@ fn main() {
                 cycles.push(u128::from(c1.1 - c0.1));
                 (swaps, switches, vines) = (out.transpositions, out.switches, out.len());
             }
-            // The final pairing, from the last knot of every vine (not timed).
+            // The final pairing, from the last breakpoint of every vine (not timed).
             let all = tda_core::vineyard::vineyard(&view, &[&f1], -1.0, 2, None).unwrap();
             let mut pairs: Vec<(u32, i64)> = (0..all.len())
                 .map(|v| {

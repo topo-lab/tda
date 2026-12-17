@@ -3,7 +3,7 @@ message: "If you use this software, please cite it as below. For the algorithms 
 type: software
 title: "topolab TDA"
 abstract: "Topological data analysis for the browser and Node.js, in Rust compiled to WebAssembly, as the package @topolab/tda."
-version: "0.5.0"
+version: "0.6.0"
 license: MIT
 url: "https://topolab.ai/tda/docs/"
 authors:
@@ -52,7 +52,7 @@ references:
         given-names: "Bruno"
     license: "BSD-3-Clause"
     url: "https://github.com/BrunoLevy/geogram.psm.Delaunay"
-    notes: "The Rust triangulations behind the weighted alpha, Delaunay–Čech and k-fold cover builders follow its conventions (insertion semantics and the 3D symbolic perturbation). The PSM sources carry Copyright (c) 2000-2022 Inria; the repository's LICENSE reads Copyright (c) 2022, Bruno Levy."
+    notes: "The Rust triangulations behind the weighted alpha, Delaunay–Čech and order-k Delaunay mosaic builders follow its conventions (insertion semantics and the 3D symbolic perturbation). The PSM sources carry Copyright (c) 2000-2022 Inria; the repository's LICENSE reads Copyright (c) 2022, Bruno Levy."
   - type: conference-paper
     title: "The Gudhi Library: Simplicial Complexes and Persistent Homology"
     authors:

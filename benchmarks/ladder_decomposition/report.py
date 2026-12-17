@@ -22,8 +22,8 @@ FAMILIES = {
     "random": "random 2-complexes on 9 vertices, random monotone entry columns, 20% of lower entries \"never\" (seeded)",
     "realized-interval": "H_1 is exactly one interval module of CL(4), one case per interval",
     "realized-record-brick": "H_1 is N_k given by the record's 0/1 matrices (`rust/tda-core/tests/fixtures/ladder/cl4_courses.json`)",
-    "realized-universal-brick": "H_1 is N_k given by our matrices (`rust/tda-core/src/ladder/cl4_universal.rs`), a brick over every field",
-    "rips": "Rips thinning ladders: seeded noisy circles (60, 120, 200 points) and every other point of each, at radii r·k/4 with r = 1.2, 1.2, 0.6",
+    "realized-brick-over-every-field": "H_1 is N_k given by our matrices (`rust/tda-core/src/ladder/cl4_bricks.rs`), a brick over every field",
+    "rips": "Rips thinning models: seeded noisy circles (60, 120, 200 points) and every other point of each, at radii r·k/4 with r = 1.2, 1.2, 0.6",
 }
 
 
@@ -249,7 +249,7 @@ def write(cmp, t):
     w()
     w(f"Its labels I1…I55 were mapped to ours by decomposing the 55 realized interval modules over GF(2): each "
       f"gave a single summand in both engines. N1…N21 are mapped to N1…N21; the "
-      "realized universal bricks check that. Together the map is a bijection onto our 76 names.")
+      "realized bricks over every field check that. Together the map is a bijection onto our 76 names.")
     w()
     items = sorted(((k, v) for k, v in lm.items() if k.startswith("I")), key=lambda kv: int(kv[0][1:]))
     w("| commutazzio | ours | commutazzio | ours | commutazzio | ours | commutazzio | ours | commutazzio | ours |")
@@ -308,16 +308,16 @@ def write(cmp, t):
 
     # ---- field dependence
     rec = brick_splits(cmp, "realized-record-brick")
-    uni = brick_splits(cmp, "realized-universal-brick")
+    uni = brick_splits(cmp, "realized-brick-over-every-field")
     if rec:
         w("### Field dependence of the record's bricks")
         w()
         w("The record's N_k are given by integer matrices with entries 0 and 1 (`rust/tda-core/tests/fixtures/ladder/cl4_courses.json`). "
           "Over GF(p) the module those matrices define can have another isomorphism type, so the same filtration "
-          "decomposes differently at different p. Our universal N_k are bricks at every prime. From `compare.json` "
+          "decomposes differently at different p. Our N_k are bricks over every field. From `compare.json` "
           "(our answers; commutazzio's are in the agreement table):")
         w()
-        w("| prime | record N_k that come back as N_k alone | split | example of a split | universal N_k that come back as N_k alone |")
+        w("| prime | record N_k that come back as N_k alone | split | example of a split | our N_k that come back as N_k alone |")
         w("|---|---|---|---|---|")
         for p in sorted(rec):
             alone, split = rec[p]

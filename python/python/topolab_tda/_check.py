@@ -87,8 +87,8 @@ _CAMEL = re.compile(r"\b([a-z][a-z0-9]*)((?:[A-Z][a-z0-9]*)+)\b")
 
 def snake(message: str) -> str:
     """The npm package's camelCase names in ``message`` in snake_case
-    (``maxEdgeLength`` → ``max_edge_length``, ``kFoldCoverComplex`` →
-    ``k_fold_cover_complex``); other words are left alone."""
+    (``maxEdgeLength`` → ``max_edge_length``, ``orderKDelaunayMosaic`` →
+    ``order_k_delaunay_mosaic``); other words are left alone."""
 
     def one(m: re.Match[str]) -> str:
         head, tail = m.group(1), m.group(2)

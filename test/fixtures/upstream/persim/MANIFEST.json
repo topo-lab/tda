@@ -1215,7 +1215,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed 0.3.8 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
       "normalization": [
-        "Exact-landscape critical curves evaluated at their knots and midpoints.",
+        "Exact-landscape critical curves evaluated at their breakpoints and midpoints.",
         "Input-scaled absolute rounding allowance handles cancellation near zero."
       ],
       "tolerance": {
@@ -1242,7 +1242,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed 0.3.8 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
       "normalization": [
-        "Exact-landscape critical curves evaluated at their knots and midpoints.",
+        "Exact-landscape critical curves evaluated at their breakpoints and midpoints.",
         "Input-scaled absolute rounding allowance handles cancellation near zero."
       ],
       "tolerance": {
@@ -1269,7 +1269,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed 0.3.8 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
       "normalization": [
-        "Exact-landscape critical curves evaluated at their knots and midpoints.",
+        "Exact-landscape critical curves evaluated at their breakpoints and midpoints.",
         "Input-scaled absolute rounding allowance handles cancellation near zero."
       ],
       "tolerance": {
@@ -1296,7 +1296,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed 0.3.8 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
       "normalization": [
-        "Exact-landscape critical curves evaluated at their knots and midpoints.",
+        "Exact-landscape critical curves evaluated at their breakpoints and midpoints.",
         "Input-scaled absolute rounding allowance handles cancellation near zero."
       ],
       "tolerance": {

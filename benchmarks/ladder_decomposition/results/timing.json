@@ -90,7 +90,7 @@
    ]
   },
   {
-   "case": "realized_universal_N11",
+   "case": "realized_every_field_N11",
    "n": 4,
    "simplices": 508,
    "prime": 2,
@@ -139,7 +139,7 @@
    ]
   },
   {
-   "case": "realized_universal_N11",
+   "case": "realized_every_field_N11",
    "n": 4,
    "simplices": 508,
    "prime": 3,
@@ -188,7 +188,7 @@
    ]
   },
   {
-   "case": "realized_universal_N11",
+   "case": "realized_every_field_N11",
    "n": 4,
    "simplices": 508,
    "prime": 5,
@@ -237,7 +237,7 @@
    ]
   },
   {
-   "case": "realized_universal_N11",
+   "case": "realized_every_field_N11",
    "n": 4,
    "simplices": 508,
    "prime": 7,
@@ -286,7 +286,7 @@
    ]
   },
   {
-   "case": "realized_universal_N11",
+   "case": "realized_every_field_N11",
    "n": 4,
    "simplices": 508,
    "prime": 11,
@@ -335,7 +335,7 @@
    ]
   },
   {
-   "case": "realized_universal_N11",
+   "case": "realized_every_field_N11",
    "n": 4,
    "simplices": 508,
    "prime": 32749,

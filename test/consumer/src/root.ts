@@ -16,7 +16,6 @@ import {
   chromaticAlphaComplex,
   colorSubcomplex,
   coupledAlphaComplex,
-  nestedAlphaComplex,
   cubicalComplex,
   cubicalPersistence,
   delaunayCechComplex,
@@ -30,8 +29,8 @@ import {
   flatten,
   insertOp,
   isLoaded,
-  kFoldCoverComplex,
-  kFoldCoverPersistence,
+  orderKDelaunayMosaic,
+  orderKDelaunayMosaicPersistence,
   load,
   materialize,
   persistence,
@@ -60,6 +59,8 @@ import {
   type Complex,
   type ComplexLike,
   type ChromaticAlphaComplexOptions,
+  type ChromaticAlphaLayers,
+  type ChromaticAlphaLayersOptions,
   type CoupledAlphaComplexOptions,
   type CubicalComplex,
   type CubicalPersistenceOptions,
@@ -74,7 +75,7 @@ import {
   type Grid,
   type ImageBounds,
   type InsertOp,
-  type KFoldCoverComplex,
+  type OrderKDelaunayMosaic,
   type PersistenceImage,
   type PersistenceImageOptions,
   type PersistenceLandscapeOptions,
@@ -210,18 +211,19 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   const upper: Complex = coupledAlphaComplex(pointCloud([[-1, 0], [1, 0], [0, 1.5], [0, 0.4]]), coupledOpts);
   const lower: Simplex[] = materialize(upper).filter((s) => s.vertices.every((x) => colors[x] === 0));
   expect(upper.filtrations.length === 14 && lower.length === 7, 'coupled alpha: 14 and 7 simplices');
-  same(persistence(flatten(lower, 'squaredRadius')).pairs[1] ?? [], [1, 1.1736111111111112], 'survivors H1');
+  same(persistence(flatten(lower, 'squaredRadius')).pairs[1] ?? [], [1, 1.1736111111111112], 'subsetX H1');
   same(persistence(upper).pairs[1] ?? [], [], 'the whole coupled complex has no H1');
 
   const layerOpts: ChromaticAlphaComplexOptions = { colors: [0, 0, 1, 2] };
   const chromatic: Complex = chromaticAlphaComplex(tetra, layerOpts);
-  const layers = nestedAlphaComplex(tetra, { ...layerOpts, layerCount: 3 });
+  const prefixOptions: ChromaticAlphaLayersOptions = { ...layerOpts, layers: 3 };
+  const layers: ChromaticAlphaLayers = chromaticAlphaComplex(tetra, prefixOptions);
   const firstTwo: Uint32Array = colorSubcomplex(chromatic, layerOpts.colors, [0, 1]);
   same(firstTwo, Array.from(layers.rows[1]!), 'the second layer equals the induced two-colour subcomplex');
   same(layers.rows.map((row) => row.length), [3, 7, 15], 'nested subcomplexes of a tetrahedron');
 
-  // --- witness, k-fold cover ----------------------------------------------
-  const witnessOpts: WitnessComplexOptions = { landmarks: 10, maxSquaredRelaxation: 2, maxSimplexDim: 2 };
+  // --- witness, order-k Delaunay mosaic ----------------------------------------------
+  const witnessOpts: WitnessComplexOptions = { landmarks: 10, maxAlphaSquare: 2, maxSimplexDim: 2 };
   const witness: Complex = witnessComplex(pointCloud(witnessRows()), witnessOpts);
   expect(witness.filtrations.length === 127, `witness complex: ${witness.filtrations.length} simplices`);
   same(persistence(witness).pairs[1] ?? [], [0, 1.9171547161999998], 'witness H1');
@@ -229,12 +231,12 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   let seed = 1;
   const random = (): number => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const cube: PointCloud = pointCloud(Array.from({ length: 30 }, () => [random(), random(), random()]));
-  const cover: KFoldCoverComplex = kFoldCoverComplex(cube, { k: 2 });
-  expect(cover.mosaicVertices.length === 158 && cover.filtrations.length === 3439, 'k-fold cover size');
+  const cover: OrderKDelaunayMosaic = orderKDelaunayMosaic(cube, { k: 2 });
+  expect(cover.mosaicVertices.length === 158 && cover.filtrations.length === 3439, 'order-k Delaunay mosaic size');
   same(cover.mosaicVertices[0] ?? [], [0, 3], 'mosaic vertex 0');
-  expect(cover.diagnostics.intervalAnomalies === 0, 'k-fold diagnostics');
-  const K: BuilderPersistence<KFoldCoverComplex> = kFoldCoverPersistence(cube, { k: 2, coeff: 3 });
-  same(K.pairs.map((p) => p.length / 2), [65, 98, 38, 0], 'k-fold cover pairs per dimension');
+  expect(cover.diagnostics.incompleteRhomboidIntervals === 0, 'k-fold diagnostics');
+  const K: BuilderPersistence<OrderKDelaunayMosaic> = orderKDelaunayMosaicPersistence(cube, { k: 2, coeff: 3 });
+  same(K.pairs.map((p) => p.length / 2), [65, 98, 38, 0], 'order-k Delaunay mosaic pairs per dimension');
 
   // --- ellipsoids ----------------------------------------------------------
   const ellipse: PointCloud = pointCloud(ellipseRows);
@@ -264,7 +266,7 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   expect(a.filtrations.every((f, i) => Object.is(f, b.filtrations[i])), 'wings() normals reproduce the complex');
 
   // --- box filtration ------------------------------------------------------
-  const boxOpts: BoxFiltrationOptions = { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 };
+  const boxOpts: BoxFiltrationOptions = { stepSize: 0.1, weight: 0.5, maxSimplexDim: 2 };
   const ring: PointCloud = pointCloud(circle(12));
   const box: BoxFiltration = boxFiltration(ring, boxOpts);
   expect(box.numSteps === 19 && box.numEdges === 66 && box.diagnostics.iterationCapHits === 0, 'box filtration');
@@ -303,7 +305,7 @@ export async function useRoot(expectedVersion: string): Promise<void> {
 
   // --- vineyard ------------------------------------------------------------
   // Two vertices that exchange their values under an edge: one transposition,
-  // which switches the pairing; each of the two vines gets a knot at 1/2.
+  // which switches the pairing; each of the two vines gets a breakpoint at 1/2.
   const frames: Vec[] = [[1, 0, 2]];
   const repOpts: VineyardRepresentativesOptions = { times: [0, 0.5, 1], dims: [0] };
   const vineyardOptions: VineyardOptions = { minPersistence: 0, coeff: 2, representatives: repOpts };
@@ -312,7 +314,7 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   expect(vineReps !== undefined && vineReps.times.length === 6 && vineReps.coefficients.every((c) => c === 1), 'vineyard representatives');
   expect(vines.coeff === 2 && vines.transpositions === 1 && vines.switches === 1, 'vineyard counts');
   same(vines.offsets, [0, 3, 6], 'vineyard offsets');
-  same(vines.times, [0, 0.5, 1, 0, 0.5, 1], 'vineyard knot times');
+  same(vines.times, [0, 0.5, 1, 0, 0.5, 1], 'vineyard breakpoint times');
   same(vines.births, [1, 0.5, 1, 0, 0.5, 0], 'vineyard births');
   same(vines.birthSimplices, [1, 0, 0, 0, 1, 1], 'vineyard birth simplices');
   same(vines.deathSimplices, [2, 2, 2, -1, -1, -1], 'vineyard death simplices');

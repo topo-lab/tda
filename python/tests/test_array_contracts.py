@@ -251,9 +251,9 @@ def test_connected_diagram_checks_intervals_counts_and_metadata():
 )
 def test_thinning_requires_finite_nonnegative_lengths(lengths, error, message):
     with pytest.raises(error, match=message):
-        ladder.rips_thinning_ladder(SQUARE, keep=[True] * 4, edge_lengths=lengths)
+        ladder.rips_thinning_model(SQUARE, keep=[True] * 4, edge_lengths=lengths)
 
 
 def test_thinning_requires_an_array_mask():
     with pytest.raises(TypeError, match="keep"):
-        ladder.rips_thinning_ladder(SQUARE, keep=True, edge_lengths=[1])
+        ladder.rips_thinning_model(SQUARE, keep=True, edge_lengths=[1])

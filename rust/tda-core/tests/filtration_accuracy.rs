@@ -12,7 +12,7 @@
 //!   persistence pairs of the builder's order are those of the exact
 //!   values' order, simplex for simplex.
 //!
-//! The k-fold cover's radii are checked against its own exact reference in
+//! The order-k Delaunay mosaic's radii are checked against its own exact reference in
 //! `tests/kfold_exact_reference.rs`. `survey` (ignored) prints the
 //! comparison on the benchmark clouds.
 

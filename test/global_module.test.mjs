@@ -8,7 +8,7 @@
  * globalThis.module.
  *
  * The cases cover weighted alpha on 3D and planar input, Delaunay–Čech
- * in 3D and 2D, cechPersistence and the k-fold cover. The coupled-alpha
+ * in 3D and 2D, cechPersistence and the order-k Delaunay mosaic. The coupled-alpha
  * case builds the coupled complex and then the weighted alpha complex
  * of its points with weight 0 (test/coupled_alpha.test.mjs).
  */
@@ -79,12 +79,12 @@ const CASES = [
     () => plain(tda.cechPersistence(cloud3, { maxRadius: 10, maxSimplexDim: 3, coeff: 3, complex: true }))],
   ['cechPersistence, 2D, through Delaunay–Čech (0.2 buildCechComplexHandle)',
     () => plain(tda.cechPersistence(cloud2, { maxRadius: 10, complex: true }))],
-  ['kFoldCoverComplex, k = 2 (0.2 computeKFoldCoverComplex)',
-    () => plain(tda.kFoldCoverComplex(kfoldCloud, { k: 2 }))],
-  ['kFoldCoverPersistence with { complex: true }, k = 1 (0.2 computeKFoldCoverPipeline)',
-    () => plain(tda.kFoldCoverPersistence(kfoldCloud, { k: 1, complex: true }))],
-  ['persistence of kFoldCoverComplex, k = 2 (0.2 buildKFoldCoverComplexHandle)',
-    () => complexAndPersistence(tda.kFoldCoverComplex(kfoldCloud, { k: 2 }))],
+  ['orderKDelaunayMosaic, k = 2 (0.2 computeOrderKDelaunayMosaic)',
+    () => plain(tda.orderKDelaunayMosaic(kfoldCloud, { k: 2 }))],
+  ['orderKDelaunayMosaicPersistence with { complex: true }, k = 1 (0.2 computeOrderKDelaunayMosaicPipeline)',
+    () => plain(tda.orderKDelaunayMosaicPersistence(kfoldCloud, { k: 1, complex: true }))],
+  ['persistence of orderKDelaunayMosaic, k = 2 (0.2 buildOrderKDelaunayMosaicHandle)',
+    () => complexAndPersistence(tda.orderKDelaunayMosaic(kfoldCloud, { k: 2 }))],
   ['coupledAlphaComplex, then the weighted alpha complex of its points (0.2 computeCoupledAlphaComplex2D)',
     () => plain({
       coupled: tda.coupledAlphaComplex(coupledPoints, { colors: coupledColors }),

@@ -21,7 +21,9 @@ fn with_extras(
     Ok(o.into())
 }
 
-fn kfold_extras(x: kfold::KFoldExtras) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
+fn order_k_mosaic_extras(
+    x: kfold::OrderKMosaicExtras,
+) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
     let mut out = Vec::with_capacity(11);
     out.extend([
         ("mosaicVertices", copy_i32(&x.mosaic_vertices[..])?),
@@ -36,8 +38,8 @@ fn kfold_extras(x: kfold::KFoldExtras) -> Result<Vec<(&'static str, JsValue)>, J
             JsValue::from(x.num_exact_sign_fallbacks),
         ),
         (
-            "numIntervalAnomalies",
-            JsValue::from(x.num_interval_anomalies),
+            "numIncompleteRhomboidIntervals",
+            JsValue::from(x.num_incomplete_rhomboid_intervals),
         ),
         ("usedExactFallback", JsValue::from(x.used_exact_fallback)),
         ("squaredRadiusBound", JsValue::from(x.squared_radius_bound)),
@@ -237,8 +239,8 @@ pub fn delaunay_cech_complex_flat(
     .and_then(|(s, f)| with_extras(s, flattened_extras(f)))
 }
 
-#[wasm_bindgen(js_name = kFoldCoverComplexFlat)]
-pub fn kfold_cover_complex_flat(
+#[wasm_bindgen(js_name = orderKDelaunayMosaicFlat)]
+pub fn order_k_delaunay_mosaic_flat(
     points: &[f64],
     k: i32,
     max_squared_radius: f64,
@@ -248,11 +250,11 @@ pub fn kfold_cover_complex_flat(
     crate::oom::enter(29, 5);
     kfold::kfold_complex(points, k, max_squared_radius, max_simplex_dim)
         .map_err(throw)
-        .and_then(|(s, x)| with_extras(s, kfold_extras(x)?))
+        .and_then(|(s, x)| with_extras(s, order_k_mosaic_extras(x)?))
 }
 
-#[wasm_bindgen(js_name = kFoldCoverPipeline)]
-pub fn kfold_cover_pipeline(
+#[wasm_bindgen(js_name = orderKDelaunayMosaicPipeline)]
+pub fn order_k_delaunay_mosaic_pipeline(
     points: &[f64],
     k: i32,
     max_squared_radius: f64,
@@ -271,7 +273,7 @@ pub fn kfold_cover_pipeline(
         with_simplices.is_truthy(),
     )
     .map_err(throw)
-    .and_then(|(x, p)| pipeline(kfold_extras(x)?, p))
+    .and_then(|(x, p)| pipeline(order_k_mosaic_extras(x)?, p))
 }
 
 #[wasm_bindgen(js_name = ellipsoidRipsComplexFlat)]

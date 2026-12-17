@@ -96,7 +96,7 @@ export interface VineyardOptions {
   coeff?: number;
   /**
    * Leave out the vines whose `death − birth` is at most `minPersistence` at
-   * every knot; essential vines are always kept. A finite number `>= 0`.
+   * every breakpoint; essential vines are always kept. A finite number `>= 0`.
    * Default 0: only the vines that never leave the diagonal are left out.
    */
   minPersistence?: number;
@@ -113,12 +113,12 @@ const VINEYARD_KEYS: Keys<VineyardOptions> = { coeff: true, minPersistence: true
 
 /**
  * The vines of a homotopy, as typed arrays. Vine `v` is one class followed
- * through time: its knots are the entries `offsets[v] .. offsets[v + 1]` of
+ * through time: its breakpoints are the entries `offsets[v] .. offsets[v + 1]` of
  * `times`, `births`, `deaths`, `birthSimplices` and `deathSimplices`, in
  * time order: its state at time 0, at every switch of the pairing that
- * involves it, and at every frame. Between two consecutive knots its birth
- * and death are linear in time, so the knots are the whole vine. The times
- * of a vine's knots are non-decreasing, not strictly increasing: two knots
+ * involves it, and at every frame. Between two consecutive breakpoints its birth
+ * and death are linear in time, so the breakpoints are the whole vine. The times
+ * of a vine's breakpoints are non-decreasing, not strictly increasing: two breakpoints
  * share a time when a switch happens at time 0 or at a frame (where values
  * are tied), and when two crossings are equal within rounding.
  *
@@ -129,21 +129,21 @@ const VINEYARD_KEYS: Keys<VineyardOptions> = { coeff: true, minPersistence: true
 export interface Vineyard {
   /** The homology dimension of each vine (constant along it). */
   dims: Uint8Array;
-  /** Length `count + 1`; vine `v` owns the knots `offsets[v] .. offsets[v + 1]`. */
+  /** Length `count + 1`; vine `v` owns the breakpoints `offsets[v] .. offsets[v + 1]`. */
   offsets: Uint32Array;
-  /** The time of each knot: frame `m` is at time `m`. Non-decreasing along a vine; two knots may share a time. */
+  /** The time of each breakpoint: frame `m` is at time `m`. Non-decreasing along a vine; two breakpoints may share a time. */
   times: Float64Array;
-  /** The birth at each knot. */
+  /** The birth at each breakpoint. */
   births: Float64Array;
-  /** The death at each knot, `Infinity` for an essential class. */
+  /** The death at each breakpoint, `Infinity` for an essential class. */
   deaths: Float64Array;
-  /** The simplex (an index into the input complex) that creates the class from each knot to the next. */
+  /** The simplex (an index into the input complex) that creates the class from each breakpoint to the next. */
   birthSimplices: Uint32Array;
-  /** The simplex that destroys it from each knot to the next, `-1` for an essential class. */
+  /** The simplex that destroys it from each breakpoint to the next, `-1` for an essential class. */
   deathSimplices: Int32Array;
   /** The number of transpositions of adjacent simplices the homotopy made. */
   transpositions: number;
-  /** How many of them switched the pairing (each adds a knot to two vines). */
+  /** How many of them switched the pairing (each adds a breakpoint to two vines). */
   switches: number;
   /** The quantity the values measure (the complex's `scale`, `'value'` when it has none). */
   scale: Scale;
@@ -261,28 +261,28 @@ export interface CubicalVineyard {
   /** Homology dimension of each vine (constant along the vine). */
   dims: Uint8Array;
   /**
-   * Offsets into the knot arrays, of length `count + 1`; vine `v` owns knots
+   * Offsets into the breakpoint arrays, of length `count + 1`; vine `v` owns breakpoints
    * `offsets[v] .. offsets[v + 1]`.
    */
   offsets: Uint32Array;
-  /** Time coordinate of each knot; image `m` is at time `m`. Non-decreasing along a vine; two knots may share a time (see {@link Vineyard}). */
+  /** Time coordinate of each breakpoint; image `m` is at time `m`. Non-decreasing along a vine; two breakpoints may share a time (see {@link Vineyard}). */
   times: Float64Array;
-  /** The `birth` coordinate at each knot. */
+  /** The `birth` coordinate at each breakpoint. */
   births: Float64Array;
   /**
-   * The `death` coordinate at each knot, or `Infinity` for an essential
+   * The `death` coordinate at each breakpoint, or `Infinity` for an essential
    * class.
    */
   deaths: Float64Array;
   /**
-   * Cell that creates the class from each knot to the next, given as a
+   * Cell that creates the class from each breakpoint to the next, given as a
    * bitmap position (numbered as in {@link CubicalComplex}`.cells`:
    * `2 · shape[i] + 1` positions along axis `i`, row-major, so the pixel at
    * `(p0, p1, …)` is the cell at `(2 p0 + 1, 2 p1 + 1, …)`).
    */
   birthCells: Uint32Array;
   /**
-   * Cell that destroys the class from each knot to the next, given as a
+   * Cell that destroys the class from each breakpoint to the next, given as a
    * bitmap position, or `-1` for an essential class.
    */
   deathCells: Int32Array;
@@ -290,7 +290,7 @@ export interface CubicalVineyard {
   transpositions: number;
   /**
    * Number of transpositions that switched the persistence pairing (each
-   * switch adds a knot to two vines).
+   * switch adds a breakpoint to two vines).
    */
   switches: number;
   /** Common shape of the input images, slowest axis first. */
@@ -372,7 +372,7 @@ export interface RipsVineyardOptions {
   coeff?: number;
   /**
    * Minimum persistence threshold, a finite number `>= 0`. Omit vines whose
-   * `death − birth` is at most `minPersistence` at every knot; essential
+   * `death − birth` is at most `minPersistence` at every breakpoint; essential
    * vines are always kept. Default 0: omit only vines that never leave the
    * diagonal.
    */

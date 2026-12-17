@@ -19,9 +19,9 @@ The three packages call one Rust engine. In a browser and in Node.js it runs as 
 
 | Language | Package | Install | Needs |
 |---|---|---|---|
-| TypeScript, JavaScript | [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) on npm | `npm install @topolab/tda@0.5.0` | Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types |
-| Python | [`topolab-tda`](https://pypi.org/project/topolab-tda/) on PyPI | `pip install topolab-tda==0.3.0` | Python 3.10 or later, NumPy 1.23 or later |
-| Rust | [`topolab-tda`](https://crates.io/crates/topolab-tda) on crates.io | `cargo add topolab-tda@0.3.0` | Rust 1.85 or later |
+| TypeScript, JavaScript | [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) on npm | `npm install @topolab/tda@0.6.0` | Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types |
+| Python | [`topolab-tda`](https://pypi.org/project/topolab-tda/) on PyPI | `pip install topolab-tda==0.4.0` | Python 3.10 or later, NumPy 1.23 or later |
+| Rust | [`topolab-tda`](https://crates.io/crates/topolab-tda) on crates.io | `cargo add topolab-tda@0.4.0` | Rust 1.85 or later |
 
 None of them needs a C or C++ compiler. Each package's README says what it needs and what it was tested on: [npm](README.npm.md), [Python](python/README.md), [Rust](rust/tda-core/README.md).
 
@@ -83,7 +83,7 @@ A class that still persists at the end of the computed filtration has an infinit
 
 ## What it computes
 
-- Complexes of point clouds: alpha (unweighted or weighted), Rips, Čech and Delaunay–Čech, witness, k-fold cover, ellipsoid, wing, box, chromatic and coupled alpha complexes. Colour subsets and nested layers share simplex indices.
+- Complexes of point clouds: alpha (unweighted or weighted), Rips, Čech and Delaunay–Čech, witness, order-k Delaunay mosaic, ellipsoid, wing, box, chromatic and coupled alpha complexes. Colour subsets and nested layers share simplex indices.
 - Cubical complexes of images and volumes.
 - Persistent homology of any filtered complex, over Z/p for every prime p up to 2^31 − 1.
 - Zigzag persistence, and vineyards: the classes of a diagram followed through a homotopy.
@@ -110,7 +110,7 @@ Every feature is labelled Stable or Experimental: the tables are in the [npm](RE
 
 The documentation at [topolab.ai/tda/docs](https://topolab.ai/tda/docs/) is built from a separate repository; report a problem with it in this repository's issues.
 
-`cargo add topolab-tda@0.3.0` brings in the two support crates by itself; the Python wheel and the npm package have them compiled in.
+`cargo add topolab-tda@0.4.0` brings in the two support crates by itself; the Python wheel and the npm package have them compiled in.
 
 [MANUAL.md](MANUAL.md) is the full manual of the TypeScript package. The tests run every example in it as written.
 

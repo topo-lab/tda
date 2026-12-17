@@ -21,14 +21,14 @@ test('k-fold mosaic offsets take precedence over the fixed width', async t => {
   await tda.load();
   t.after(tda.unload);
   const points = tda.pointCloud([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]);
-  const reference = tda.kFoldCoverComplex(points, { k: 1 });
-  const build = engine().kFoldCoverComplexFlat;
-  t.mock.method(engine(), 'kFoldCoverComplexFlat', (...args) => {
+  const reference = tda.orderKDelaunayMosaic(points, { k: 1 });
+  const build = engine().orderKDelaunayMosaicFlat;
+  t.mock.method(engine(), 'orderKDelaunayMosaicFlat', (...args) => {
     const raw = build(...args);
     const offsets = Uint32Array.from({ length: raw.mosaicCount + 1 }, (_, i) => i * raw.mosaicWidth);
     return { ...raw, mosaicOffsets: offsets, mosaicWidth: undefined };
   });
-  assert.deepEqual(tda.kFoldCoverComplex(points, { k: 1 }), reference);
+  assert.deepEqual(tda.orderKDelaunayMosaic(points, { k: 1 }), reference);
 });
 
 test('wing geometry refuses a provenance code outside the protocol', async t => {

@@ -9,7 +9,7 @@
 //!   cover's order-2 sites, repeated points on the merged path) through the
 //!   entry point each family names, and 400 planar inputs in general
 //!   position: the set of cells and the hidden flags;
-//! * about 280,000 signs of the k-fold cover's exact predicates on random,
+//! * about 280,000 signs of the order-k mosaic's exact predicates on random,
 //!   lattice and near-spherical points.
 
 use std::collections::HashMap;
@@ -452,7 +452,7 @@ fn print_triangulation_lines() {
     });
 }
 
-// ---- the k-fold cover's exact signs -------------------------------------------
+// ---- the order-k mosaic's exact signs -------------------------------------------
 
 struct KfoldRng(u64);
 

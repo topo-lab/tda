@@ -4,7 +4,7 @@
  * `benchmarks/benchmark_zigzag.mjs`'s `heap_mb` column carries no signal: this
  * build exports neither `HEAPU8` nor `wasmMemory`, and Node's `arrayBuffers`
  * accounting reports a flat ~1.1 MB whatever the case. What can be measured is
- * process RSS growth across the single persistence call, with nothing else in
+ * process RSS expansion across the single persistence call, with nothing else in
  * the process.
  *
  * Usage:

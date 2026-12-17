@@ -299,11 +299,11 @@ impl FlatFiltration {
     }
 }
 
-/// The Rips thinning ladder: upper row the Rips filtration of `points`
+/// The Rips thinning model: upper row the Rips filtration of `points`
 /// (`count × dim`), lower row that of the points with `inLower[i] ≠ 0`, at
 /// the strictly increasing edge lengths `thresholds` (the API's `edgeLengths`), simplices up to `max_dim` (`maxSimplexDim`).
-#[wasm_bindgen(js_name = ripsThinningLadder)]
-pub fn rips_thinning_ladder(
+#[wasm_bindgen(js_name = ripsThinningModel)]
+pub fn rips_thinning_model(
     points: &[f64],
     dim: u32,
     in_lower: &[u8],
@@ -312,7 +312,7 @@ pub fn rips_thinning_ladder(
 ) -> Result<FlatFiltration, JsError> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(27, 1);
-    api::rips_thinning_ladder(points, dim, in_lower, thresholds, max_dim)
+    api::rips_thinning_model(points, dim, in_lower, thresholds, max_dim)
         .map(|inner| FlatFiltration { inner })
         .map_err(err)
 }

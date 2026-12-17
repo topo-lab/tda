@@ -195,8 +195,6 @@ def call(fn: str, args: list[Any]) -> Any:
         return t.rivet_presentation(source, **kwargs(a[1] if len(a) > 1 else None))
     if fn == "augmentedArrangement":
         return arrangement_case(*a)
-    if fn == "nestedAlphaComplex":
-        return t.nested_alpha_complex(points(a[0]), **kwargs(a[1]))
     if fn == "colorSubcomplex":
         return t.color_subcomplex(t.Complex(**complex_(a[0])), a[1], a[2])
     if fn == "pointCloud":
@@ -246,8 +244,8 @@ def call(fn: str, args: list[Any]) -> Any:
         return getattr(ladder, snake(fn))(a[0], **kwargs(a[1]))
     if fn == "courseRank":
         return ladder.course_rank(a[0], a[1], **kwargs(a[2]))
-    if fn == "ripsThinningLadder":
-        return ladder.rips_thinning_ladder(points(a[0]), **kwargs(a[1]))
+    if fn == "ripsThinningModel":
+        return ladder.rips_thinning_model(points(a[0]), **kwargs(a[1]))
     if fn == "flattenLadderFiltration":
         return ladder.flatten_ladder_filtration(a[0])
     if fn == "intervalName":
@@ -257,7 +255,7 @@ def call(fn: str, args: list[Any]) -> Any:
     if fn == "clnCatalogue":
         return ladder.cln_catalogue(a[0])
     # The builders: (points, opts).
-    name = {"kFoldCoverComplex": "k_fold_cover_complex", "kFoldCoverPersistence": "k_fold_cover_persistence"}.get(fn, snake(fn))
+    name = {"orderKDelaunayMosaic": "order_k_delaunay_mosaic", "orderKDelaunayMosaicPersistence": "order_k_delaunay_mosaic_persistence"}.get(fn, snake(fn))
     return getattr(t, name)(points(a[0]), **kwargs(a[1] if len(a) > 1 else None))
 
 
@@ -300,7 +298,7 @@ def npm_shape(v: Any, field: str = "") -> Any:
     if isinstance(v, (list, tuple)):
         return [npm_shape(x, field) for x in v]
     if isinstance(v, dict):
-        return {k: npm_shape(x, k) for k, x in v.items()}
+        return {("lineSegments" if k == "line_segments" else k): npm_shape(x, k) for k, x in v.items()}
     return v
 
 
@@ -422,12 +420,12 @@ def test_record_has_every_function() -> None:
     expected = {
         "pointCloud", "ripsPersistence", "cubicalPersistence", "cubicalComplex", "persistence", "ripsComplex",
         "cechComplex", "cechPersistence", "delaunayCechComplex", "alphaComplex", "alphaPersistence",
-        "chromaticAlphaComplex", "colorSubcomplex", "nestedAlphaComplex", "coupledAlphaComplex", "witnessComplex", "kFoldCoverComplex", "kFoldCoverPersistence", "ellipsoids",
+        "chromaticAlphaComplex", "colorSubcomplex", "coupledAlphaComplex", "witnessComplex", "orderKDelaunayMosaic", "orderKDelaunayMosaicPersistence", "ellipsoids",
         "ellipsoidRipsComplex", "ellipsoidRipsPersistence", "ellipsoidCechComplex", "ellipsoidCechPersistence",
         "wings", "wingComplex", "wingPersistence", "boxFiltration", "boxFiltrationPersistence", "zigzagPersistence",
         "volumeOptimalCycles", "bettiNumbers", "bettiCurve", "persistenceLandscape", "persistenceImage",
         "diagramBottleneck", "diagramWasserstein", "vineyard", "cubicalVineyard", "ripsVineyard", "materialize",
-        "flatten", "prepareComplex", "ripsThinningLadder", "flattenLadderFiltration", "intervalName",
+        "flatten", "prepareComplex", "ripsThinningModel", "flattenLadderFiltration", "intervalName",
         "intervalApproximation", "decomposeCL4", "courseRank", "cl4Catalogue", "clnCatalogue",
         "connectedPersistenceDiagram", "functionRipsPresentation", "degreeRipsPresentation", "bifiltrationPresentation",
         "bigradedBetti", "fiberedBarcode", "coarsenPresentation", "firepPresentation", "parseRivetInput",

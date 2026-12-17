@@ -98,7 +98,7 @@ fn rips(points: usize) -> Complex {
 
 fn check(small: &[(String, u64)], large: &[(String, u64)], cells: (u32, u32)) {
     for ((name, a), (_, b)) in small.iter().zip(large) {
-        // Logarithmic growth: a few doublings more per growing array.
+        // Logarithmic expansion: a few doublings more per growing array.
         assert!(
             *b <= a + 160 && *b <= 800,
             "{name}: {a} allocations on {} cells, {b} on {}",

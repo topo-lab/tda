@@ -169,7 +169,7 @@ export function materialize(
  * numbers; anything else is refused rather than truncated.
  */
 export function flatten(simplices: Simplex[], scale: Scale = 'value'): Complex {
-  oneOf(scale, 'scale', ['edgeLength', 'radius', 'squaredRadius', 'squaredRelaxation', 'epsilon', 'growthRadius', 'value'] as const);
+  oneOf(scale, 'scale', ['edgeLength', 'radius', 'squaredRadius', 'alphaSquare', 'epsilon', 'stepLength', 'value'] as const);
   if (!Array.isArray(simplices)) throw new TypeError(`simplices must be an array of { vertices, filtration }, got ${kind(simplices)}`);
   const offsets = new Uint32Array(simplices.length + 1);
   let total = 0;

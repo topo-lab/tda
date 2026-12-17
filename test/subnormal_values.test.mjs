@@ -26,7 +26,7 @@ const valueOf = (cx, want) => {
 };
 
 test('k-fold, k = 1: the edge [0, 1] of the four points is born at Number.MIN_VALUE', () => {
-  const cx = tda.kFoldCoverComplex(cloud, { k: 1 });
+  const cx = tda.orderKDelaunayMosaic(cloud, { k: 1 });
   assert.deepStrictEqual(cx.mosaicVertices, [[0], [1], [2], [3]]);
   assert.strictEqual(valueOf(cx, [0, 1]), Number.MIN_VALUE);
 });
@@ -37,7 +37,7 @@ test('alpha: the same edge is born at Number.MIN_VALUE', () => {
 });
 
 test('no value of either complex is NaN', () => {
-  for (const cx of [tda.kFoldCoverComplex(cloud, { k: 1 }), tda.alphaComplex(cloud)]) {
+  for (const cx of [tda.orderKDelaunayMosaic(cloud, { k: 1 }), tda.alphaComplex(cloud)]) {
     for (const v of cx.filtrations) assert.ok(!Number.isNaN(v));
   }
 });
@@ -65,7 +65,7 @@ test('alpha refuses overflow and preserves large finite values', () => {
       }
     }
     if (!heavy) {
-      const k = tda.kFoldCoverComplex(cloudN, { k: 2 });
+      const k = tda.orderKDelaunayMosaic(cloudN, { k: 2 });
       for (const v of k.filtrations) assert.ok(!Number.isNaN(v), `scale ${scale}: k-fold`);
     }
   }

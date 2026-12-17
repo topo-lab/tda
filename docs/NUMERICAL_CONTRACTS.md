@@ -56,7 +56,7 @@ that decides it is exact).
 ## Alpha and k-fold filtration values
 
 Every filtration value of the alpha complex (weighted or not, every
-affine rank) and of the k-fold cover is:
+affine rank) and of the order-k mosaic is:
 
 - within 2^-44 relatively (at most 512 ulps) of the exact value the
   definition gives on the builder's simplices: the squared radius of the
@@ -73,7 +73,7 @@ This includes negative weighted values. Exact zeros, including cancellation
 against a weight, are valid. Coupled alpha applies the same check when it
 rounds a birth from binary128. At the limits of the double range, if the
 edge midpoint lies in both cells, it rounds the squared half-length once
-from the original coordinates. The k-fold cover retains its rounding to
+from the original coordinates. The order-k Delaunay mosaic retains its rounding to
 signed zero or infinity outside the double range.
 
 The smallest positive double is 2^-1074. With rounding to nearest, ties to
@@ -171,7 +171,7 @@ scaled by 2^-600 and 2^500) against it, and its ignored `survey` test
 reports the error distribution on larger inputs.
 `rust/tda-core/tests/subnormal_values.rs` checks the range where the
 contract is the nearest double: 3,000 power spheres at scales 2^-545 to
-2^-508, 15 alpha clouds from 2^-540 to 2^-512 and the k-fold cover at k = 1
+2^-508, 15 alpha clouds from 2^-540 to 2^-512 and the order-k Delaunay mosaic at k = 1
 on them, an edge at (1/2 + 2^-56) 2^-1074, and the values or range errors on
 400 clouds from 2^-1000 to 2^1000 with weights up to the largest doubles;
 `kfold_exact_reference.rs` checks lattices at k = 1 and 2 scaled into the
@@ -467,9 +467,9 @@ exact byte counts remain in details. Large-stage entry stores one phase id;
 examples include `edge list`, `coboundary columns`, `Delaunay triangulation`,
 `filtration`, `boundary matrix`, `cost matrix` and `transport plan`.
 
-Where a growth model is available, `details.estimatedMaxInput` is a rounded-down
+Where a scaling model is available, `details.estimatedMaxInput` is a rounded-down
 fresh-instance estimate, labelled by `estimateUnit` and (for grids/matrices)
-`estimatedInputShape`. `estimateMethod` states the growth, failed-request scaling,
+`estimatedInputShape`. `estimateMethod` states the scaling law, failed-request scaling,
 working-set allowance and exclusions. `capacityReference`, when present, is the
 measured capacity-benchmark success for the explicitly labelled uniform-data parameters.
 It is not a universal input limit. Discard retained handles before retrying;
@@ -502,7 +502,7 @@ uses the existing instance-recovery path. It reports `RangeError` with
 ceiling of 2,147,483,647 bytes as `limitBytes` (or a lower declared module maximum).
 `declaredMaxBytes` still identifies the module maximum. Amortized reserves also
 check the capacity Vec would request after doubling. A buffer that grows past
-that ceiling where the package does not check its growth is refused by Rust's
+that ceiling where the package does not check its expansion is refused by Rust's
 standard library before any allocation, without its size. A panic hook in the
 main and ladder modules records it, and it is reported the same way, with
 `details.capacityOverflow: true` and `requestedBytes` 2,147,483,648, the

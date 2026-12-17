@@ -34,7 +34,7 @@ const objects=[
  [()=>ladder.clnCatalogue(4),['cl4Indices','names','dimensionVectors']],
  [()=>ladder.intervalApproximation(...tiny),['intervals','compressed','delta','deltaTilde']],
  [()=>ladder.decomposeCL4(...tiny),['courseRanks','multiplicities']],
- [()=>ladder.ripsThinningLadder(Float64Array.of(0,0),2,Uint8Array.of(1),Float64Array.of(1),0),['offsets','vertices','lower','upper']]
+ [()=>ladder.ripsThinningModel(Float64Array.of(0,0),2,Uint8Array.of(1),Float64Array.of(1),0),['offsets','vertices','lower','upper']]
 ];
 for(const [create,fields] of objects)for(const field of fields)test('ladder '+field+' getter recovers and rejects its old handle',()=>{
  ladder.__ladder_unload();

@@ -66,13 +66,13 @@ const BUILDERS = {
   alphaComplex: () => tda.alphaComplex(P3),
   'alphaComplex (weighted)': () => tda.alphaComplex(P3, { weights: Array.from({ length: 14 }, (_, i) => 0.001 * (i % 4)) }),
   coupledAlphaComplex: () => tda.coupledAlphaComplex(cloud(8, 2, 3), { colors: [0, 1, 0, 1, 0, 1, 0, 1] }),
-  witnessComplex: () => tda.witnessComplex(P3, { landmarks: 8, maxSquaredRelaxation: 0.2, maxSimplexDim: 3 }),
-  kFoldCoverComplex: () => tda.kFoldCoverComplex(P3, { k: 2 }),
+  witnessComplex: () => tda.witnessComplex(P3, { landmarks: 8, maxAlphaSquare: 0.2, maxSimplexDim: 3 }),
+  orderKDelaunayMosaic: () => tda.orderKDelaunayMosaic(P3, { k: 2 }),
   ellipsoidRipsComplex: () => tda.ellipsoidRipsComplex(P2, { neighbors: 4, axes: 2, maxEdgeLength: 1 }),
   ellipsoidCechComplex: () => tda.ellipsoidCechComplex(P2, { neighbors: 4, axes: 2, maxRadius: 0.5 }),
   wingComplex: () => tda.wingComplex(P2, { q: 0.5, theta: 1, normals: 4, maxEpsilon: 1 }),
-  boxFiltration: () => tda.boxFiltration(P2, { stepSize: 0.1, growth: 0.5, maxSimplexDim: 3 }),
-  'boxFiltration (lattice: many ties)': () => tda.boxFiltration(grid, { stepSize: 0.25, growth: 0.5, maxSimplexDim: 3 })
+  boxFiltration: () => tda.boxFiltration(P2, { stepSize: 0.1, weight: 0.5, maxSimplexDim: 3 }),
+  'boxFiltration (lattice: many ties)': () => tda.boxFiltration(grid, { stepSize: 0.25, weight: 0.5, maxSimplexDim: 3 })
 };
 
 test('O1: every builder lists each simplex increasing, in the documented order', () => {
@@ -88,11 +88,11 @@ test("O1: each builder's xPersistence with complex: true returns its complex in 
     ripsPersistence: () => tda.ripsComplex(P2, { maxEdgeLength: 0.6, maxSimplexDim: 2 }),
     cechPersistence: () => tda.cechPersistence(P2, { maxRadius: 0.3, complex: true }).complex,
     alphaPersistence: () => tda.alphaPersistence(P3, { complex: true }).complex,
-    kFoldCoverPersistence: () => tda.kFoldCoverPersistence(P3, { k: 2, complex: true }).complex,
+    orderKDelaunayMosaicPersistence: () => tda.orderKDelaunayMosaicPersistence(P3, { k: 2, complex: true }).complex,
     ellipsoidRipsPersistence: () => tda.ellipsoidRipsPersistence(P2, { neighbors: 4, axes: 2, maxEdgeLength: 1, complex: true }).complex,
     ellipsoidCechPersistence: () => tda.ellipsoidCechPersistence(P2, { neighbors: 4, axes: 2, maxRadius: 0.5, complex: true }).complex,
     wingPersistence: () => tda.wingPersistence(P2, { q: 0.5, theta: 1, normals: 4, maxEpsilon: 1, complex: true }).complex,
-    boxFiltrationPersistence: () => tda.boxFiltrationPersistence(P2, { stepSize: 0.1, growth: 0.5, complex: true }).complex
+    boxFiltrationPersistence: () => tda.boxFiltrationPersistence(P2, { stepSize: 0.1, weight: 0.5, complex: true }).complex
   };
   for (const [name, get] of Object.entries(fused)) assertIncreasingAndOrdered(get(), name);
 });

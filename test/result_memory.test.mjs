@@ -35,8 +35,8 @@ function cloud(n, d, seed) {
   return { coords: out, d };
 }
 
-/** The growth of the module's memory during `run`, on a fresh instance. */
-async function growth(run) {
+/** The expansion of the module's memory during `run`, on a fresh instance. */
+async function memoryIncrease(run) {
   tda.unload();
   await tda.load();
   const before = memory.buffer.byteLength;
@@ -53,8 +53,8 @@ const CASES = [
 
 for (const [name, bound, run] of CASES) {
   test(`${name}: returning the complex costs less wasm memory than ${bound === 1 ? 'one copy' : `${bound} of a copy`} of it`, async () => {
-    const without = await growth(() => run(false));
-    const withComplex = await growth(() => run(true));
+    const without = await memoryIncrease(() => run(false));
+    const withComplex = await memoryIncrease(() => run(true));
     const c = withComplex.result.complex;
     const copy = 4 * c.vertices.length + 12 * c.filtrations.length + 4;
     assert.ok(copy > 2 ** 20, `a complex of ${copy} bytes is too small to measure`);

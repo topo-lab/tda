@@ -135,7 +135,7 @@ function ellipsoidCech2d(dataset, glyphsOn) {
 // short bars entirely (measured on dogbone: the neck loop vanishes at a step of
 // 0.3).
 const BOX_STEP = { noisy_circle_2d: 0.1, ellipse_2d: 0.1, dogbone_2d: 0.1 };
-const BOX_GROWTH = 0.5;
+const BOX_WEIGHT = 0.5;
 
 function box2d(dataset) {
   const stepSize = BOX_STEP[dataset];
@@ -144,12 +144,12 @@ function box2d(dataset) {
     dataset,
     complex: 'box',
     title: 'Box filtration',
-    params: `stepSize ${stepSize} | growth ${BOX_GROWTH} | maxSimplexDim 2 | filtration = step x stepSize`,
+    params: `stepSize ${stepSize} | weight ${BOX_WEIGHT} | maxSimplexDim 2 | filtration = step x stepSize`,
     note: 'bar endpoints are grid values: diagrams at different stepSize are not comparable',
     build: (tda, data) => ({
       result: tda.boxFiltration(cloudOf(data), {
         stepSize,
-        growth: BOX_GROWTH,
+        weight: BOX_WEIGHT,
         maxSimplexDim: 2,
         boxes: true,
       }),
@@ -194,11 +194,11 @@ function kfold3d(dataset, k) {
     id: `${dataset}-kfold${k}`,
     dataset,
     complex: 'kfold',
-    title: `k-fold cover, k=${k}`,
+    title: `order-k Delaunay mosaic, k=${k}`,
     params: `k ${k} | maxSquaredRadius ${bound} | maxSimplexDim 3 | filtration = squared radius`,
     note: 'mosaic vertex i is a k-subset of input points, drawn at the barycenter of its subset',
     build: (tda, data) => {
-      const result = tda.kFoldCoverComplex(cloudOf(data), { k, maxSquaredRadius: bound, maxSimplexDim: 3 });
+      const result = tda.orderKDelaunayMosaic(cloudOf(data), { k, maxSquaredRadius: bound, maxSimplexDim: 3 });
       return {
         result,
         positions: mosaicVertexPositions(result.mosaicVertices, data.points, 3),

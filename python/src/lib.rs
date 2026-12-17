@@ -888,7 +888,10 @@ fn delaunay_cech_complex<'py>(
     flattenable_out(py, &s, f)
 }
 
-fn kfold_extras<'py>(py: Python<'py>, x: api::kfold::KFoldExtras) -> PyResult<Bound<'py, PyDict>> {
+fn order_k_mosaic_extras<'py>(
+    py: Python<'py>,
+    x: api::kfold::OrderKMosaicExtras,
+) -> PyResult<Bound<'py, PyDict>> {
     [
         ("mosaic_vertices", vec_out(py, x.mosaic_vertices)),
         ("mosaic_width", scalar_out(py, x.mosaic_width)),
@@ -902,8 +905,8 @@ fn kfold_extras<'py>(py: Python<'py>, x: api::kfold::KFoldExtras) -> PyResult<Bo
             scalar_out(py, x.num_exact_sign_fallbacks),
         ),
         (
-            "num_interval_anomalies",
-            scalar_out(py, x.num_interval_anomalies),
+            "num_incomplete_rhomboid_intervals",
+            scalar_out(py, x.num_incomplete_rhomboid_intervals),
         ),
         ("used_exact_fallback", scalar_out(py, x.used_exact_fallback)),
         (
@@ -916,7 +919,7 @@ fn kfold_extras<'py>(py: Python<'py>, x: api::kfold::KFoldExtras) -> PyResult<Bo
 
 /// `(complex, extras)`.
 #[pyfunction]
-fn kfold_cover_complex<'py>(
+fn order_k_delaunay_mosaic<'py>(
     py: Python<'py>,
     points: PyReadonlyArray1<'py, f64>,
     k: i32,
@@ -930,12 +933,12 @@ fn kfold_cover_complex<'py>(
     pair_out(
         py,
         simplices_out(py, &s),
-        kfold_extras(py, x).map(Bound::into_any),
+        order_k_mosaic_extras(py, x).map(Bound::into_any),
     )
 }
 
 #[pyfunction]
-fn kfold_cover_pipeline<'py>(
+fn order_k_delaunay_mosaic_pipeline<'py>(
     py: Python<'py>,
     points: PyReadonlyArray1<'py, f64>,
     k: i32,
@@ -955,7 +958,7 @@ fn kfold_cover_pipeline<'py>(
             with_simplices,
         )
     })?;
-    pipeline_out(py, p, kfold_extras(py, x))
+    pipeline_out(py, p, order_k_mosaic_extras(py, x))
 }
 
 #[pyfunction]
@@ -1300,7 +1303,7 @@ fn chromatic_alpha_complex<'py>(
     colors: PyReadonlyArray1<'py, f64>,
     max_squared_radius: f64,
     max_simplex_dimension: i32,
-    survivors_and_all_points: bool,
+    subset_x_and_all_points: bool,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (points, colors) = (owned(&points)?, owned(&colors)?);
     let s = call(py, || {
@@ -1310,7 +1313,7 @@ fn chromatic_alpha_complex<'py>(
             &colors,
             max_squared_radius,
             max_simplex_dimension,
-            survivors_and_all_points,
+            subset_x_and_all_points,
         )
     })?;
     PyTuple::new(
@@ -1860,7 +1863,7 @@ fn ladder_rips_thinning<'py>(
 ) -> PyResult<Bound<'py, PyAny>> {
     let (points, in_lower, thresholds) = (owned(&points)?, owned(&in_lower)?, owned(&thresholds)?);
     let f = ladder_call(py, || {
-        ladder::rips_thinning_ladder(&points, dim, &in_lower, &thresholds, max_dim)
+        ladder::rips_thinning_model(&points, dim, &in_lower, &thresholds, max_dim)
     })?;
     PyTuple::new(
         py,
@@ -1917,8 +1920,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
             wrap_pyfunction!(weighted_alpha_complex),
             wrap_pyfunction!(weighted_alpha_pipeline),
             wrap_pyfunction!(delaunay_cech_complex),
-            wrap_pyfunction!(kfold_cover_complex),
-            wrap_pyfunction!(kfold_cover_pipeline),
+            wrap_pyfunction!(order_k_delaunay_mosaic),
+            wrap_pyfunction!(order_k_delaunay_mosaic_pipeline),
             wrap_pyfunction!(ellipsoid_rips_complex),
             wrap_pyfunction!(ellipsoid_rips_pipeline),
             wrap_pyfunction!(ellipsoid_cech_complex),

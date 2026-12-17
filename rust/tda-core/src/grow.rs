@@ -5,10 +5,10 @@
 //! On wasm32 a buffer of more than 2,147,483,647 bytes has no `Layout`, so
 //! the doubling of a buffer past 1 GiB panics with "capacity overflow"
 //! before the allocator is asked, and the panic is a trap with no record
-//! of what was refused. These helpers check the growth first through
+//! of what was refused. These helpers check the expansion first through
 //! [`memory_phase`], which records the request and traps on purpose: the
 //! module reports it as `TOO_LARGE`, as it does when the allocator returns
-//! null. Native builds compile to the plain call; the growth policy is the
+//! null. Native builds compile to the plain call; the expansion policy is the
 //! standard library's on both.
 
 use std::collections::BinaryHeap;

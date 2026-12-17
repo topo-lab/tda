@@ -72898,7 +72898,7 @@
     "topRhomboids": 74,
     "clampedCells": 0,
     "exactSignFallbacks": 0,
-    "intervalAnomalies": 0,
+    "incompleteRhomboidIntervals": 0,
     "usedExactFallback": false,
     "squaredRadiusBound": 10.408705987794157
    },
@@ -73072,7 +73072,7 @@
      "topRhomboids": 74,
      "clampedCells": 2,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
      "squaredRadiusBound": 10.408705987794157
     },
@@ -73246,7 +73246,7 @@
       "topRhomboids": 74,
       "clampedCells": 2,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
       "squaredRadiusBound": 10.408705987794157
      }
@@ -73585,7 +73585,7 @@
     "topRhomboids": 262,
     "clampedCells": 0,
     "exactSignFallbacks": 0,
-    "intervalAnomalies": 0,
+    "incompleteRhomboidIntervals": 0,
     "usedExactFallback": false,
     "squaredRadiusBound": 10.408705987794157
    },
@@ -73925,7 +73925,7 @@
      "topRhomboids": 262,
      "clampedCells": 24,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
      "squaredRadiusBound": 10.408705987794157
     },
@@ -74265,7 +74265,7 @@
       "topRhomboids": 262,
       "clampedCells": 24,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
       "squaredRadiusBound": 10.408705987794157
      }
@@ -74966,7 +74966,7 @@
     "topRhomboids": 890,
     "clampedCells": 0,
     "exactSignFallbacks": 0,
-    "intervalAnomalies": 0,
+    "incompleteRhomboidIntervals": 0,
     "usedExactFallback": false,
     "squaredRadiusBound": 10.254453524344576
    },
@@ -75668,7 +75668,7 @@
      "topRhomboids": 890,
      "clampedCells": 312,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
      "squaredRadiusBound": 10.254453524344576
     },
@@ -76370,7 +76370,7 @@
       "topRhomboids": 890,
       "clampedCells": 312,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
       "squaredRadiusBound": 10.254453524344576
      }
@@ -77077,7 +77077,7 @@
     "topRhomboids": 638,
     "clampedCells": 0,
     "exactSignFallbacks": 0,
-    "intervalAnomalies": 0,
+    "incompleteRhomboidIntervals": 0,
     "usedExactFallback": false,
     "squaredRadiusBound": 10.875903795339866
    },
@@ -77785,7 +77785,7 @@
      "topRhomboids": 638,
      "clampedCells": 54,
      "exactSignFallbacks": 0,
-     "intervalAnomalies": 0,
+     "incompleteRhomboidIntervals": 0,
      "usedExactFallback": false,
      "squaredRadiusBound": 10.875903795339866
     },
@@ -78493,7 +78493,7 @@
       "topRhomboids": 638,
       "clampedCells": 54,
       "exactSignFallbacks": 0,
-      "intervalAnomalies": 0,
+      "incompleteRhomboidIntervals": 0,
       "usedExactFallback": false,
       "squaredRadiusBound": 10.875903795339866
      }

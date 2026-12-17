@@ -186,7 +186,7 @@ const FORMS = {
   ellipsoidCech: { arity: 6, object: 'computeEllipsoidCechComplex', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
   wing: { arity: 6, object: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },
   box: { arity: 7, object: 'computeBoxFiltration', pipeline: 'computeBoxFiltrationPipeline', handle: 'buildBoxFiltrationHandle' },
-  kfold: { arity: 4, object: 'computeKFoldCoverComplex', pipeline: 'computeKFoldCoverPipeline', handle: 'buildKFoldCoverComplexHandle' },
+  kfold: { arity: 4, object: 'computeOrderKDelaunayMosaic', pipeline: 'computeOrderKDelaunayMosaicPipeline', handle: 'buildOrderKDelaunayMosaicHandle' },
   alpha: { arity: 2, object: 'computeWeightedAlphaComplex', pipeline: 'computeWeightedAlphaPipeline', handle: 'buildWeightedAlphaComplexHandle' },
   witness: { arity: 5, object: 'computeEuclideanWitnessComplex' },
 };

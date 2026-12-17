@@ -1,6 +1,6 @@
 /**
  * Edge cases for the raw builder bindings: weighted alpha, Delaunay–Čech
- * (and cechPipeline in dimensions 1 to 3), the k-fold cover, both ellipsoid
+ * (and cechPipeline in dimensions 1 to 3), the order-k Delaunay mosaic, both ellipsoid
  * complexes, the wing complex, the box filtration, the two drawing-geometry
  * exports and the getPersistentPairs test hook. Below the TypeScript checks:
  * negative and out-of-range integers, NaN and infinite numbers, empty and
@@ -92,18 +92,18 @@ test('delaunayCechComplexFlat and cechPipeline in dimensions 1 to 3', () => {
   for (const d of INTS) attempt('delaunayCechComplexFlat', cloud(6, 3, 9), d, 1, 2);
 });
 
-test('kFoldCoverComplexFlat and kFoldCoverPipeline', () => {
+test('orderKDelaunayMosaicFlat and orderKDelaunayMosaicPipeline', () => {
   const inputs = [cloud(9, 3, 11), cloud(12, 3, 12), F(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1), F(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
     F(0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0), F(), F(0, 0), F(0, 0, 0), F(0, NaN, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1), [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]];
   for (const pts of inputs) {
     for (const [k, r2, dim] of [[1, 0, 3], [2, 0, 3], [3, 0, 2], [2, 0.5, 3], [2, -1, 3], [2, Infinity, 3], [2, NaN, 3], [0, 0, 3], [-1, 0, 3],
       [2, 0, -1], [2, 0, 0], [2, 0, 40], [100, 0, 3], [2147483647, 0, 3]]) {
-      attempt('kFoldCoverComplexFlat', pts, k, r2, dim);
-      attempt('kFoldCoverPipeline', pts, k, r2, dim, 2, true);
+      attempt('orderKDelaunayMosaicFlat', pts, k, r2, dim);
+      attempt('orderKDelaunayMosaicPipeline', pts, k, r2, dim, 2, true);
     }
-    for (const coeff of FIELDS) attempt('kFoldCoverPipeline', pts, 2, 0, 3, coeff, false);
+    for (const coeff of FIELDS) attempt('orderKDelaunayMosaicPipeline', pts, 2, 0, 3, coeff, false);
   }
-  for (const flag of FLAGS) attempt('kFoldCoverPipeline', cloud(9, 3, 11), 2, 0, 3, 2, flag);
+  for (const flag of FLAGS) attempt('orderKDelaunayMosaicPipeline', cloud(9, 3, 11), 2, 0, 3, 2, flag);
 });
 
 test('ellipsoidRips, ellipsoidCech (flat and pipeline) and computeEllipsoidGeometry', () => {

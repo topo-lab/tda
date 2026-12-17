@@ -1,8 +1,8 @@
-//! Growth-solver tests of [`super::solve_expansion`] (private, hence a child
+//! Expansion-solver tests of [`super::solve_expansion`] (private, hence a child
 //! module of `boxes.rs`); tests of the whole builder are in
 //! `tests/box_oracles.rs`.
 //!
-//! The oracle is the widest minimiser of the growth objective found by
+//! The oracle is the widest minimiser of the expansion objective found by
 //! enumerating the vertices of the hyperplane arrangement that its kinks
 //! induce: no convexity argument, where the solver uses L-natural-convex
 //! steepest descent. If that argument were wrong, the two would disagree.
@@ -13,7 +13,7 @@
     clippy::manual_range_contains
 )]
 
-use super::{expansion_cost, solve_expansion, Growth, Problem, Scratch, MAX_VARS};
+use super::{expansion_cost, solve_expansion, Expansion, Problem, Scratch, MAX_VARS};
 
 /// Deterministic 64-bit LCG.
 struct Rng(u64);
@@ -37,7 +37,7 @@ impl Rng {
 
 /// Eq. (2a) with w_x eliminated, written again so that the oracle uses
 /// nothing of the solver.
-fn oracle_cost(p: &Problem, alpha: f64, z: &Growth) -> f64 {
+fn oracle_cost(p: &Problem, alpha: f64, z: &Expansion) -> f64 {
     let mut coverage = 0.0;
     for r in &p.excess {
         let mut worst = 0.0;
@@ -54,7 +54,7 @@ fn oracle_cost(p: &Problem, alpha: f64, z: &Growth) -> f64 {
 }
 
 struct Plane {
-    normal: Growth,
+    normal: Expansion,
     offset: f64,
 }
 
@@ -98,7 +98,7 @@ fn arrangement_planes(p: &Problem) -> Vec<Plane> {
     planes
 }
 
-fn solve_dense(mut m: [Growth; MAX_VARS], mut rhs: Growth, n: usize) -> Option<Growth> {
+fn solve_dense(mut m: [Expansion; MAX_VARS], mut rhs: Expansion, n: usize) -> Option<Expansion> {
     for col in 0..n {
         let mut pivot = col;
         for row in col + 1..n {
@@ -133,7 +133,7 @@ fn solve_dense(mut m: [Growth; MAX_VARS], mut rhs: Growth, n: usize) -> Option<G
 }
 
 /// Widest minimiser by arrangement-vertex enumeration, and its cost.
-fn brute_force_expansion(p: &Problem, alpha: f64) -> (Growth, f64) {
+fn brute_force_expansion(p: &Problem, alpha: f64) -> (Expansion, f64) {
     let planes = arrangement_planes(p);
     let vars = p.num_vars;
     let total = planes.len();
@@ -256,19 +256,19 @@ fn expansion_matches_brute_force_vertex_enumeration() {
             let actual = solve_expansion(&p, alpha, &mut scratch);
             assert!(!actual.hit_iteration_cap);
             close(
-                expansion_cost(&p, alpha, &actual.growth),
+                expansion_cost(&p, alpha, &actual.expansion),
                 brute_cost,
                 1.0e-9,
             );
             for k in 0..p.num_vars {
-                close(actual.growth[k], expected[k], 1.0e-9);
-                if actual.growth[k] > 1.0e-9 {
+                close(actual.expansion[k], expected[k], 1.0e-9);
+                if actual.expansion[k] > 1.0e-9 {
                     nontrivial += 1;
                 }
             }
         }
     }
-    // Guard against a generator that only ever produces zero growth.
+    // Guard against a generator that only ever produces zero expansion.
     assert!(nontrivial > 200, "{nontrivial}");
 }
 
@@ -284,7 +284,7 @@ fn expansion_is_not_beaten_by_random_probes_3d() {
         let alpha = rng.uniform(0.0, 1.0);
         let actual = solve_expansion(&p, alpha, &mut scratch);
         assert!(!actual.hit_iteration_cap);
-        let actual_cost = expansion_cost(&p, alpha, &actual.growth);
+        let actual_cost = expansion_cost(&p, alpha, &actual.expansion);
         for _ in 0..400 {
             let mut z = [0.0; MAX_VARS];
             for k in 0..p.num_vars {
@@ -298,16 +298,16 @@ fn expansion_is_not_beaten_by_random_probes_3d() {
 // The header's 2D counterexample: the joint optimum refuses to cover a
 // diagonal point that a per-axis reading would cover.
 #[test]
-fn growth_does_not_separate_per_axis() {
+fn box_expansion_does_not_separate_per_axis() {
     let p = one_point(4, 2.0, &[1, 3]);
     let mut scratch = Scratch::default();
     let alpha = 0.6;
     let joint = solve_expansion(&p, alpha, &mut scratch);
     // Growing costs 0.4 per axis per unit and buys 0.6: the box stays, the
     // point uncovered, at cost alpha * 1.
-    assert_eq!(joint.growth[1], 0.0);
-    assert_eq!(joint.growth[3], 0.0);
-    let joint_cost = expansion_cost(&p, alpha, &joint.growth);
+    assert_eq!(joint.expansion[1], 0.0);
+    assert_eq!(joint.expansion[3], 0.0);
+    let joint_cost = expansion_cost(&p, alpha, &joint.expansion);
     close(joint_cost, 0.6, 1.0e-12);
     // Per axis each 1-D problem would grow fully, at cost 0.8: strictly worse.
     let mut separated = [0.0; MAX_VARS];
@@ -317,11 +317,11 @@ fn growth_does_not_separate_per_axis() {
     assert!(joint_cost < oracle_cost(&p, alpha, &separated));
     // Three axes: covering pays only from alpha >= 3 (1 - alpha), 0.75.
     let cube = one_point(6, 2.0, &[1, 3, 5]);
-    assert_eq!(solve_expansion(&cube, 0.7, &mut scratch).growth[1], 0.0);
+    assert_eq!(solve_expansion(&cube, 0.7, &mut scratch).expansion[1], 0.0);
     let above = solve_expansion(&cube, 0.8, &mut scratch);
-    close(above.growth[1], 1.0, 1.0e-12);
-    close(above.growth[3], 1.0, 1.0e-12);
-    close(above.growth[5], 1.0, 1.0e-12);
+    close(above.expansion[1], 1.0, 1.0e-12);
+    close(above.expansion[3], 1.0, 1.0e-12);
+    close(above.expansion[5], 1.0, 1.0e-12);
 }
 
 // Example 2.2: at alpha = 0.5 the 1-D objective is flat; the largest-optimal
@@ -332,11 +332,11 @@ fn flat_objective_takes_the_largest_optimal_expansion() {
     p.cap[1] = 1.0; // may grow up along axis 0 only
     let mut scratch = Scratch::default();
     let flat = solve_expansion(&p, 0.5, &mut scratch);
-    close(expansion_cost(&p, 0.5, &flat.growth), 0.5, 1.0e-12);
-    close(flat.growth[1], 1.0, 1.0e-12);
-    assert_eq!(solve_expansion(&p, 0.49, &mut scratch).growth[1], 0.0);
+    close(expansion_cost(&p, 0.5, &flat.expansion), 0.5, 1.0e-12);
+    close(flat.expansion[1], 1.0, 1.0e-12);
+    assert_eq!(solve_expansion(&p, 0.49, &mut scratch).expansion[1], 0.0);
     close(
-        solve_expansion(&p, 0.51, &mut scratch).growth[1],
+        solve_expansion(&p, 0.51, &mut scratch).expansion[1],
         1.0,
         1.0e-12,
     );

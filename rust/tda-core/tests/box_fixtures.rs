@@ -45,7 +45,7 @@ fn assert_result(mut b: BoxFiltration, case: &Case, prefix: &str, with_boxes: bo
     let numbers = [
         ("numSteps", f64::from(b.num_steps)),
         ("stepSize", b.step_size),
-        ("growth", b.alpha),
+        ("weight", b.alpha),
         ("maxBirthStep", f64::from(b.max_birth_step)),
         ("numEdges", b.num_edges as f64),
         ("diagnostics.expansions", b.num_expansions as f64),

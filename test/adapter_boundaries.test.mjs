@@ -107,15 +107,15 @@ test('FIRep with one unpaired generator preserves requested degree', async () =>
   }
 });
 
-test('connected diagrams preserve negative couplings and validate row metadata', async () => {
+test('connected diagrams preserve line segments with negative multiplicity and validate row metadata', async () => {
   await ladder.load();
   try {
     const a = { n: 2, dim: 0, coeff: 2, intervals: [{ upper: [1, 2], lower: [1, 2] }],
       deltaTilde: Int32Array.of(-1) };
-    const meta = { title: 'Signed coupling', provenance: 'Interval input' };
+    const meta = { title: 'Signed line segment', provenance: 'Interval input' };
     const cpd = ladder.connectedPersistenceDiagram(a, meta);
-    assert.equal(cpd.couplings[0].multiplicity, -1);
-    assert.match(cpd.couplings[0].note, /negative/);
+    assert.equal(cpd.lineSegments[0].multiplicity, -1);
+    assert.match(cpd.lineSegments[0].note, /negative/);
     assert.throws(() => ladder.connectedPersistenceDiagram(null, meta), /approximation/);
     assert.throws(() => ladder.connectedPersistenceDiagram({ ...a, intervals: null }, meta), /intervals/);
     assert.throws(() => ladder.connectedPersistenceDiagram(a, { ...meta, rows: [] }), /meta.rows/);

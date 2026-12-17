@@ -701,14 +701,14 @@ describe('flat API against the recorded object API', () => {
       complex: tda.ellipsoidCechComplex, fused: tda.ellipsoidCechPersistence, scale: 'radius', factor: 2 }),
     wing: (a) => ({ points: cloud(a[0], 2), opts: { q: a[1], theta: a[2], normals: a[3], maxSimplexDim: a[4], maxEpsilon: a[5] },
       complex: tda.wingComplex, fused: tda.wingPersistence, scale: 'epsilon' }),
-    box: (a) => ({ points: cloud(a[0], a[1]), opts: { stepSize: a[2], growth: a[3], maxSteps: a[4], maxSimplexDim: a[5], boxes: a[6] },
-      complex: tda.boxFiltration, fused: tda.boxFiltrationPersistence, scale: 'growthRadius' }),
+    box: (a) => ({ points: cloud(a[0], a[1]), opts: { stepSize: a[2], weight: a[3], maxSteps: a[4], maxSimplexDim: a[5], boxes: a[6] },
+      complex: tda.boxFiltration, fused: tda.boxFiltrationPersistence, scale: 'stepLength' }),
     kfold: (a) => ({ points: cloud(a[0], 3), opts: { k: a[1], ...(a[2] === undefined ? {} : { maxSquaredRadius: a[2] }), maxSimplexDim: a[3] },
-      complex: tda.kFoldCoverComplex, fused: tda.kFoldCoverPersistence, scale: 'squaredRadius' }),
+      complex: tda.orderKDelaunayMosaic, fused: tda.orderKDelaunayMosaicPersistence, scale: 'squaredRadius' }),
     alpha: (a) => ({ points: cloud(a[0].flatMap((q) => [q.x, q.y, q.z]), 3), opts: { weights: a[0].map((q) => q.weight) },
       complex: tda.alphaComplex, fused: tda.alphaPersistence, scale: 'squaredRadius' }),
-    witness: (a) => ({ points: cloud(a[0], a[1]), opts: { landmarks: a[2], maxSquaredRelaxation: a[3], maxSimplexDim: a[4] },
-      complex: tda.witnessComplex, scale: 'squaredRelaxation' }),
+    witness: (a) => ({ points: cloud(a[0], a[1]), opts: { landmarks: a[2], maxAlphaSquare: a[3], maxSimplexDim: a[4] },
+      complex: tda.witnessComplex, scale: 'alphaSquare' }),
   };
   /**
    * Čech: a coface takes the enclosing ball of any facet whose ball
@@ -885,7 +885,7 @@ describe('flat API against the recorded object API', () => {
 
   test('the merged Flat twins and computePersistenceFlat are gone', () => {
     for (const name of [
-      'computeRipsComplexFlat', 'computeWeightedAlphaComplexFlat', 'computeKFoldCoverComplexFlat',
+      'computeRipsComplexFlat', 'computeWeightedAlphaComplexFlat', 'computeOrderKDelaunayMosaicFlat',
       'computeEllipsoidRipsComplexFlat', 'computeWingComplexFlat', 'computeBoxFiltrationFlat', 'computePersistenceFlat',
       // merged by the integration (the Čech builders were another branch's)
       'computeCechComplexFlat', 'computeDelaunayCechComplexFlat', 'computeEllipsoidCechComplexFlat',

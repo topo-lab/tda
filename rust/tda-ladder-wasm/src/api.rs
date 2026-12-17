@@ -224,7 +224,7 @@ pub fn cl4_catalogue() -> Catalogue {
     }
 }
 
-/// The Rips thinning ladder, flattened like the input of the other
+/// The Rips thinning model, flattened like the input of the other
 /// functions.
 pub struct Filtration {
     pub n: u32,
@@ -234,7 +234,7 @@ pub struct Filtration {
     pub upper: Vec<u32>,
 }
 
-pub fn rips_thinning_ladder(
+pub fn rips_thinning_model(
     points: &[f64],
     dim: u32,
     in_lower: &[u8],
@@ -243,7 +243,7 @@ pub fn rips_thinning_ladder(
 ) -> Result<Filtration, LadderError> {
     let keep: Vec<bool> = in_lower.iter().map(|&x| x != 0).collect();
     let lf =
-        ladder::rips_thinning_ladder(points, dim as usize, &keep, thresholds, max_dim as usize)?;
+        ladder::rips_thinning_model(points, dim as usize, &keep, thresholds, max_dim as usize)?;
     let mut offsets = vec![0u32];
     let mut vertices = Vec::new();
     let mut lower = Vec::with_capacity(lf.len());

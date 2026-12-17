@@ -639,7 +639,7 @@ fn fast_triangle<const FILTER: bool>(wps: &[WeightedPoint]) -> Fast {
     let den_err = e_n * (2.0 * norm1(&n) + 3.0 * e_n) + gamma(3.0) * den;
     let h = 1.0 / (2.0 * den);
     if !FILTER {
-        // The squared radius only (the k-fold cover).
+        // The squared radius only (the order-k mosaic).
         return finish(
             wps,
             s,
@@ -1394,7 +1394,7 @@ pub fn power_sphere_exact(wps: &[WeightedPoint]) -> Sphere {
 /// The squared radius of [`power_sphere`] times `2^k`, rounded once (1 to
 /// 4 points, else a panic): within [`R2_RELATIVE_BOUND`] of the exact
 /// `r2 2^k` where that is a normal double, its nearest double otherwise.
-/// The k-fold cover takes its radii in the units of its scaled cloud this
+/// The order-k Delaunay mosaic takes its radii in the units of its scaled cloud this
 /// way, so that they are the same at every power-of-two scale.
 pub(crate) fn squared_radius_scaled(wps: &[WeightedPoint], k: i32) -> f64 {
     if wps.len() == 1 {

@@ -1,7 +1,7 @@
 tda-wasm box engine cases, format 1
 # Recorded by benchmarks/rust_box/differential.cpp (record 60) from the C++ builder
 # test/native/box_filtration.hpp, its edges through the core's flag builder (the module's old
-# path). Per case: d, args (step, growth, maxSteps, maxSimplexDim, keep), points, then
+# path). Per case: d, args (step, weight, maxSteps, maxSimplexDim, keep), points, then
 # `ok <fnv-1a 64 of the outputs> <numSteps> <numEdges> <iterationCapHits> <simplices>` or
 # `error <invalid|toolarge> <message>`. Never edit; append cases with a new tag.
 case random_0

@@ -5,7 +5,7 @@ topolab TDA is topological data analysis in Rust. It builds a filtered complex f
 ## Install
 
 ```bash
-pip install topolab-tda==0.3.0
+pip install topolab-tda==0.4.0
 ```
 
 It needs Python 3.10 or later and NumPy 1.23 or later, its only dependency. One wheel per platform serves every CPython from 3.10 on. Where no wheel fits, pip builds the package from its source distribution, which needs a Rust toolchain (1.85 or later).
@@ -59,8 +59,8 @@ print(diagram.pairs[1].tolist()) # [[1.0, 1.4142135623730951]]
 | Ellipsoidal Čech complex (a nerve) | `ellipsoid_cech_complex`, `ellipsoid_cech_persistence` | Experimental |
 | Wing complex (2D, a flag complex) | `wings`, `wing_complex`, `wing_persistence` | Experimental |
 | Box filtration (2D and 3D) | `box_filtration`, `box_filtration_persistence` | Experimental |
-| k-fold cover complex (multicover, fixed k) | `k_fold_cover_complex`, `k_fold_cover_persistence` | Stable |
-| Chromatic and coupled alpha (2D and 3D) | `chromatic_alpha_complex`, `coupled_alpha_complex`, `color_subcomplex`, `nested_alpha_complex` | Experimental |
+| order-k Delaunay mosaic (multicover, fixed k) | `order_k_delaunay_mosaic`, `order_k_delaunay_mosaic_persistence` | Stable |
+| Chromatic and coupled alpha (2D and 3D) | `chromatic_alpha_complex`, `coupled_alpha_complex`, `color_subcomplex` (use `layers` for nested layers) | Experimental |
 | Persistent homology of any explicit complex | `persistence` | Stable |
 | Zigzag persistence | `zigzag_persistence`, `insert_op`, `remove_op` | Stable |
 | Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubical_vineyard`, `rips_vineyard` | Stable |

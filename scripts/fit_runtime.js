@@ -76,5 +76,5 @@ function __oomEstimate(details) {
     if(fit<1 || (details.estimatedInputShape?.some(x=>x<1))) return;
     details.estimatedMaxInput=fit;
     details.estimateUnit=unit;
-    details.estimateMethod=law+' Invert requestedBytes and committedBytes pressure with growth degree '+degree+'; take the smaller of that and the full working-set model using 50% of fresh-instance headroom, bounded by the single-buffer ceiling'+(reference?' and cross-checked against the 2026-10-17 capacity benchmark at the stated parameters':'')+'. Round down. Discard retained handles first; fragmentation, data-dependent fill and later stages can reduce capacity. Estimate, not a guarantee.';
+    details.estimateMethod=law+' Invert requestedBytes and committedBytes pressure with scaling exponent '+degree+'; take the smaller of that and the full working-set model using 50% of fresh-instance headroom, bounded by the single-buffer ceiling'+(reference?' and cross-checked against the 2026-10-17 capacity benchmark at the stated parameters':'')+'. Round down. Discard retained handles first; fragmentation, data-dependent fill and later stages can reduce capacity. Estimate, not a guarantee.';
 }
