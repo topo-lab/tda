@@ -31,7 +31,7 @@ export function createCanvasPanel(computed, width, height) {
   const sorted = sortedFiniteSimplices(computed.simplices);
   const byDim = splitByDimension(sorted, 2);
   // The ellipsoid at value f: semi-axes radiusAt(f) * semiAxes ('radius'
-  // scale: f; 'edgeLength' scale: f / 2).
+  // scale: f; 'twiceRadius' scale: f / 2).
   const radiusAt = computed.result.scale === 'radius' ? (f) => f : (f) => f / 2;
 
   // Start slightly tilted so depth is visible before the first drag.
