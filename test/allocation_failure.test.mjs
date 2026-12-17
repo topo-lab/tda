@@ -78,3 +78,22 @@ test('every ladder input boundary refuses oversized copies and recovers',async()
  assert.equal(count,4);
  raw.__ladder_unload();
 });
+
+for (const [routine, args] of [
+  ['ripsComplexFlat', [3, Infinity, 2]],
+  ['boxFiltrationFlat', [3, 1, 0.5, 1, 2, false]],
+  ['ripsPersistenceFlat', [3, 2, Infinity, 2]],
+]) test(routine + ' capacity distinguishes the skeleton and homology limits', async () => {
+  const {__tda_create} = await import('../dist/pkg/tda_wasm.js');
+  const factory = __tda_create();
+  const result = await WebAssembly.instantiate(smallMemory(bytes), factory.imports());
+  factory.finalize(result.instance, result.module);
+  assert.throws(() => factory.exports[routine](new Float64Array(9*1024*1024), ...args), e => {
+    assert.equal(e.code, 'TOO_LARGE');
+    assert.equal(e.details.phase, 'input-copy');
+    const homology = routine === 'ripsPersistenceFlat';
+    assert.equal(e.details.parameters.maxSimplexDim, homology ? undefined : 2);
+    assert.equal(e.details.parameters.maxDim, homology ? 2 : undefined);
+    return true;
+  });
+});
