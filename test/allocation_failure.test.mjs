@@ -97,3 +97,40 @@ for (const [routine, args] of [
     return true;
   });
 });
+
+import { diagramOf } from '../dist/diagram_of.js';
+for (const phase of ['input-copy','output-copy']) test('shared filter reports its caller on '+phase, async () => {
+  await api.load(smallMemory(bytes));
+  const Real = globalThis.Float64Array;
+  const pairs = phase === 'input-copy' ? new Real(9*1024*1024) : Real.of(0,0,2);
+  if (phase === 'output-copy') globalThis.Float64Array = new Proxy(Real, {
+    construct(target, args, newTarget) {
+      if (args[0] instanceof Real) throw new RangeError('refused filtered pairs');
+      return Reflect.construct(target, args, newTarget);
+    }
+  });
+  try {
+    assert.throws(() => diagramOf(pairs, 1, 'value', 2, 1, 'cubicalPersistence'), e => {
+      assert.equal(e.code,'TOO_LARGE');
+      assert.equal(e.details.phase,phase);
+      assert.equal(e.details.function,'cubicalPersistence');
+      assert.match(e.message,/^cubicalPersistence:/);
+      assert.equal(e.details.estimatedMaxInput, undefined);
+      return true;
+    });
+  } finally { globalThis.Float64Array = Real; api.unload(); }
+});
+
+for (const matrix of [false,true]) test('Rips representatives report ripsPersistence for '+(matrix?'matrix':'points'), async () => {
+  const {__tda_create} = await import('../dist/pkg/tda_wasm.js');
+  const factory = __tda_create();
+  const result = await WebAssembly.instantiate(smallMemory(bytes),factory.imports());
+  factory.finalize(result.instance,result.module);
+  const solve = matrix ? factory.exports.ripsRepresentativesFromDistanceMatrixFlat : factory.exports.ripsRepresentativesFlat;
+  assert.throws(() => solve(new Float64Array(9*1024*1024), matrix ? 3072 : 3, 1, Infinity, 2, 1, 1, 0), e => {
+    assert.equal(e.details.phase,'input-copy');
+    assert.equal(e.details.function,'ripsPersistence');
+    assert.equal(e.details.estimatedMaxInput, undefined);
+    return true;
+  });
+});
