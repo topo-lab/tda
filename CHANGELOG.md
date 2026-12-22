@@ -6,9 +6,9 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.6.0] — npm package `@topolab/tda` (unreleased)
+## [0.6.0] — npm package `@topolab/tda`
 
-## [0.4.0] — Python package and Rust crate `topolab-tda` (unreleased)
+## [0.4.0] — Python package and Rust crate `topolab-tda`
 
 ### Breaking changes and migration
 
