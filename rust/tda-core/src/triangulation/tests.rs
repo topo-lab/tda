@@ -46,11 +46,9 @@ fn vol6(a: &[f64; 3], b: &[f64; 3], c: &[f64; 3], d: &[f64; 3]) -> f64 {
 /// Checks (1)-(3) of the module documentation.
 fn certify(pts: &[[f64; 3]], w: &[f64], tets: &[[u32; 4]]) {
     let mut st = PredicateStats::default();
-    let mut sc = Vec::new();
     let lift = Lift {
         weighted: w.iter().any(|&x| x != w[0]),
         tie: Tie::Lower,
-        expansions: true,
     };
     for t in tets {
         let p = |i: usize| &pts[t[i] as usize];
@@ -75,7 +73,6 @@ fn certify(pts: &[[f64; 3]], w: &[f64], tets: &[[u32; 4]]) {
                 [t[0], t[1], t[2], t[3], q],
                 lift,
                 &mut st,
-                &mut sc,
             );
             assert_eq!(s, 1, "site {q} in conflict with {t:?}");
         }
@@ -841,9 +838,8 @@ fn coordinates_and_weights_near_the_double_range_are_exact_or_refused() {
 }
 
 fn rt3(pts: &[[f64; 3]], h: &[f64], requested: &[u32]) -> Option<delaunay3::Triangulation3> {
-    let raw_rt3 = |order: &[u32]| {
-        delaunay3::regular_triangulation_3d(pts, h, order, Tie::Lower, true).unwrap()
-    };
+    let raw_rt3 =
+        |order: &[u32]| delaunay3::regular_triangulation_3d(pts, h, order, Tie::Lower).unwrap();
     let result = raw_rt3(requested);
     if !(0..pts.len()).any(|i| (i + 1..pts.len()).any(|j| pts[i] == pts[j])) {
         let morton = morton(pts);

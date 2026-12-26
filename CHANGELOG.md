@@ -10,6 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Points with many ties, such as a lattice, a sphere or rings, are triangulated
+  faster, in every function that needs their Delaunay triangulation: signs that
+  floating-point numbers leave open are now found in integers of a fixed size.
+  The alpha diagram of [..] takes [..] ms instead of [..] ms (as above, Rust).
 - Rust: `regular_triangulation_3d` returns the same tetrahedra in another
   order. The order was never documented; it depends only on the input and is
   the same in Rust and WebAssembly. An order-k Delaunay mosaic that is refused

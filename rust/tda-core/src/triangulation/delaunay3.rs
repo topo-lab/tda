@@ -67,7 +67,7 @@
 
 use super::glue::FacePairs;
 use super::predicates::{
-    collinear3d, orient3d, side4h_filter, side4h_slow, Frame, Lift, PredicateStats, Tie,
+    collinear3d, orient3d, side4h_exact, side4h_filter, Frame, Lift, PredicateStats, Tie,
 };
 use super::subset::SubsetSites;
 use crate::lanes::{F64x2, Real};
@@ -222,9 +222,7 @@ struct Tds<'a> {
     subsets: Option<&'a SubsetSites>,
     /// Per input index its weight (read past the filter only).
     w: &'a [f64],
-    /// The approximate heights' centre and error bound, unscaled.
-    frame: Frame,
-    /// The lifted test's settings (weights, tie rule, exact arithmetic).
+    /// The lifted test's settings (weights, tie rule).
     lift: Lift,
     /// The frame's error bound at the sites' scale of heights.
     eh: f64,
@@ -259,7 +257,6 @@ struct Tds<'a> {
     /// for each name that a cavity has needed.
     twin: Vec<u8>,
     pairs: FacePairs,
-    scratch: Vec<f64>,
 }
 
 impl<'a> Tds<'a> {
@@ -268,7 +265,6 @@ impl<'a> Tds<'a> {
         w: &'a [f64],
         order: &'a [u32],
         tie: Tie,
-        expansions: bool,
         subsets: Option<&'a SubsetSites>,
     ) -> Self {
         let n = pts.len();
@@ -304,12 +300,7 @@ impl<'a> Tds<'a> {
             id: order,
             subsets,
             w,
-            frame,
-            lift: Lift {
-                weighted,
-                tie,
-                expansions,
-            },
+            lift: Lift { weighted, tie },
             eh,
             eta,
             slack: if subsets.is_some() {
@@ -334,7 +325,6 @@ impl<'a> Tds<'a> {
             name: memory_phase::capacity_repeat!(0, n + 1, n as u64 + 1),
             twin: Vec::new(),
             pairs: FacePairs::default(),
-            scratch: Vec::new(),
         }
     }
 
@@ -574,20 +564,7 @@ impl<'a> Tds<'a> {
             return s < 0;
         }
         let w = ids.map(|i| self.w[i as usize]);
-        let height = std::array::from_fn(|i| {
-            let w = if self.lift.weighted { w[i] } else { 0.0 };
-            self.frame.height(p5[i], w).0
-        });
-        side4h_slow(
-            p5,
-            height,
-            w,
-            ids,
-            &self.frame,
-            self.lift,
-            &mut self.stats.predicates,
-            &mut self.scratch,
-        ) < 0
+        side4h_exact(p5, &w, &ids, self.lift, &mut self.stats.predicates) < 0
     }
 
     /// The first tetrahedron and the four hull cells around it: `None` if
@@ -971,8 +948,7 @@ impl<'a> Tds<'a> {
 /// it matters for speed only). Ties are broken by
 /// `tie`: with [`Tie::Lower`] the perturbation priorities are the indices
 /// into `pts`, with [`Tie::Raise`] the decreasing lexicographic order of
-/// the points. With `expansions` false the exact lifted test uses integers
-/// (see [`Lift::expansions`]). Every coordinate and weight must be finite
+/// the points. Every coordinate and weight must be finite
 /// and in the range `mod.rs` establishes, and `n < u32::MAX - 1` (the
 /// wrapper checks all three). More than 2^30 cells are refused.
 pub(crate) fn regular_triangulation_3d(
@@ -980,9 +956,8 @@ pub(crate) fn regular_triangulation_3d(
     w: &[f64],
     order: &[u32],
     tie: Tie,
-    expansions: bool,
 ) -> Result<Option<Triangulation3>, Error> {
-    let mut tds = Tds::new(pts, w, order, tie, expansions, None);
+    let mut tds = Tds::new(pts, w, order, tie, None);
     Ok(tds.build()?.then(|| tds.tetrahedra()))
 }
 
@@ -996,7 +971,7 @@ pub(crate) fn regular_triangulation_3d_walk_limit(
     order: &[u32],
     walk_limit: u64,
 ) -> Result<Option<Triangulation3>, Error> {
-    let mut tds = Tds::new(pts, w, order, Tie::Lower, true, None);
+    let mut tds = Tds::new(pts, w, order, Tie::Lower, None);
     tds.walk_limit = Some(walk_limit);
     let full = tds.build();
     full.map(|full| full.then(|| tds.tetrahedra()))
@@ -1009,7 +984,7 @@ pub(crate) fn regular_triangulation_subsets(
     sites: &SubsetSites,
 ) -> Result<Option<Triangulation3>, Error> {
     let w = memory_phase::capacity_repeat!(0.0, pts.len(), pts.len() as u64);
-    let mut tds = Tds::new(pts, &w, order, Tie::Lower, true, Some(sites));
+    let mut tds = Tds::new(pts, &w, order, Tie::Lower, Some(sites));
     Ok(tds.build()?.then(|| tds.tetrahedra()))
 }
 
@@ -1020,7 +995,7 @@ mod tests {
     use super::*;
 
     fn tds<'a>(pts: &[[f64; 3]], w: &'a [f64], order: &'a [u32]) -> Tds<'a> {
-        Tds::new(pts, w, order, Tie::Lower, true, None)
+        Tds::new(pts, w, order, Tie::Lower, None)
     }
 
     const PTS: [[f64; 3]; 9] = [

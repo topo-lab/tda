@@ -8,8 +8,9 @@
 //!   and the hidden sites.
 //!
 //! Inside the crate, `expansion` (Shewchuk's exact expansion arithmetic),
-//! `predicates` (filtered exact `orient3d` and the lifted power test with
-//! Simulation of Simplicity) and `exact` (the order-k mosaic's exact signs)
+//! `grid` (integers of a fixed size), `predicates` (filtered exact `orient3d`
+//! and the lifted power test with Simulation of Simplicity) and `exact` (the
+//! order-k mosaic's exact signs)
 //! give the builders their exact signs, in Geogram's conventions; they are
 //! not part of the supported API.
 //!
@@ -61,6 +62,7 @@ pub mod predicates;
 mod delaunay2;
 mod delaunay3;
 mod glue;
+pub(crate) mod grid;
 mod order;
 mod predicates2;
 
@@ -174,9 +176,7 @@ pub(crate) fn regular_triangulation_3d_with_order(
     let t = match Input3::new(coords, opts)? {
         Some(mut i) => {
             let insert = insertion.of(std::mem::take(&mut i.prep.spatial));
-            let expansions = i.prep.expansions;
-            delaunay3::regular_triangulation_3d(&i.pts, &i.w, &insert, i.tie, expansions)?
-                .map(|t| (i.prep, t))
+            delaunay3::regular_triangulation_3d(&i.pts, &i.w, &insert, i.tie)?.map(|t| (i.prep, t))
         }
         None => None,
     };
@@ -352,7 +352,7 @@ fn triangulate_plane(
     } else {
         Tie::Raise
     };
-    let t = match delaunay2::regular_triangulation_2d(&pts, &q, &insert, tie, prep.expansions) {
+    let t = match delaunay2::regular_triangulation_2d(&pts, &q, &insert, tie) {
         Ok(t) => t,
         Err(delaunay2::Flat) => {
             out.hidden.iter_mut().for_each(|x| *x = true);
@@ -399,9 +399,6 @@ struct Prepared {
     spatial: Vec<u32>,
     rank_to_row: Option<Vec<u32>>,
     site: Vec<u32>,
-    /// The exact lifted test may use expansions (see
-    /// [`predicates::Lift::expansions`]).
-    expansions: bool,
 }
 
 impl Prepared {
@@ -477,14 +474,13 @@ fn prepare(
     let s = exact_range_scale(&rows);
     // Check the original bits before scaling, so underflow cannot erase
     // the evidence needed by the range check.
-    let low = lowest_bits_after_scaling(&rows, axes, s)?;
+    check_lowest_bits(&rows, axes, s)?;
     let scaled = scale_rows(rows, s);
     Ok(Some(Prepared {
         rows: scaled,
         spatial,
         rank_to_row,
         site,
-        expansions: low.expansions(axes),
     }))
 }
 
@@ -508,36 +504,11 @@ pub(crate) fn lowest_bit(x: f64) -> i32 {
     }
 }
 
-/// The smallest lowest set bit of the scaled nonzero values per column of
-/// `[x, y, z, w]` rows (0 for a column that is all zeros) and whether the
-/// weights are not all equal.
-struct LowBits {
-    low: [i32; 4],
-    weighted: bool,
-}
-
-impl LowBits {
-    /// Whether every product of the exact lifted test is exact in
-    /// expansion arithmetic (see [`exact_range_scale`]): the sum of the
-    /// triangulated axes' lowest bits plus the lowest bit of the heights'
-    /// components (squares of the three coordinates and, with weights, the
-    /// weights), if below 2^0, at or above -1074.
-    fn expansions(&self, axes: &[usize]) -> bool {
-        let coordinate_bits: i32 = axes.iter().map(|&a| self.low[a]).sum();
-        let mut height_bits = 2 * *self.low[..3].iter().min().unwrap_or(&0);
-        if self.weighted {
-            height_bits = height_bits.min(self.low[3]);
-        }
-        coordinate_bits + height_bits.min(0) >= -1074
-    }
-}
-
 /// Checks that scaling `[x, y, z, w]` rows by 2^s (coordinates) and 2^(2s)
 /// (weights) is exact (no scaled value loses bits below 2^-1074) and that
 /// the exact orientations in the coordinates `axes` cannot underflow (their
-/// lowest set bits, summed, at or above -1074); returns the lowest set bits
-/// after scaling.
-fn lowest_bits_after_scaling(rows: &[f64], axes: &[usize], s: i32) -> Result<LowBits, Error> {
+/// lowest set bits, summed, at or above -1074).
+fn check_lowest_bits(rows: &[f64], axes: &[usize], s: i32) -> Result<(), Error> {
     let dim = axes.len();
     let mut low = [0i32; 4];
     let mut seen = [false; 4];
@@ -574,7 +545,7 @@ fn lowest_bits_after_scaling(rows: &[f64], axes: &[usize], s: i32) -> Result<Low
             ),
         ));
     }
-    Ok(LowBits { low, weighted })
+    Ok(())
 }
 
 /// `floor(log2(v))` for a finite `v > 0`.
@@ -621,34 +592,20 @@ const W_EXP: i32 = 993;
 /// the range of the arithmetic changes.
 ///
 /// Why `W_EXP` = 993 (overflow). After scaling, every coordinate has
-/// |x| < 2, so a coordinate difference is below 4, a square below 4 and
-/// |p|^2 below 12 (2D: 8), and every weight is below 2^994. A height
-/// difference h0 - h_k is then below 2^995 + 24, and so is every component
-/// of its expansion. In the exact lifted test (`side4h_exact`; 2D
-/// `side3h_exact`) the Delta_k are 3x3 (2D: 2x2) determinants of
-/// differences, below 6 * 4^3 < 2^9 (2D: 2 * 4^2 = 2^5), and each is
-/// multiplied by the components of a height difference with `scale`, which
-/// splits them: SPLITTER * b is finite for |b| < 2^1024 / (2^27 + 1), more
-/// than 2^996. The products are below 2^9 * 2^996 = 2^1005 and the four-term
-/// sum r (2D: three terms) below 2^1008: all finite. In the filters,
-/// |a_i|^2 - (w_i - w0) is below 2^995 + 48 and its products by the Delta_k
-/// below 2^1005. The perturbation terms are cubic (2D: quadratic) in the
-/// coordinates.
+/// |x| < 2, so a coordinate difference is below 4 and every weight is below
+/// 2^994. In the filters |a_i|^2 - (w_i - w0) is then below 2^995 + 48, the
+/// Delta_k are 3x3 (2D: 2x2) determinants of differences, below
+/// 6 * 4^3 < 2^9 (2D: 2 * 4^2 = 2^5), and their products are below 2^1005: all
+/// finite. The exact lifted test runs in integers, which do not overflow.
 ///
-/// Underflow, checked on every call (`lowest_bits_after_scaling`). Every
-/// expansion component is a multiple of the product of the lowest set bits
-/// of its factors, and a product of two components is exact while that
-/// product is at least 2^-1074. The orientations are determinants (each
+/// Underflow, checked on every call (`check_lowest_bits`). The orientations
+/// are computed in expansions: every component is a multiple of the product
+/// of the lowest set bits of its factors, and a product of two components is
+/// exact while that product is at least 2^-1074. They are determinants (each
 /// monomial one coordinate difference per axis): exact if
 /// L_x L_y L_z >= 2^-1074 (2D: L_u L_v), with L_a the smallest lowest set
 /// bit of the scaled nonzero coordinates on axis a; inputs that fail it are
-/// refused. The lifted test is a sum of terms Delta_k (h0 - h_k), whose
-/// height differences are sums of squares of coordinates and of weights, so
-/// every product is exact if L_x L_y L_z min(L_h, 1) >= 2^-1074 with
-/// L_h = min(L_x^2, L_y^2, L_z^2, L_w), L_w that of the scaled weights
-/// (when they differ). When that fails the exact lifted test runs in
-/// arbitrary-precision integers instead ([`predicates::Lift::expansions`]),
-/// so no input is refused for it. The scaling itself must be exact: every
+/// refused. The scaling itself must be exact: every
 /// scaled coordinate and weight keeps its lowest set bit at or above
 /// 2^-1074. Inputs of ordinary dynamic range pass with a wide margin
 /// (coordinates with 53-bit mantissas at unit scale give about 2^-160 for
@@ -816,10 +773,10 @@ mod range_contracts {
         }
         assert_eq!(exact_range_scale(&[0.; 4]), 0);
         let tiny = [f64::from_bits(1), 0., 0., 0.];
-        assert!(lowest_bits_after_scaling(&tiny, &[0, 1], 0).is_ok());
-        assert!(lowest_bits_after_scaling(&tiny, &[0, 1], -1).is_err());
+        assert!(check_lowest_bits(&tiny, &[0, 1], 0).is_ok());
+        assert!(check_lowest_bits(&tiny, &[0, 1], -1).is_err());
         let weighted = [0., 0., 0., 0., 1., 0., 0., f64::from_bits(2)];
-        assert!(lowest_bits_after_scaling(&weighted, &[0, 1], -1).is_err());
+        assert!(check_lowest_bits(&weighted, &[0, 1], -1).is_err());
     }
 
     #[test]

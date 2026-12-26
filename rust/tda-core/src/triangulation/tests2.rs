@@ -34,7 +34,6 @@ fn certify(pts: &[[f64; 2]], w: &[f64], tris: &[[u32; 3]]) {
     let lift = Lift {
         weighted: w.iter().any(|&x| x != w[0]),
         tie: Tie::Lower,
-        expansions: true,
     };
     for t in tris {
         let p = |i: usize| &pts[t[i] as usize];
@@ -225,7 +224,6 @@ fn geogram_rule_makes_the_output_depend_on_the_insertion_order() {
                 &order,
                 TieRule::Geogram,
                 Tie::Lower,
-                true,
                 None,
             )
             .expect("a square grid has rank two");
@@ -259,7 +257,6 @@ fn the_linear_scan_gives_the_same_triangulation() {
             &order,
             TieRule::Consistent,
             Tie::Lower,
-            true,
             Some(0),
         )
         .unwrap();
@@ -496,11 +493,11 @@ fn rt2(
     requested: &[u32],
 ) -> Result<delaunay2::Triangulation2, delaunay2::Flat> {
     let q = sites(pts, h);
-    let result = raw_rt2(pts, &q, requested, Tie::Lower, true);
+    let result = raw_rt2(pts, &q, requested, Tie::Lower);
     if !(0..pts.len()).any(|i| (i + 1..pts.len()).any(|j| pts[i] == pts[j])) {
         let morton = morton(pts);
-        let a = raw_rt2(pts, &q, &morton, Tie::Lower, true);
-        let b = raw_rt2(pts, &q, &order::brio_order(&morton), Tie::Lower, true);
+        let a = raw_rt2(pts, &q, &morton, Tie::Lower);
+        let b = raw_rt2(pts, &q, &order::brio_order(&morton), Tie::Lower);
         assert_eq!(
             a.is_ok(),
             b.is_ok(),

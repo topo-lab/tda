@@ -389,33 +389,6 @@ pub(crate) mod fixed {
         }
     }
 
-    /// h = e * f for an expansion `f` of any length: the sum over the
-    /// components f_j of `scale(e, f_j)` (each is strongly nonoverlapping,
-    /// so `sum` applies). `h` and `acc` must each hold `2 e.len() f.len()`
-    /// doubles, `tmp` `2 e.len()`.
-    pub fn mul(e: &[f64], f: &[f64], h: &mut [f64], acc: &mut [f64], tmp: &mut [f64]) -> usize {
-        if f.is_empty() || e.is_empty() {
-            return 0;
-        }
-        // Alternate between `h` and `acc` so that the result ends in `h`.
-        let mut n = if f.len() % 2 == 1 {
-            scale(e, f[0], h)
-        } else {
-            scale(e, f[0], acc)
-        };
-        for (j, &fj) in f.iter().enumerate().skip(1) {
-            let t = scale(e, fj, tmp);
-            // After component j the running sum is in `h` iff
-            // (f.len() - 1 - j) is even.
-            if (f.len() - 1 - j) % 2 == 0 {
-                n = sum(&acc[..n], &tmp[..t], h);
-            } else {
-                n = sum(&h[..n], &tmp[..t], acc);
-            }
-        }
-        n
-    }
-
     /// The expansion `e` with fewer components (Shewchuk's COMPRESS), the
     /// same value; zero is the empty expansion. `e` must be nonoverlapping
     /// with increasing magnitudes; `h` must hold `e.len()` doubles.

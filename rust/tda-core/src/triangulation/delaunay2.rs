@@ -474,18 +474,16 @@ impl<'a> Tds<'a> {
 /// inserting in `order` (a permutation of 0..n; speed only). The
 /// ties are broken by `tie` (priorities: the indices into `pts` for
 /// [`Tie::Lower`], the decreasing lexicographic order of the points `q` for
-/// [`Tie::Raise`]); with `expansions` false the exact lifted test uses
-/// integers. Every coordinate and weight must be finite and in the range
-/// `mod.rs` establishes, and `n < u32::MAX - 1` (the wrapper checks all
+/// [`Tie::Raise`]). Every coordinate and weight must be finite and in the
+/// range `mod.rs` establishes, and `n < u32::MAX - 1` (the wrapper checks all
 /// three).
 pub(crate) fn regular_triangulation_2d(
     pts: &[[f64; 2]],
     q: &[[f64; 4]],
     order: &[u32],
     tie: Tie,
-    expansions: bool,
 ) -> Result<Triangulation2, Flat> {
-    build(pts, q, order, TieRule::Consistent, tie, expansions, None)
+    build(pts, q, order, TieRule::Consistent, tie, None)
 }
 
 pub(crate) fn build(
@@ -494,7 +492,6 @@ pub(crate) fn build(
     order: &[u32],
     rule: TieRule,
     tie: Tie,
-    expansions: bool,
     walk_limit: Option<u64>,
 ) -> Result<Triangulation2, Flat> {
     #[cfg(target_arch = "wasm32")]
@@ -503,17 +500,7 @@ pub(crate) fn build(
     debug_assert_eq!(q.len(), n);
     debug_assert_eq!(order.len(), n);
     let weighted = q.first().is_some_and(|s0| q.iter().any(|s| s[3] != s0[3]));
-    let mut tds = Tds::new(
-        pts,
-        q,
-        rule,
-        Lift {
-            weighted,
-            tie,
-            expansions,
-        },
-        walk_limit,
-    );
+    let mut tds = Tds::new(pts, q, rule, Lift { weighted, tie }, walk_limit);
     let first = tds.create_first_triangle()?;
     let mut hint = 0u32;
     for &v in order {
@@ -548,7 +535,6 @@ fn walk_and_stamp_contracts() {
         &[0, 1, 2],
         TieRule::Consistent,
         Tie::Lower,
-        true,
         None
     )
     .is_err());
@@ -556,7 +542,6 @@ fn walk_and_stamp_contracts() {
     let lift = Lift {
         weighted: false,
         tie: Tie::Lower,
-        expansions: true,
     };
     let q: Vec<_> = pts.iter().map(|x| [x[0], x[1], 0., 0.]).collect();
     let mut t = Tds::new(&pts, &q, TieRule::Consistent, lift, None);

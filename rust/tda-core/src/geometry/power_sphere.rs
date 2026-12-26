@@ -55,8 +55,10 @@
 //! On the 100,000 uniform points of the benchmarks, tier 2 ran for 22,465
 //! of the squared radii the alpha builder computed (0.8%) and tier 3 never.
 //! The power distance's sign is filtered
-//! in double from tier 1's centre and `|x|^2` with their bounds, and
-//! computed exactly (tier 3) when the filter cannot decide.
+//! in double from tier 1's centre and `|x|^2` with their bounds. When the
+//! filter cannot decide, it is computed exactly, in integers of a fixed size
+//! ([`crate::triangulation::grid`]) or, for points that do not fit them, of
+//! any size (tier 3).
 
 use super::exact_int::{low_exponent, round_quotient, Int};
 use crate::triangulation::expansion::{two_diff, two_product, two_sum};
@@ -768,81 +770,6 @@ fn fast_tetrahedron<const CENTER: bool>(wps: &[WeightedPoint]) -> Fast {
 pub(crate) mod alpha_kernels {
     use super::*;
 
-    /// Whether every coordinate is an integer below 2^53 in magnitude (so
-    /// differences of two are exact) and every difference from `p0` is
-    /// below `limit`.
-    #[inline(always)]
-    fn small_integer_differences(ps: &[&[f64; 3]], limit: f64) -> bool {
-        let p0 = ps[0];
-        ps.iter().all(|p| {
-            (0..3).all(|k| {
-                p[k] == p[k].trunc() && p[k].abs() < 9.0e15 && (p[k] - p0[k]).abs() < limit
-            })
-        })
-    }
-
-    /// The sign of `(a - q) . (b - q)` when every coordinate is an integer
-    /// below 2^53 and the differences are below 2^24 (then the products and
-    /// their sum are exact, ties included); `None` otherwise.
-    #[cold]
-    #[inline(never)]
-    fn integer_dot_sign(a: &[f64; 3], b: &[f64; 3], q: &[f64; 3]) -> Option<i32> {
-        if !small_integer_differences(&[q, a, b], 16_777_216.0) {
-            return None;
-        }
-        let u = sub3(a, q);
-        let w = sub3(b, q);
-        Some(sign(dot(&u, &w)))
-    }
-
-    /// Decides the undecided (`2`) sides of an unweighted tetrahedron when
-    /// every coordinate is an integer below 2^53 and the differences from
-    /// vertex 0 are below 2^6 (differences of two below 2^7): every
-    /// operation of the barycentric signs (degree 6 in the differences, few
-    /// terms) is then exact below 2^53, so the computed signs are the exact
-    /// ones, ties included (integer lattices).
-    #[cold]
-    #[inline(never)]
-    fn integer_tetrahedron_sides(wps: &[WeightedPoint; 4], sides: &mut [i32; 4]) {
-        if !small_integer_differences(&[&wps[0].p, &wps[1].p, &wps[2].p, &wps[3].p], 64.0) {
-            return;
-        }
-        let p0 = &wps[0].p;
-        let v = [
-            sub3(&wps[1].p, p0),
-            sub3(&wps[2].p, p0),
-            sub3(&wps[3].p, p0),
-        ];
-        let b = [dot(&v[0], &v[0]), dot(&v[1], &v[1]), dot(&v[2], &v[2])];
-        let c = [
-            cross(&v[1], &v[2]),
-            cross(&v[2], &v[0]),
-            cross(&v[0], &v[1]),
-        ];
-        let d = dot(&v[0], &c[0]);
-        if d == 0.0 {
-            return;
-        }
-        let y = [0, 1, 2].map(|k| (b[0] * c[0][k] + b[1] * c[1][k]) + b[2] * c[2][k]);
-        let cs = [0, 1, 2].map(|k| (c[0][k] + c[1][k]) + c[2][k]);
-        let all = [
-            sign(2.0 * (d * d) - dot(&y, &cs)),
-            sign(dot(&y, &c[0])),
-            sign(dot(&y, &c[1])),
-            sign(dot(&y, &c[2])),
-        ];
-        for i in 0..4 {
-            if sides[i] == 2 {
-                sides[i] = all[i];
-            }
-        }
-    }
-
-    #[inline(always)]
-    fn sign(x: f64) -> i32 {
-        (x > 0.0) as i32 - (x < 0.0) as i32
-    }
-
     /// `(1 + W)^3` for the absolute term, `W` the largest |weight|.
     #[inline(always)]
     fn weight_factor(w: &[f64]) -> f64 {
@@ -1003,9 +930,6 @@ pub(crate) mod alpha_kernels {
                 }
             }
         }
-        if !W && sides.contains(&2) {
-            integer_tetrahedron_sides(wps, &mut sides);
-        }
         if r2.is_nan() {
             r2 = slow_r2(wps);
         }
@@ -1063,14 +987,7 @@ pub(crate) mod alpha_kernels {
             let u = sub3(&a.p, &q.p);
             let w = sub3(&b.p, &q.p);
             let st = u[0].abs() * w[0].abs() + u[1].abs() * w[1].abs() + u[2].abs() * w[2].abs();
-            let val = dot(&u, &w);
-            let bound = (gamma(4.0) * st) * INFLATE + 2e-323;
-            if !(val.abs() > bound) {
-                if let Some(sign) = integer_dot_sign(&a.p, &b.p, &q.p) {
-                    return sign;
-                }
-            }
-            (val, bound)
+            (dot(&u, &w), (gamma(4.0) * st) * INFLATE + 2e-323)
         } else {
             let u = sub3(&q.p, &a.p);
             let v = sub3(&b.p, &a.p);
@@ -1115,8 +1032,7 @@ pub(crate) mod alpha_kernels {
     }
 
     /// The exact sign of the power distance of `q` to the orthogonal sphere
-    /// of `facet` (1 to 3 points), in arbitrary precision
-    /// ([`power_side_exact`]).
+    /// of `facet` (1 to 3 points), in integers ([`power_side_exact`]).
     #[inline(never)]
     pub fn exact_sign(facet: &[WeightedPoint], q: &WeightedPoint) -> i32 {
         power_side_exact(facet, q)
@@ -1479,7 +1395,7 @@ pub(crate) fn power_side_from(f: &Fast, facet: &[WeightedPoint], q: &WeightedPoi
 /// [`power_side`] by the exact tier.
 #[inline(never)]
 pub(crate) fn power_side_exact(facet: &[WeightedPoint], q: &WeightedPoint) -> i32 {
-    exact::side(facet, q)
+    crate::triangulation::grid::power_side(facet, q).unwrap_or_else(|| exact::side(facet, q))
 }
 
 /// The exact paths.
@@ -1913,6 +1829,71 @@ mod tests {
         }
     }
 
+    #[test]
+    fn integers_of_a_fixed_size_give_the_exact_signs_or_none() {
+        use crate::triangulation::grid;
+        let mut state = 0xA076_1D64_78BD_642Fu64;
+        let mut bits = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state >> 11
+        };
+        let mut found = [[0; 3]; 3];
+        for trial in 0..40_000 {
+            // One coordinate in four is this far below the others; at 2^-110
+            // its last bits are on no grid.
+            let small = [1.0, 2f64.powi(-40), 2f64.powi(-110)][trial % 3];
+            // The largest integers that one digit is enough for, and the
+            // next power of two.
+            let large = trial % 5 == 0;
+            let most = [511, 1023][trial / 5 % 2];
+            let mut point = |weighted: bool| {
+                let x = [0; 3].map(|_| {
+                    let unit = [1.0, 1.0, 1.0, small][bits() as usize % 4];
+                    let integer = match bits() % 3 {
+                        2 if large => bits() % most,
+                        k if large => k * most,
+                        k => k,
+                    };
+                    match trial % 2 {
+                        0 => integer as f64 * unit,
+                        _ => bits() as f64 / 9_007_199_254_740_992.0 * unit,
+                    }
+                });
+                let w = match bits() % 5 {
+                    _ if !weighted => 0.0,
+                    k if large => [-1.0, 1.0][k as usize % 2] * (most * most) as f64,
+                    k => k as f64 * 0.5,
+                };
+                wp(x[0], x[1], x[2], w)
+            };
+            let k = 1 + trial / 6 % 3;
+            let weighted = trial / 18 % 2 == 1;
+            let facet: Vec<WeightedPoint> = (0..k).map(|_| point(weighted)).collect();
+            let q = point(weighted);
+            let want = exact::side(&facet, &q);
+            assert_eq!(power_side_exact(&facet, &q), want);
+            if let Some(sign) = grid::power_side(&facet, &q) {
+                assert_eq!(sign, want, "{facet:?} {q:?}");
+                found[k - 1][(sign + 1) as usize] += 1;
+            } else {
+                assert!(small < 1e-20 || !independent(&facet));
+            }
+        }
+        assert!(found.iter().flatten().all(|&n| n > 100), "{found:?}");
+        assert_eq!(
+            grid::power_side(&[wp(0.0, 0.0, 0.0, 0.0); 4], &wp(1.0, 0.0, 0.0, 0.0)),
+            None
+        );
+    }
+
+    /// Whether the points are affinely independent.
+    fn independent(p: &[WeightedPoint]) -> bool {
+        let v = |i: usize| sub3(&p[i].p, &p[0].p);
+        (p.len() < 2 || v(1) != [0.0; 3]) && (p.len() < 3 || cross(&v(1), &v(2)) != [0.0; 3])
+    }
+
     /// The alpha kernels' signs against [`exact::side`] for one facet and
     /// one point (with and without the weight terms where they apply).
     fn kernel_sides_are_exact(facet: &[WeightedPoint], q: &WeightedPoint, what: &str) {
@@ -1958,8 +1939,7 @@ mod tests {
     #[test]
     fn kernel_signs_on_lattices_are_exact_ties_included() {
         // Integer and dyadic lattice points: many signs are exact zeros
-        // (cospherical and right-angled configurations), decided by the
-        // integer paths.
+        // (cospherical and right-angled configurations).
         let mut state = 0x2545_F491_4F6C_DD1Du64;
         let mut below = |n: u64| {
             state ^= state << 13;
