@@ -66,6 +66,7 @@ mod predicates2;
 
 pub use predicates2::{orient2d, orient2d_exact};
 
+use crate::sort::{f64_key, sort_by_words};
 use crate::Error;
 use order::cpp_max;
 use predicates::Tie;
@@ -679,32 +680,17 @@ fn scaled_to_exact_range(rows: &[f64]) -> (Vec<f64>, i32) {
 /// Returns the input index of each kept row, in index order, and the kept
 /// rows.
 fn merge_repeated_positions(mut rows: Vec<f64>, axes: &[usize], n: usize) -> (Vec<u32>, Vec<f64>) {
-    use std::cmp::Ordering;
-    let cmp_f64 = |x: f64, y: f64| {
-        if x < y {
-            Ordering::Less
-        } else if y < x {
-            Ordering::Greater
-        } else {
-            Ordering::Equal
-        }
-    };
     let same =
         |rows: &[f64], a: usize, b: usize| axes.iter().all(|&d| rows[4 * a + d] == rows[4 * b + d]);
-    let mut ord: Vec<usize> = memory_phase::capacity_collect!(0..n);
-    ord.sort_by(|&a, &b| {
-        let mut o = Ordering::Equal;
-        for &d in axes {
-            o = o.then(cmp_f64(rows[4 * a + d], rows[4 * b + d]));
-        }
-        o.then(cmp_f64(rows[4 * b + 3], rows[4 * a + 3]))
-            .then(a.cmp(&b))
+    let mut ord: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
+    let key = |i: u32, d: usize| f64_key(rows[4 * i as usize + d]);
+    sort_by_words(&mut ord, |i| key(i, axes[0]), axes.len(), &|i, k| {
+        axes.get(k + 1).map_or_else(|| !key(i, 3), |&d| key(i, d))
     });
     let mut kept_flag = memory_phase::capacity_repeat!(true, n, (n) as u64);
-    for k in 1..n {
-        if same(&rows, ord[k], ord[k - 1]) {
-            kept_flag[ord[k]] = false;
-        }
+    for pair in ord.windows(2) {
+        let [before, i] = [pair[0] as usize, pair[1] as usize];
+        kept_flag[i] = !same(&rows, before, i);
     }
     // Compact in input order in the owned buffer. Most calls have no
     // repeats: those rows are already in place, so do not copy them.

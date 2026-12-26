@@ -231,7 +231,10 @@ pub(super) fn value_order(values: &[f64], cutoff: f64) -> Result<Vec<u32>, Error
         return Err(order::nan_values(nan));
     }
     if ids.len() <= 4096 {
-        ids.sort_unstable_by_key(|&id| (order::order_key(values[id as usize]), id));
+        let mut keys: Vec<u64> = memory_phase::capacity_collect!(ids
+            .iter()
+            .map(|&id| order::order_key(values[id as usize])));
+        crate::sort::radix_sort_by_key(&mut keys, &mut ids);
         return Ok(ids);
     }
     // Six 11-bit digits cover a binary64 key. Count them in one pass.

@@ -51,6 +51,7 @@ use crate::geometry::power_sphere::{
     alpha_kernels, has_orthogonal_sphere, zero_radius, WeightedPoint,
 };
 use crate::geometry::{cpp_max, cpp_min};
+use crate::sort::sort_by_words;
 use crate::triangulation::expansion::Expansion;
 use crate::triangulation::{
     regular_triangulation_3d, regular_triangulation_coplanar, Options2, Options3,
@@ -93,7 +94,7 @@ pub(crate) fn regular_1d(coords: &[f64], axis: usize) -> Vec<u32> {
     let t = |i: u32| coords[4 * i as usize + axis];
     let w = |i: u32| coords[4 * i as usize + 3];
     let mut order: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
-    order.sort_unstable_by_key(|&i| (sort_key(t(i)), !sort_key(w(i)), i));
+    sort_by_words(&mut order, |i| sort_key(t(i)), 1, &|i, _| !sort_key(w(i)));
     let height = |i: u32| {
         let p = &coords[4 * i as usize..4 * i as usize + 3];
         Expansion::product(p[0], p[0])
@@ -160,14 +161,8 @@ fn regular_1d_integer(coords: &[f64], axis: usize) -> Vec<u32> {
             .sub(&p[3])
     }));
     let mut order: Vec<u32> = memory_phase::capacity_collect!(0..p.len() as u32);
-    order.sort_unstable_by_key(|&i| {
-        let i = i as usize;
-        (
-            sort_key(coords[4 * i + axis]),
-            !sort_key(coords[4 * i + 3]),
-            i,
-        )
-    });
+    let at = |i: u32, d: usize| sort_key(coords[4 * i as usize + d]);
+    sort_by_words(&mut order, |i| at(i, axis), 1, &|i, _| !at(i, 3));
     let mut hull: Vec<u32> = Vec::new();
     for i in order {
         if hull

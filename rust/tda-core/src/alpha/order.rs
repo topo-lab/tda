@@ -3,6 +3,7 @@
 //! is a total order, so the result does not depend on how ties arrive.
 
 use super::{Filtration, FiltrationOrder};
+use crate::sort::{radix_sort_by_key, sort_tied};
 use crate::Error;
 
 /// Monotone map from doubles to unsigned keys, with `-0` and `+0` equal.
@@ -10,113 +11,6 @@ use crate::Error;
 #[inline]
 pub(crate) fn order_key(v: f64) -> u64 {
     crate::sort::f64_key(v)
-}
-
-/// Stable sort of `(keys, ids)` by key: insertion sort up to 64 keys, a
-/// comparison sort of `(key, position)` up to 4,096, else an LSD radix sort, 8 bits per pass
-/// below 2^16 keys and 16 bits above, on the digits that vary (one counting
-/// pass for all of them). Every branch is a stable sort by key, so they all
-/// give the same permutation.
-pub(crate) fn radix_sort_by_key(keys: &mut Vec<u64>, ids: &mut Vec<u32>) {
-    let n = keys.len();
-    if n < 2 {
-        return;
-    }
-    if n <= 64 {
-        for i in 1..n {
-            let (k, id) = (keys[i], ids[i]);
-            let mut j = i;
-            while j > 0 && keys[j - 1] > k {
-                keys[j] = keys[j - 1];
-                ids[j] = ids[j - 1];
-                j -= 1;
-            }
-            keys[j] = k;
-            ids[j] = id;
-        }
-        return;
-    }
-    if n <= 4096 {
-        // (key, position) is a total order: sorting by it is the stable
-        // sort by key. Packed into one u128 it sorts with one comparison.
-        let mut rows: Vec<u128> = memory_phase::capacity_collect!(keys
-            .iter()
-            .enumerate()
-            .map(|(i, &k)| (u128::from(k) << 32) | i as u128));
-        rows.sort_unstable();
-        let ids2: Vec<u32> =
-            memory_phase::capacity_collect!(rows.iter().map(|&r| ids[r as u32 as usize]));
-        for (k, &r) in keys.iter_mut().zip(&rows) {
-            *k = (r >> 32) as u64;
-        }
-        *ids = ids2;
-        return;
-    }
-    let first = keys[0];
-    let varying = keys.iter().fold(0u64, |acc, &k| acc | (k ^ first));
-    if varying == 0 {
-        return;
-    }
-    if n < (1 << 16) {
-        lsd::<256>(keys, ids, varying);
-    } else {
-        lsd::<65536>(keys, ids, varying);
-    }
-}
-
-/// The LSD passes of [`radix_sort_by_key`] with `R` buckets per digit (a
-/// power of two): one counting pass for every digit that varies, then one
-/// stable scatter per digit. `R` is a constant so that the bucket index,
-/// masked to `R - 1`, needs no bounds check.
-fn lsd<const R: usize>(keys: &mut Vec<u64>, ids: &mut Vec<u32>, varying: u64) {
-    let n = keys.len();
-    let bits = R.trailing_zeros();
-    let mask = (R - 1) as u64;
-    let mut shifts = [0u32; 8];
-    let mut passes = 0;
-    let mut s = 0;
-    while s < 64 {
-        if (varying >> s) & mask != 0 {
-            shifts[passes] = s;
-            passes += 1;
-        }
-        s += bits;
-    }
-    let shifts = &shifts[..passes];
-    let mut count = memory_phase::capacity_repeat!(0u32, passes * R, (passes) as u64 * (R) as u64);
-    {
-        let mut tables: Vec<&mut [u32; R]> = memory_phase::capacity_collect!(count
-            .chunks_exact_mut(R)
-            .map(|c| c.try_into().expect("a chunk of R counters")));
-        for &k in keys.iter() {
-            for (c, &s) in tables.iter_mut().zip(shifts) {
-                c[((k >> s) & mask) as usize] += 1;
-            }
-        }
-    }
-    let mut keys2 = memory_phase::capacity_repeat!(0u64, n, (n) as u64);
-    let mut ids2 = memory_phase::capacity_repeat!(0u32, n, (n) as u64);
-    for (c, &s) in count.chunks_exact_mut(R).zip(shifts) {
-        let c: &mut [u32; R] = c.try_into().expect("a chunk of R counters");
-        let mut sum = 0u32;
-        for b in c.iter_mut() {
-            let t = *b;
-            *b = sum;
-            sum += t;
-        }
-        {
-            let (k2, i2) = (&mut keys2[..n], &mut ids2[..n]);
-            for (&k, &id) in keys.iter().zip(ids.iter()) {
-                let slot = &mut c[((k >> s) & mask) as usize];
-                let at = *slot as usize;
-                *slot += 1;
-                k2[at] = k;
-                i2[at] = id;
-            }
-        }
-        core::mem::swap(keys, &mut keys2);
-        core::mem::swap(ids, &mut ids2);
-    }
 }
 
 pub(super) fn too_many() -> Error {
@@ -205,7 +99,14 @@ pub fn filtration_order(
         if b - a > 1 {
             let sorted = (a + 1..b).all(|r| documented(ids[r - 1], ids[r]).is_lt());
             if !sorted {
-                ids[a..b].sort_unstable_by(|&x, &y| documented(x, y));
+                sort_tied(&mut ids[a..b], 5, &|id, k| {
+                    let (d, i) = locate(id);
+                    match k {
+                        0 => d as u64,
+                        k if k > d + 1 => 0,
+                        k => f.simplices[d][i * (d + 1) + k - 1].into(),
+                    }
+                });
             }
         }
         a = b;

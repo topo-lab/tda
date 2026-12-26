@@ -34,11 +34,11 @@
 
 use super::faces::{faces_from_cells, Cells};
 use super::frame::{exact_frame, exact_frame_x_axis};
-use super::order::radix_sort_by_key;
 use super::weighted::sort_key;
 use super::Filtration;
 use crate::geometry::cech::{ball_values, BallLevel};
 use crate::geometry::cpp_max;
+use crate::sort::radix_sort_by_key;
 use crate::triangulation::{
     regular_triangulation_3d, regular_triangulation_coplanar, Options2, Options3,
 };

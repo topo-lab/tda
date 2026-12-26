@@ -4,11 +4,12 @@
 
 use super::delaunay_cech::delaunay_cech_filtration;
 use super::faces::{faces_from_cells, Cells};
-use super::order::{filtration_order, radix_sort_by_key};
+use super::order::filtration_order;
 use super::weighted::{regular_1d, weighted_alpha_filtration};
 use super::*;
 use crate::complex::Complex;
 use crate::persistence::{persistence_diagram_auto, FlatComplex};
+use crate::sort::radix_sort_by_key;
 
 fn rng(seed: u64) -> impl FnMut() -> f64 {
     let mut s = seed;

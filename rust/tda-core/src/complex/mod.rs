@@ -678,17 +678,16 @@ pub(crate) fn radix_sort_fallible<T: Copy + Default>(
         return Ok(());
     }
     if n <= 384 {
-        let mut order: Vec<usize> = with_capacity(n)?;
-        order.extend(0..n);
-        order.sort_unstable_by_key(|&i| (keys[i], i));
-        let mut sorted_keys = with_capacity(n)?;
-        let mut sorted_vals = with_capacity(n)?;
-        for i in order {
-            sorted_keys.push(keys[i]);
-            sorted_vals.push(vals[i]);
+        // Each key above its place, as in `radix_sort_by_key`.
+        let mut rows: Vec<u128> = with_capacity(n)?;
+        rows.extend((0..).zip(&*keys).map(|(i, &k)| u128::from(k) << 32 | i));
+        rows.sort_unstable();
+        let mut sorted = with_capacity(n)?;
+        sorted.extend(rows.iter().map(|&row| vals[row as u32 as usize]));
+        for (key, row) in keys.iter_mut().zip(rows) {
+            *key = (row >> 32) as u64;
         }
-        *keys = sorted_keys;
-        *vals = sorted_vals;
+        *vals = sorted;
         return Ok(());
     }
     let first = keys[0];

@@ -92,6 +92,7 @@ mod table;
 mod tests;
 
 use crate::complex::{Complex, Monotonicity};
+use crate::sort::{f64_key, sort_by_words};
 use crate::{Error, Pair};
 
 /// The largest cloud the exact fallback enumeration (O(n^5)) runs on; above
@@ -654,12 +655,13 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
     // Coincident points. Full rank leaves every centred coordinate finite,
     // so the lexicographic order is a total order; equal rows keep their
     // index order.
-    let mut order: Vec<usize> = memory_phase::capacity_collect!(0..n);
-    let row = |i: usize| [pts[3 * i], pts[3 * i + 1], pts[3 * i + 2]];
-    order.sort_by(|&a, &b| {
-        row(a)
-            .partial_cmp(&row(b))
-            .unwrap_or(core::cmp::Ordering::Equal)
+    let mut order: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
+    let row = |i: u32| {
+        let i = 3 * i as usize;
+        [pts[i], pts[i + 1], pts[i + 2]]
+    };
+    sort_by_words(&mut order, |i| f64_key(row(i)[0]), 2, &|i, k| {
+        f64_key(row(i)[k + 1])
     });
     for w in order.windows(2) {
         if row(w[0]) == row(w[1]) {

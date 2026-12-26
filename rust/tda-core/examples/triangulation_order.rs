@@ -9,6 +9,13 @@ use topolab_tda::Error;
 #[allow(unused_imports)]
 use topolab_tda::geometry;
 
+// And these of the crate's own modules.
+#[allow(dead_code)]
+#[path = "../src/grow.rs"]
+mod grow;
+#[allow(dead_code)]
+#[path = "../src/sort.rs"]
+mod sort;
 #[allow(dead_code, unused_imports)]
 #[path = "../src/triangulation/mod.rs"]
 mod triangulation;
