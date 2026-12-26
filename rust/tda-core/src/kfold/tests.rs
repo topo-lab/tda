@@ -990,10 +990,15 @@ fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
     else {
         panic!("expected the refusal")
     };
+    // Which of the five it names depends on the order of the tetrahedra
+    // (tests/fixtures/triangulation/tetrahedra_order.tsv).
     assert!(
-        m.contains("point 3 lies on the sphere through points {1,2,4,5}"),
+        m.contains("point 1 lies on the sphere through points {2,3,4,5}"),
         "{m}"
     );
+    let p = |i: usize| M1_ANOMALIES[3 * i..].first_chunk::<3>().unwrap();
+    let five = [p(2), p(3), p(4), p(5), p(1)];
+    assert_eq!(crate::triangulation::exact::side4_3d(five), 0);
     let (pts, n, scale_exp) = prepare_points(&M1_ANOMALIES).unwrap();
     let mut diag = Diagnostics::default();
     let Ok(Ok(levels)) = sweep::top_rhomboids_by_levels(&pts, n, 2, &mut diag) else {

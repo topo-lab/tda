@@ -161,11 +161,11 @@ mod tests {
 ///
 /// SplitMix64 is specified here in wrapping integer operations. Its seed
 /// depends only on the number of kept sites, with no platform RNG or time.
-/// Small calls keep their spatial order and allocate no additional buffer.
-pub(crate) fn brio_order(spatial: Vec<u32>) -> Vec<u32> {
+/// Small calls keep their spatial order.
+pub(crate) fn brio_order(spatial: &[u32]) -> Vec<u32> {
     let n = spatial.len();
     if n <= 64 {
-        return spatial;
+        return spatial.to_vec();
     }
     let rounds = (usize::BITS - (n / 64).leading_zeros()) as usize;
     let mut state = n as u64;
@@ -210,8 +210,8 @@ mod brio_tests {
     fn deterministic_rounds_are_permutations_and_keep_small_calls_unchanged() {
         for n in 0..2048 {
             let spatial: Vec<u32> = (0..n).rev().collect();
-            let a = brio_order(spatial.clone());
-            assert_eq!(a, brio_order(spatial.clone()));
+            let a = brio_order(&spatial);
+            assert_eq!(a, brio_order(&spatial));
             if n <= 64 {
                 assert_eq!(a, spatial);
             }
@@ -219,14 +219,15 @@ mod brio_tests {
             sorted.sort_unstable();
             assert_eq!(sorted, (0..n).collect::<Vec<_>>());
         }
-        assert_ne!(brio_order((0..300).collect()), (0..300).collect::<Vec<_>>());
+        let line: Vec<u32> = (0..300).collect();
+        assert_ne!(brio_order(&line), line);
     }
 }
 
 #[cfg(test)]
 #[test]
 fn brio_rounds_have_a_platform_independent_golden_order() {
-    let order = brio_order((0..96).collect());
+    let order = brio_order(&(0..96).collect::<Vec<_>>());
     let digest = order
         .iter()
         .flat_map(|i| i.to_le_bytes())

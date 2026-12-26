@@ -1,5 +1,6 @@
-//! Shared by `alpha_native_recorded.rs`, `alpha_native_gudhi.rs` and
-//! `spheres_native.rs`: the input generators, digest and fixture reader.
+//! Shared by `alpha_native_recorded.rs`, `alpha_native_gudhi.rs`,
+//! `spheres_native.rs` and `examples/tetrahedra_order.rs`: the input
+//! generators, digests and fixture reader.
 //!
 //! The fixture inputs use `std::mt19937_64` through
 //! `std::uniform_real_distribution<double>(0, 1)`; with libc++ (the
@@ -12,6 +13,8 @@
 
 use std::collections::BTreeMap;
 
+use topolab_tda::alpha::faces::Cells;
+use topolab_tda::alpha::weighted::alpha_cells;
 use topolab_tda::alpha::Filtration;
 use topolab_tda::alpha::FiltrationOrder;
 use topolab_tda::Error;
@@ -141,6 +144,46 @@ pub fn filtration_digest(f: &Filtration) -> u64 {
         }
     }
     h.0
+}
+
+/// The recorder's two cells digests: rank, surviving point, hidden flags,
+/// then the cells as returned (raw) or sorted.
+pub fn cells_digests(c: &Cells) -> (u64, u64) {
+    let mut raw = Fnv::new();
+    let mut sorted = Fnv::new();
+    for h in [&mut raw, &mut sorted] {
+        h.u64(u64::from(c.rank));
+        h.u64(u64::from(c.best));
+        h.u64(c.hidden.len() as u64);
+        for &x in &c.hidden {
+            h.u64(u64::from(x));
+        }
+    }
+    raw.u64(c.cells.len() as u64);
+    for &v in &c.cells {
+        raw.u64(u64::from(v));
+    }
+    let m = c.rank as usize + 1;
+    let mut cells: Vec<Vec<u32>> = if c.rank > 0 {
+        c.cells
+            .chunks_exact(m)
+            .map(|x| {
+                let mut x = x.to_vec();
+                x.sort_unstable();
+                x
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    cells.sort();
+    sorted.u64(cells.len() as u64);
+    for cell in &cells {
+        for &v in cell {
+            sorted.u64(u64::from(v));
+        }
+    }
+    (raw.0, sorted.0)
 }
 
 pub fn simplex_count(f: &Filtration) -> usize {
@@ -393,6 +436,80 @@ pub fn xorshift_cloud(seed: u64, n: usize, scale: f64, wscale: f64) -> Vec<f64> 
         c.extend_from_slice(&[x, y, z, w]);
     }
     c
+}
+
+/// Shared triangulation of input with exact duplicates: the distinct points triangulated, each group
+/// of coincident points represented by its first copy (even groups) or its
+/// last (odd ones), the other copies hidden.
+pub fn duplicate_cells(coords: &[f64]) -> Cells {
+    let n = coords.len() / 4;
+    let mut groups: BTreeMap<[u64; 4], Vec<u32>> = BTreeMap::new();
+    let mut order: Vec<[u64; 4]> = Vec::new();
+    for i in 0..n {
+        let key = [
+            coords[4 * i].to_bits(),
+            coords[4 * i + 1].to_bits(),
+            coords[4 * i + 2].to_bits(),
+            coords[4 * i + 3].to_bits(),
+        ];
+        let g = groups.entry(key).or_default();
+        if g.is_empty() {
+            order.push(key);
+        }
+        g.push(i as u32);
+    }
+    let mut distinct = Vec::new();
+    let mut representative = Vec::new();
+    for (k, key) in order.iter().enumerate() {
+        let g = &groups[key];
+        distinct.extend(key.iter().map(|&b| f64::from_bits(b)));
+        representative.push(if k % 2 == 0 { g[0] } else { g[g.len() - 1] });
+    }
+    let base = alpha_cells(&distinct).unwrap();
+    let mut out = Cells {
+        rank: base.rank,
+        best: representative[base.best as usize],
+        cells: base
+            .cells
+            .iter()
+            .map(|&v| representative[v as usize])
+            .collect(),
+        hidden: vec![true; n],
+    };
+    for (k, &s) in representative.iter().enumerate() {
+        if base.rank == 0 || !base.hidden[k] {
+            out.hidden[s as usize] = false;
+        }
+    }
+    out
+}
+
+pub fn grid_3x3() -> Vec<f64> {
+    let mut g = Vec::new();
+    for x in 0..3 {
+        for y in 0..3 {
+            g.extend_from_slice(&[x as f64, y as f64, 0.0, 0.0]);
+        }
+    }
+    g
+}
+
+/// The clouds of the `props` lines.
+pub fn clouds() -> [(&'static str, Vec<f64>); 6] {
+    let gabriel = [
+        0., 0., 0., 0.1, 1., 0., 0., 0.0, 0., 1., 0., 0.2, 0., 0., 1., 0.05,
+    ];
+    [
+        ("gabriel_tetra", gabriel.to_vec()),
+        ("xorshift_999983", xorshift_cloud(999983, 30, 3.0, 0.2)),
+        ("xorshift_5550123", xorshift_cloud(5550123, 35, 2.0, 0.25)),
+        ("xorshift_778899", xorshift_cloud(778899, 30, 2.0, 0.2)),
+        ("grid_3x3", grid_3x3()),
+        (
+            "coincident_three",
+            vec![1., 1., 1., 0.1, 1., 1., 1., 0.3, 1., 1., 1., 0.2],
+        ),
+    ]
 }
 
 /// Groups recorded lines by their first two columns.

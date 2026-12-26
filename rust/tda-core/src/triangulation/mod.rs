@@ -68,6 +68,8 @@ pub use predicates2::{orient2d, orient2d_exact};
 
 use crate::sort::{f64_key, sort_by_words};
 use crate::Error;
+#[cfg(test)]
+pub(crate) use delaunay3::CELLS_OVERRIDE;
 use order::cpp_max;
 use predicates::Tie;
 
@@ -76,6 +78,8 @@ use predicates::Tie;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RegularTriangulation3 {
     /// The tetrahedra, each positively oriented on the centred coordinates.
+    /// Their order depends on nothing but the input; another version of the
+    /// crate may return another one.
     pub tets: Vec<[u32; 4]>,
     /// Per input site: in no tetrahedron (hidden, merged or repeated, or
     /// every site of flat input). All false below four sites.
@@ -134,8 +138,9 @@ fn validate_sites<const STRIDE: usize>(
 ///
 /// Errors, checked in this order: a length that is not a multiple of 4;
 /// (from four sites on) a negative weight when
-/// [`Options3::require_non_negative_weights`] is set, a non-finite value, or
-/// more than [`MAX_SITES`] sites.
+/// [`Options3::require_non_negative_weights`] is set, a non-finite value,
+/// more than [`MAX_SITES`] sites, coordinates outside the range of the exact
+/// predicates, or 2^30 cells and more, counting one per facet of the hull.
 pub fn regular_triangulation_3d(
     coords: &[f64],
     opts: Options3,
@@ -166,42 +171,56 @@ pub(crate) fn regular_triangulation_3d_with_order(
     if n < 4 {
         return Ok(out);
     }
-    validate_sites::<4>(coords, 3, opts.require_non_negative_weights)?;
-    let Some(prep) = prepare(coords, &[0, 1, 2], n, opts.deterministic_order, insertion)? else {
-        out.hidden.iter_mut().for_each(|x| *x = true);
+    let t = match Input3::new(coords, opts)? {
+        Some(mut i) => {
+            let insert = insertion.of(std::mem::take(&mut i.prep.spatial));
+            let expansions = i.prep.expansions;
+            delaunay3::regular_triangulation_3d(&i.pts, &i.w, &insert, i.tie, expansions)?
+                .map(|t| (i.prep, t))
+        }
+        None => None,
+    };
+    out.hidden.iter_mut().for_each(|x| *x = true);
+    let Some((prep, t)) = t else {
         return Ok(out);
     };
-    let (pts, w): (Vec<[f64; 3]>, Vec<f64>) = prep
-        .rows
-        .chunks_exact(4)
-        .map(|r| ([r[0], r[1], r[2]], r[3]))
-        .unzip();
-    let tie = if opts.deterministic_order {
-        Tie::Lower
-    } else {
-        Tie::Raise
-    };
-    let t = match delaunay3::regular_triangulation_3d(&pts, &w, &prep.insert, tie, prep.expansions)
-    {
-        Ok(t) => t,
-        Err(delaunay3::Flat) => {
-            out.hidden.iter_mut().for_each(|x| *x = true);
-            return Ok(out);
-        }
-    };
-    let mut in_a_cell = memory_phase::capacity_repeat!(false, n, (n) as u64);
-    memory_phase::capacity_reserve!(out.tets, t.tets.len(), (t.tets.len()) as u64, reserve);
-    for tet in &t.tets {
-        let mapped = tet.map(|v| prep.to_input(v));
-        for &v in &mapped {
-            in_a_cell[v as usize] = true;
-        }
-        out.tets.push(mapped);
+    for (v, &hidden) in t.hidden.iter().enumerate() {
+        out.hidden[prep.to_input(v as u32) as usize] = hidden;
     }
-    for (hid, inside) in out.hidden.iter_mut().zip(&in_a_cell) {
-        *hid = !inside;
+    out.tets = t.tets;
+    for v in out.tets.iter_mut().flatten() {
+        *v = prep.to_input(*v);
     }
     Ok(out)
+}
+
+/// What the 3D kernel takes for `[x, y, z, w]` rows; none if fewer than four
+/// positions remain after merging.
+struct Input3 {
+    prep: Prepared,
+    pts: Vec<[f64; 3]>,
+    w: Vec<f64>,
+    tie: Tie,
+}
+
+impl Input3 {
+    fn new(coords: &[f64], opts: Options3) -> Result<Option<Input3>, Error> {
+        validate_sites::<4>(coords, 3, opts.require_non_negative_weights)?;
+        let n = coords.len() / 4;
+        let prep = prepare(coords, &[0, 1, 2], n, opts.deterministic_order)?;
+        Ok(prep.map(|mut prep| {
+            let (pts, w) = std::mem::take(&mut prep.rows)
+                .chunks_exact(4)
+                .map(|r| ([r[0], r[1], r[2]], r[3]))
+                .unzip();
+            let tie = if opts.deterministic_order {
+                Tie::Lower
+            } else {
+                Tie::Raise
+            };
+            Input3 { prep, pts, w, tie }
+        }))
+    }
 }
 
 /// A 2D regular triangulation: the finite triangles as indices into the
@@ -317,10 +336,11 @@ fn triangulate_plane(
     mut out: RegularTriangulation2,
 ) -> Result<RegularTriangulation2, Error> {
     let n = rows.len() / 4;
-    let Some(prep) = prepare(rows, &axes, n, opts.deterministic_order, insertion)? else {
+    let Some(mut prep) = prepare(rows, &axes, n, opts.deterministic_order)? else {
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
     };
+    let insert = insertion.of(std::mem::take(&mut prep.spatial));
     let q: Vec<[f64; 4]> = memory_phase::capacity_collect!(prep
         .rows
         .chunks_exact(4)
@@ -332,8 +352,7 @@ fn triangulate_plane(
     } else {
         Tie::Raise
     };
-    let t = match delaunay2::regular_triangulation_2d(&pts, &q, &prep.insert, tie, prep.expansions)
-    {
+    let t = match delaunay2::regular_triangulation_2d(&pts, &q, &insert, tie, prep.expansions) {
         Ok(t) => t,
         Err(delaunay2::Flat) => {
             out.hidden.iter_mut().for_each(|x| *x = true);
@@ -363,12 +382,21 @@ pub(crate) enum InsertionOrder {
     Brio,
 }
 
+impl InsertionOrder {
+    fn of(self, spatial: Vec<u32>) -> Vec<u32> {
+        match self {
+            InsertionOrder::Morton => spatial,
+            InsertionOrder::Brio => order::brio_order(&spatial),
+        }
+    }
+}
+
 /// The sites as the triangulation sees them (steps 1 to 5 of the module
 /// documentation): rows `[x, y, z, w]` in priority order, scaled by a power
-/// of two, and a separate insertion order.
+/// of two, and their Morton order.
 struct Prepared {
     rows: Vec<f64>,
-    insert: Vec<u32>,
+    spatial: Vec<u32>,
     rank_to_row: Option<Vec<u32>>,
     site: Vec<u32>,
     /// The exact lifted test may use expansions (see
@@ -395,7 +423,6 @@ fn prepare(
     axes: &[usize],
     n: usize,
     deterministic: bool,
-    insertion: InsertionOrder,
 ) -> Result<Option<Prepared>, Error> {
     let dim = axes.len();
     // Repeated positions: one row per position, `site[k]` the input index
@@ -434,7 +461,7 @@ fn prepare(
     // weighted alpha path) the decreasing lexicographic order of the points
     // (CGAL's rule), compared where a tie needs it; the rows stay in input
     // order.
-    let (rows, rank_to_row, insert) = if deterministic {
+    let (rows, rank_to_row, spatial) = if deterministic {
         let mut permuted = memory_phase::capacity_vec!(4 * sites, 4u64 * (sites) as u64);
         for &r in &morton {
             permuted.extend_from_slice(&rows[4 * r as usize..4 * (r as usize + 1)]);
@@ -447,10 +474,6 @@ fn prepare(
     } else {
         (rows, None, morton)
     };
-    let insert = match insertion {
-        InsertionOrder::Morton => insert,
-        InsertionOrder::Brio => order::brio_order(insert),
-    };
     let s = exact_range_scale(&rows);
     // Check the original bits before scaling, so underflow cannot erase
     // the evidence needed by the range check.
@@ -458,7 +481,7 @@ fn prepare(
     let scaled = scale_rows(rows, s);
     Ok(Some(Prepared {
         rows: scaled,
-        insert,
+        spatial,
         rank_to_row,
         site,
         expansions: low.expansions(axes),
@@ -742,21 +765,24 @@ pub(crate) fn triangulate_subsets(
     let order = order::morton_order_3d_by(n, |i, d| points[i][d] - centre[d]);
     let exact = sites.reordered(&order);
     let points = exact.points();
-    let insert = order::brio_order(memory_phase::capacity_collect!(0..n as u32));
-    let t = delaunay3::regular_triangulation_subsets(&points, &insert, &exact).map_err(|_| {
-        Error::InvalidInput(
-            "order_k_delaunay_mosaic_3d: exact level sites have affine rank below 3".into(),
-        )
-    })?;
+    let insert = order::brio_order(&memory_phase::capacity_collect!(0..n as u32));
+    let mut t =
+        delaunay3::regular_triangulation_subsets(&points, &insert, &exact)?.ok_or_else(|| {
+            Error::InvalidInput(
+                "order_k_delaunay_mosaic_3d: exact level sites have affine rank below 3".into(),
+            )
+        })?;
     let mut hidden = memory_phase::capacity_repeat!(true, n, (n) as u64);
-    let tets = memory_phase::capacity_collect!(t.tets.iter().map(|t| {
-        t.map(|i| {
-            let v = order[i as usize];
-            hidden[v as usize] = false;
-            v
-        })
-    }));
-    Ok(RegularTriangulation3 { tets, hidden })
+    for (&v, &h) in order.iter().zip(&t.hidden) {
+        hidden[v as usize] = h;
+    }
+    for v in t.tets.iter_mut().flatten() {
+        *v = order[*v as usize];
+    }
+    Ok(RegularTriangulation3 {
+        tets: t.tets,
+        hidden,
+    })
 }
 
 #[cfg(test)]
@@ -795,6 +821,29 @@ mod range_contracts {
         let weighted = [0., 0., 0., 0., 1., 0., 0., f64::from_bits(2)];
         assert!(lowest_bits_after_scaling(&weighted, &[0, 1], -1).is_err());
     }
+
+    #[test]
+    fn too_many_cells_are_an_error_of_every_triangulation() {
+        let points = [0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1.];
+        let rows: Vec<f64> = points
+            .chunks_exact(3)
+            .flat_map(|p| [p[0], p[1], p[2], 0.])
+            .collect();
+        let sites = subset::SubsetSites::new(&points, &[&[0], &[1], &[2], &[3]], 1);
+        let errors = |most| {
+            CELLS_OVERRIDE.set(Some(most));
+            let errors = [
+                regular_triangulation_3d(&rows, Options3::default()).err(),
+                triangulate_subsets(&sites).err(),
+            ];
+            CELLS_OVERRIDE.set(None);
+            errors
+        };
+        assert_eq!(errors(5), [None, None]);
+        let refused = Error::TooLarge("regular_triangulation_3d: more than 4 tetrahedra".into());
+        assert_eq!(errors(4), [(); 2].map(|()| Some(refused.clone())));
+    }
+
     #[test]
     fn singleton_subsets_in_a_plane_cannot_span_a_tetrahedron() {
         let sites = subset::SubsetSites::new(

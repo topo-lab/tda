@@ -6,6 +6,16 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Rust: `regular_triangulation_3d` returns the same tetrahedra in another
+  order. The order was never documented; it depends only on the input and is
+  the same in Rust and WebAssembly. An order-k Delaunay mosaic that is refused
+  because five points lie on a common sphere may name another of those points
+  in its message.
+
 ## [0.6.0] — npm package `@topolab/tda`
 
 ## [0.4.0] — Python package and Rust crate `topolab-tda`

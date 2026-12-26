@@ -500,7 +500,7 @@ fn rt2(
     if !(0..pts.len()).any(|i| (i + 1..pts.len()).any(|j| pts[i] == pts[j])) {
         let morton = morton(pts);
         let a = raw_rt2(pts, &q, &morton, Tie::Lower, true);
-        let b = raw_rt2(pts, &q, &order::brio_order(morton), Tie::Lower, true);
+        let b = raw_rt2(pts, &q, &order::brio_order(&morton), Tie::Lower, true);
         assert_eq!(
             a.is_ok(),
             b.is_ok(),

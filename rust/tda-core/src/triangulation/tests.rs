@@ -16,7 +16,7 @@
 //!      floating point, which catches overlaps and holes the two exact
 //!      checks above would not).
 
-use super::delaunay3::{regular_triangulation_3d as raw_rt3, regular_triangulation_3d_walk_limit};
+use super::delaunay3::regular_triangulation_3d_walk_limit;
 use super::order::morton_order_3d;
 use super::predicates::{orient3d, side4h_sos, Lift, PredicateStats, Tie};
 use super::*;
@@ -244,7 +244,7 @@ fn weighted_lattices_are_independent_of_insertion_order() {
             })
             .collect();
         let h = w.clone();
-        let Ok(base) = rt3(&pts, &h, &morton(&pts)) else {
+        let Some(base) = rt3(&pts, &h, &morton(&pts)) else {
             continue;
         };
         let want = tet_set(&base.tets);
@@ -293,10 +293,33 @@ fn the_linear_scan_gives_the_same_triangulation() {
         let h = vec![0.0; n];
         let order = shuffled(n, &mut rng);
         let walked = rt3(&pts, &h, &order).unwrap();
-        let scanned = regular_triangulation_3d_walk_limit(&pts, &h, &order, 0).unwrap();
+        let scanned = regular_triangulation_3d_walk_limit(&pts, &h, &order, 0)
+            .unwrap()
+            .unwrap();
         assert_eq!(tet_set(&walked.tets), tet_set(&scanned.tets));
         assert_eq!(scanned.stats.walk_fallbacks as usize, n - 4);
         certify(&pts, &h, &scanned.tets);
+    }
+}
+
+#[test]
+fn a_site_that_sees_many_facets() {
+    // Sites on a sphere, then its centre: every cell is in conflict with the
+    // centre, and the cavity has 2 n - 4 facets around it.
+    let mut rng = Rng(77);
+    for n in [20, 34, 35, 60, 200] {
+        let mut pts: Vec<[f64; 3]> = (0..n)
+            .map(|_| {
+                let p = [0, 1, 2].map(|_| rng.next() - 0.5);
+                let r = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt();
+                p.map(|x| x / r)
+            })
+            .collect();
+        pts.push([0.01, 0.02, -0.03]);
+        let h = vec![0.0; n + 1];
+        let t = rt3(&pts, &h, &(0..=n as u32).collect::<Vec<_>>()).unwrap();
+        certify(&pts, &h, &t.tets);
+        assert_eq!(t.tets.len(), 2 * n - 4);
     }
 }
 
@@ -325,7 +348,7 @@ fn small_and_flat_inputs() {
         let pts: Vec<[f64; 3]> = (0..n)
             .map(|i| [i as f64, (i * i) as f64, 0.5 * i as f64])
             .collect();
-        assert!(rt3(&pts, &h0(&pts), &(0..n as u32).collect::<Vec<_>>()).is_err());
+        assert!(rt3(&pts, &h0(&pts), &(0..n as u32).collect::<Vec<_>>()).is_none());
     }
     let tet = vec![
         [0.0, 0.0, 0.0],
@@ -344,7 +367,7 @@ fn small_and_flat_inputs() {
     let t = rt3(&five, &h0(&five), &[4, 3, 2, 1, 0]).unwrap();
     certify(&five, &h0(&five), &t.tets);
     let plane: Vec<[f64; 3]> = (0..20).map(|i| [i as f64, (i % 7) as f64, 0.0]).collect();
-    assert!(rt3(&plane, &h0(&plane), &(0..20).collect::<Vec<_>>()).is_err());
+    assert!(rt3(&plane, &h0(&plane), &(0..20).collect::<Vec<_>>()).is_none());
 }
 
 // ---- the public wrapper --------------------------------------------------
@@ -817,18 +840,17 @@ fn coordinates_and_weights_near_the_double_range_are_exact_or_refused() {
     );
 }
 
-fn rt3(
-    pts: &[[f64; 3]],
-    h: &[f64],
-    requested: &[u32],
-) -> Result<delaunay3::Triangulation3, delaunay3::Flat> {
-    let result = raw_rt3(pts, h, requested, Tie::Lower, true);
+fn rt3(pts: &[[f64; 3]], h: &[f64], requested: &[u32]) -> Option<delaunay3::Triangulation3> {
+    let raw_rt3 = |order: &[u32]| {
+        delaunay3::regular_triangulation_3d(pts, h, order, Tie::Lower, true).unwrap()
+    };
+    let result = raw_rt3(requested);
     if !(0..pts.len()).any(|i| (i + 1..pts.len()).any(|j| pts[i] == pts[j])) {
         let morton = morton(pts);
-        let a = raw_rt3(pts, h, &morton, Tie::Lower, true);
-        let b = raw_rt3(pts, h, &order::brio_order(morton), Tie::Lower, true);
+        let a = raw_rt3(&morton);
+        let b = raw_rt3(&order::brio_order(&morton));
         match (a, b) {
-            (Ok(a), Ok(b)) => {
+            (Some(a), Some(b)) => {
                 assert_eq!(
                     insertion_tests::cells(&a.tets),
                     insertion_tests::cells(&b.tets)
@@ -836,7 +858,7 @@ fn rt3(
                 assert_eq!(a.hidden, b.hidden);
                 assert_eq!(a.stats.repeated, b.stats.repeated);
             }
-            (Err(_), Err(_)) => {}
+            (None, None) => {}
             _ => panic!("flatness changed with insertion order"),
         }
     }

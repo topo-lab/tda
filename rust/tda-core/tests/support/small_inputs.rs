@@ -84,3 +84,12 @@ pub fn snapshot() -> String {
     }
     out
 }
+
+/// FNV-1a 64 of [`snapshot`], with the tetrahedra in the order in which they
+/// are returned.
+#[allow(dead_code)]
+pub fn order_digest() -> u64 {
+    snapshot().bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
+    })
+}

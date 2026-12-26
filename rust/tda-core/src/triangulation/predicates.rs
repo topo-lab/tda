@@ -143,24 +143,6 @@ pub fn orient3d(p0: &[f64; 3], p1: &[f64; 3], p2: &[f64; 3], p3: &[f64; 3]) -> i
     orient3d_exact(p0, p1, p2, p3)
 }
 
-/// Plain double orientation, for the inexact first stage of point location
-/// only (never decides anything about the output).
-#[inline]
-pub(crate) fn orient3d_inexact(p0: &[f64; 3], p1: &[f64; 3], p2: &[f64; 3], p3: &[f64; 3]) -> i32 {
-    let a11 = p1[0] - p0[0];
-    let a12 = p1[1] - p0[1];
-    let a13 = p1[2] - p0[2];
-    let a21 = p2[0] - p0[0];
-    let a22 = p2[1] - p0[1];
-    let a23 = p2[2] - p0[2];
-    let a31 = p3[0] - p0[0];
-    let a32 = p3[1] - p0[1];
-    let a33 = p3[2] - p0[2];
-    let det = a11 * (a22 * a33 - a23 * a32) - a21 * (a12 * a33 - a13 * a32)
-        + a31 * (a12 * a23 - a13 * a22);
-    sgn(det)
-}
-
 /// A difference of two doubles as an expansion of at most two components.
 #[derive(Clone, Copy)]
 struct E2 {

@@ -14,6 +14,9 @@ use topolab_tda::geometry;
 #[path = "../src/grow.rs"]
 mod grow;
 #[allow(dead_code)]
+#[path = "../src/lanes.rs"]
+mod lanes;
+#[allow(dead_code)]
 #[path = "../src/sort.rs"]
 mod sort;
 #[allow(dead_code, unused_imports)]

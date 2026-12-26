@@ -4,6 +4,7 @@ mod small_inputs;
 mod exact_reference;
 
 const SNAPSHOT: &str = include_str!("fixtures/triangulation/small_order.txt");
+const TETRAHEDRA: &str = include_str!("fixtures/triangulation/tetrahedra_order.tsv");
 
 /// The fixture's `# before` lines. Alpha values are checked against the
 /// power sphere's accuracy contract ([`alpha_values_are_within_the_contract`]);
@@ -11,22 +12,59 @@ const SNAPSHOT: &str = include_str!("fixtures/triangulation/small_order.txt");
 /// ([`triangulations_are_regular`]).
 const DELIBERATE_LINES: usize = 381;
 
-/// Recorded on bd46b276 before small-input optimizations. No canonicalization:
-/// changing tetrahedron order, flags, simplex order or a value bit must fail.
+/// A line of the snapshot with its tetrahedra, if it has any, sorted, and the
+/// vertices of each ascending but for the last two, which keep its
+/// orientation. Their order is that of [`the_tetrahedra_keep_their_order`].
+fn sorted(line: &str) -> String {
+    let Some((input, rest)) = line.split_once(": [[") else {
+        return line.to_string();
+    };
+    let (tets, flags) = rest.split_once("]] ").unwrap();
+    let mut tets: Vec<[u32; 4]> = tets
+        .split("], [")
+        .map(|t| {
+            let ids: Vec<u32> = t.split(", ").map(|v| v.parse().unwrap()).collect();
+            let mut t: [u32; 4] = ids.try_into().unwrap();
+            let odd = (0..4).fold(false, |odd, i| {
+                (i + 1..4).fold(odd, |odd, j| odd ^ (t[i] > t[j]))
+            });
+            t.sort_unstable();
+            if odd {
+                t.swap(2, 3);
+            }
+            t
+        })
+        .collect();
+    tets.sort_unstable();
+    format!("{input}: {tets:?} {flags}")
+}
+
+/// Recorded on bd46b276 before small-input optimizations. Only the
+/// tetrahedra are sorted: changing one of them or its orientation, a flag,
+/// the simplex order or a value bit must fail.
 #[test]
 fn small_outputs_are_unchanged() {
-    let recorded: String = SNAPSHOT
-        .lines()
-        .filter(|l| !l.starts_with("# before "))
-        .map(|l| format!("{l}\n"))
-        .collect();
-    assert_eq!(small_inputs::snapshot(), recorded);
+    let recorded = SNAPSHOT.lines().filter(|l| !l.starts_with("# before "));
+    let computed = small_inputs::snapshot();
+    assert!(computed.lines().map(sorted).eq(recorded.map(sorted)));
     assert_eq!(
         SNAPSHOT
             .lines()
             .filter(|l| l.starts_with("# before "))
             .count(),
         DELIBERATE_LINES
+    );
+}
+
+/// The order in which the tetrahedra are returned, on two calls. It was
+/// recorded later than the snapshot, from other code.
+#[test]
+fn the_tetrahedra_keep_their_order() {
+    let line = TETRAHEDRA.lines().find_map(|l| l.strip_prefix("small\t\t"));
+    let recorded = u64::from_str_radix(line.unwrap(), 16).unwrap();
+    assert_eq!(
+        [(); 2].map(|()| small_inputs::order_digest()),
+        [recorded; 2]
     );
 }
 
