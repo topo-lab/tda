@@ -24,22 +24,22 @@
 //!    largest weight, the smallest index on a tie; the others are hidden, as
 //!    in a regular triangulation of the input (CGAL and GUDHI hide the
 //!    lighter copy too);
-//! 2. the insertion order and the priorities of the symbolic perturbation:
-//!    the Morton order of the coordinates centred on their centroid (summed
-//!    in index order; used for the order only). With `deterministic_order` the Morton rank is each site's
-//!    priority and heights are lowered on ties (Geogram's rule, the
+//! 2. the priorities of the symbolic perturbation. With `deterministic_order`
+//!    a site's priority is its rank in the Morton order of the coordinates
+//!    centred on their centroid (summed in index order; used for the order
+//!    only) and heights are lowered on ties (Geogram's rule, the
 //!    Delaunay–Čech and k-fold paths). Otherwise the priority is the rank in
 //!    decreasing lexicographic order of the points and heights are raised
 //!    (CGAL's rule: the weighted alpha path, whose triangulation is then the
 //!    one under GUDHI's exact alpha complex, simplex for simplex);
 //! 3. scale the coordinates by a power of two (and the weights by its
 //!    square), which changes no exact sign (`exact_range_scale`);
-//! 4. insert in fixed-seed BRIO rounds of Morton order, without changing
-//!    the priorities (at most 64 sites retain Morton insertion).
+//! 4. insert in fixed-seed BRIO rounds of a spatial order (at most 64 sites
+//!    retain that order), which has no effect on the priorities or the result.
 //!
-//! (In 2D the same steps; `regular_triangulation_coplanar` triangulates
-//! coplanar points of space in two of their coordinates with their heights
-//! in space.)
+//! (In 2D the same steps, and the spatial order is the Morton order;
+//! `regular_triangulation_coplanar` triangulates coplanar points of space in
+//! two of their coordinates with their heights in space.)
 //!
 //! The ties are broken by a consistent symbolic perturbation of the heights
 //! (see [`predicates`]; in 2D `predicates2.rs`, whose rule is not Geogram's
@@ -417,14 +417,14 @@ fn triangulate_plane(
 #[derive(Clone, Copy)]
 pub(crate) enum InsertionOrder {
     #[allow(dead_code)] // Retained for the equality oracle and native benchmark.
-    Morton,
+    Spatial,
     Brio,
 }
 
 impl InsertionOrder {
     fn of(self, spatial: Vec<u32>) -> Vec<u32> {
         match self {
-            InsertionOrder::Morton => spatial,
+            InsertionOrder::Spatial => spatial,
             InsertionOrder::Brio => order::brio_order(&spatial),
         }
     }
@@ -432,7 +432,7 @@ impl InsertionOrder {
 
 /// The sites as the triangulation sees them (steps 1 to 5 of the module
 /// documentation): rows `[x, y, z, w]` in priority order, scaled by a power
-/// of two, and their Morton order.
+/// of two, and their spatial order.
 struct Prepared {
     rows: Vec<f64>,
     spatial: Vec<u32>,
@@ -471,44 +471,54 @@ fn prepare(
     // The Morton order of the coordinates centred on the centroid of all n
     // input points (summed in index order). Centring is used for nothing else;
     // if it overflows, the order is that of the coordinates themselves.
-    let mut c = [0.0f64; 3];
-    for i in 0..n {
-        for (k, &a) in axes.iter().enumerate() {
-            c[k] += rows4[4 * i + a];
+    let morton = |rows: &[f64]| {
+        let mut c = [0.0f64; 3];
+        for i in 0..n {
+            for (k, &a) in axes.iter().enumerate() {
+                c[k] += rows4[4 * i + a];
+            }
         }
-    }
-    for x in &mut c[..dim] {
-        *x /= n as f64;
-    }
-    let finite = (0..sites).all(|i| {
-        axes.iter()
-            .enumerate()
-            .all(|(k, &a)| (rows[4 * i + a] - c[k]).is_finite())
-    });
-    let offset = if finite { c } else { [0.0; 3] };
-    let x = |i: usize, k: usize| rows[4 * i + axes[k]] - offset[k];
-    let morton = if dim == 3 {
-        order::morton_order_3d_by(sites, x)
-    } else {
-        order::morton_order_2d_by(sites, x)
+        for x in &mut c[..dim] {
+            *x /= n as f64;
+        }
+        let finite = (0..sites).all(|i| {
+            axes.iter()
+                .enumerate()
+                .all(|(k, &a)| (rows[4 * i + a] - c[k]).is_finite())
+        });
+        let offset = if finite { c } else { [0.0; 3] };
+        let x = |i: usize, k: usize| rows[4 * i + axes[k]] - offset[k];
+        if dim == 3 {
+            order::morton_order_3d_by(sites, &x)
+        } else {
+            order::morton_order_2d_by(sites, x)
+        }
     };
+    let in_space = |rows: &[f64]| order::spatial_order_3d(sites, &|i, d| rows[4 * i + d]);
     // The priorities. Deterministic paths: the Morton rank, the rows put in
     // Morton order so that a row's index is its priority. Otherwise (the
     // weighted alpha path) the decreasing lexicographic order of the points
     // (CGAL's rule), compared where a tie needs it; the rows stay in input
     // order.
     let (rows, rank_to_row, spatial) = if deterministic {
+        let morton = morton(&rows);
         let mut permuted = memory_phase::capacity_vec!(4 * sites, 4u64 * (sites) as u64);
         for &r in &morton {
             permuted.extend_from_slice(&rows[4 * r as usize..4 * (r as usize + 1)]);
         }
-        (
-            permuted,
-            Some(morton),
-            memory_phase::capacity_collect!(0..sites as u32),
-        )
+        let spatial = if dim == 3 {
+            in_space(&permuted)
+        } else {
+            memory_phase::capacity_collect!(0..sites as u32)
+        };
+        (permuted, Some(morton), spatial)
     } else {
-        (rows, None, morton)
+        let spatial = if dim == 3 {
+            in_space(&rows)
+        } else {
+            morton(&rows)
+        };
+        (rows, None, spatial)
     };
     let s = exact_range_scale(&rows);
     // Check the original bits before scaling, so underflow cannot erase
@@ -758,10 +768,10 @@ pub(crate) fn triangulate_subsets(
             centre[d] += p[d] / n as f64;
         }
     }
-    let order = order::morton_order_3d_by(n, |i, d| points[i][d] - centre[d]);
+    let order = order::morton_order_3d_by(n, &|i, d| points[i][d] - centre[d]);
     let exact = sites.reordered(&order);
     let points = exact.points();
-    let insert = order::brio_order(&memory_phase::capacity_collect!(0..n as u32));
+    let insert = order::brio_order(&order::spatial_order_3d(n, &|i, d| points[i][d]));
     let mut t =
         delaunay3::regular_triangulation_subsets(&points, &insert, &exact)?.ok_or_else(|| {
             Error::InvalidInput(

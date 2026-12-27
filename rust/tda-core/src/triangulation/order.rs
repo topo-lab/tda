@@ -1,7 +1,8 @@
 //! Spatial orders and deterministic BRIO rounds. Morton (Z-order): 21 bits
 //! per axis in 3D and 31 in 2D, on the bounding box of the sites, ties broken
-//! by index. On the deterministic paths the Morton rank is also the site's
-//! priority in the symbolic perturbation, so it decides ties.
+//! by index. On the deterministic paths the Morton rank is the site's priority
+//! in the symbolic perturbation, so it decides ties. In 2D it is the insertion
+//! order too; 3D has [`spatial_order_3d`] for that.
 
 /// `std::min(a, b)`: `b < a ? b : a` (keeps `a` on ties and NaN).
 #[inline]
@@ -37,37 +38,60 @@ fn spread3(v: u64) -> u64 {
 /// of `rows` (`stride` doubles per site, `n` sites).
 #[cfg(test)]
 pub(crate) fn morton_order_3d(rows: &[f64], stride: usize, n: usize) -> Vec<u32> {
-    morton_order_3d_by(n, |i, d| rows[stride * i + d])
+    morton_order_3d_by(n, &|i, d| rows[stride * i + d])
 }
 
 /// Indices `0..n` in Morton order of the points `x(i, d)` (`d` = 0, 1, 2).
-pub(crate) fn morton_order_3d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> Vec<u32> {
-    if n == 0 {
-        return Vec::new();
-    }
-    let mut lo = [x(0, 0), x(0, 1), x(0, 2)];
-    let mut hi = lo;
-    for i in 0..n {
-        for d in 0..3 {
-            lo[d] = cpp_min(lo[d], x(i, d));
-            hi[d] = cpp_max(hi[d], x(i, d));
-        }
-    }
-    let mut keys: Vec<(u64, u32)> = memory_phase::capacity_collect!((0..n).map(|i| {
-        let mut code = 0u64;
-        for d in 0..3 {
-            let span = hi[d] - lo[d];
-            let t = if span > 0.0 {
-                (x(i, d) - lo[d]) / span
-            } else {
-                0.0
-            };
-            code |= spread3((t * 2_097_151.0) as u64) << d;
-        }
-        (code, i as u32)
-    }));
-    keys.sort_unstable();
+pub(crate) fn morton_order_3d_by(n: usize, x: &dyn Fn(usize, usize) -> f64) -> Vec<u32> {
+    sorted_3d(n, x, false)
+}
+
+/// Indices `0..n` with near points `x(i, d)` (`d` = 0, 1, 2) close together:
+/// the Morton order on a cube around them. With one scale for all axes a thin
+/// cloud is followed along its length; a box as thin as the cloud would send
+/// the order to and fro. Points with equal codes come in this order on a cube
+/// around them, however much nearer they are to each other.
+pub(crate) fn spatial_order_3d(n: usize, x: &dyn Fn(usize, usize) -> f64) -> Vec<u32> {
+    sorted_3d(n, x, true)
+}
+
+fn sorted_3d(n: usize, x: &dyn Fn(usize, usize) -> f64, cube: bool) -> Vec<u32> {
+    let mut keys: Vec<(u64, u32)> = memory_phase::capacity_collect!((0..n).map(|i| (0, i as u32)));
+    sort_in_box(&mut keys, x, cube);
     memory_phase::capacity_collect!(keys.into_iter().map(|k| k.1))
+}
+
+/// Sorts `(code, index)` pairs by the codes in the box around their points, or
+/// in a cube and then within equal codes.
+fn sort_in_box(keys: &mut [(u64, u32)], x: &dyn Fn(usize, usize) -> f64, cube: bool) {
+    let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+    for &(_, i) in &*keys {
+        for d in 0..3 {
+            let x = x(i as usize, d);
+            (lo[d], hi[d]) = (lo[d].min(x), hi[d].max(x));
+        }
+    }
+    let mut edge = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+    if cube {
+        edge = [edge[0].max(edge[1]).max(edge[2]); 3];
+    }
+    for (code, i) in &mut *keys {
+        *code = (0..3).fold(0, |code, d| {
+            // Not a number, and then code 0, where the edge is 0 or overflows.
+            let t = (x(*i as usize, d) - lo[d]) / edge[d];
+            code | spread3((t * 2_097_151.0) as u64) << d
+        });
+    }
+    keys.sort_unstable();
+    if cube {
+        // Two codes at least, unless the edge is 0 or overflows.
+        let all = keys.len();
+        for same in keys.chunk_by_mut(|a, b| a.0 == b.0) {
+            if same.len() > 2 && same.len() < all {
+                sort_in_box(same, x, cube);
+            }
+        }
+    }
 }
 
 fn spread2(v: u64) -> u64 {
@@ -147,6 +171,27 @@ mod tests {
         assert_eq!(morton_order_2d(&rows2, 3, 5), vec![3, 4, 1, 2, 0]);
         assert_eq!(spread2(0x7fff_ffff), 0x1555_5555_5555_5555);
         assert_eq!(cpp_max(-0.0, 0.0).to_bits(), (-0.0f64).to_bits());
+    }
+
+    /// Along a needle, and through clusters of clusters, near points follow
+    /// each other; points that no cube tells apart keep their order.
+    #[test]
+    fn the_spatial_order_follows_a_needle_and_every_scale() {
+        let far = |i: usize| (37 * i % 101) as f64;
+        let needle = |i: usize, d: usize| if d == 0 { far(i) } else { 1e-7 * far(d * i) };
+        let sorted = |order: &[u32], x: &dyn Fn(usize) -> f64| {
+            order.is_sorted_by(|&a, &b| x(a as usize) < x(b as usize))
+        };
+        assert!(sorted(&spatial_order_3d(101, &needle), &far));
+        assert!(!sorted(&morton_order_3d_by(101, &needle), &far));
+        // On the diagonal the codes rise with the points.
+        let scale = |i: usize| 1e-9f64.powi(i as i32 % 4) * (1.0 + far(i));
+        assert!(sorted(&spatial_order_3d(101, &|i, _| scale(i)), &scale));
+        for x in [0.25, 1.5e308] {
+            let ends = |i: usize, _| if i % 2 == 0 || x < 1.0 { x } else { -x };
+            assert_eq!(spatial_order_3d(9, &ends), (0..9).collect::<Vec<_>>());
+        }
+        assert!(spatial_order_3d(0, &needle).is_empty());
     }
 }
 
