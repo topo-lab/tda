@@ -268,6 +268,8 @@ fn cascade(
 
 /// Exact side3h with the tie rule `rule` and direction `lift.tie`; `idx`
 /// are the priorities of p0..p3 (a smaller index is perturbed more).
+/// (Out of line: the filter before it belongs into the caller's loop.)
+#[inline(never)]
 pub(crate) fn side3h_exact(
     p: [&[f64; 2]; 4],
     q: [&[f64; 4]; 4],

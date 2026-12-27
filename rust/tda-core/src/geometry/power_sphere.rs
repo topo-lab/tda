@@ -1309,6 +1309,7 @@ pub(crate) mod alpha_kernels {
     /// `(|u|^2 + w_a - w_q) |v|^2 - (|v|^2 - w_b + w_a) (u . v)`; without
     /// weights `|v|^2 (a - q) . (b - q)`, so the sign of `(a - q) . (b - q)`
     /// (depths 14 and 4).
+    #[inline(always)]
     pub fn edge_side<const W: bool>(
         a: &WeightedPoint,
         b: &WeightedPoint,

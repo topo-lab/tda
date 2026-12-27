@@ -502,7 +502,6 @@ fn leave_out_non_nerve(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
 /// `W`: whether some weight is nonzero (`false` leaves the weight terms
 /// out).
 fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> RadiusRange {
-    let wpoint = |v: u32| point_of(coords, v);
     let mut range = RadiusRange::default();
     for d in (0..=top).rev() {
         let m = d + 1;
@@ -515,16 +514,26 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> Radiu
             let mut sides = [1i32; 4];
             let own = value[i].is_nan();
             if d == 3 {
-                let wps = [wpoint(s[0]), wpoint(s[1]), wpoint(s[2]), wpoint(s[3])];
+                let wps = [
+                    point_of(coords, s[0]),
+                    point_of(coords, s[1]),
+                    point_of(coords, s[2]),
+                    point_of(coords, s[3]),
+                ];
                 let (r2, sd) = alpha_kernels::tetrahedron::<W>(&wps);
                 value[i] = r2;
                 sides = sd;
             } else if own {
                 value[i] = match d {
-                    2 => {
-                        alpha_kernels::triangle_r2::<W>(&[wpoint(s[0]), wpoint(s[1]), wpoint(s[2])])
-                    }
-                    1 => alpha_kernels::edge_r2::<W>(&[wpoint(s[0]), wpoint(s[1])]),
+                    2 => alpha_kernels::triangle_r2::<W>(&[
+                        point_of(coords, s[0]),
+                        point_of(coords, s[1]),
+                        point_of(coords, s[2]),
+                    ]),
+                    1 => alpha_kernels::edge_r2::<W>(&[
+                        point_of(coords, s[0]),
+                        point_of(coords, s[1]),
+                    ]),
                     // A vertex's own value is -w (-0 for w = 0).
                     _ => -coords[4 * s[0] as usize + 3],
                 };
@@ -537,9 +546,9 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> Radiu
             // A copied zero was checked at its source. Test an own zero
             // against the exact power-sphere numerator before propagation.
             if own && f_i == 0.0 {
-                let mut points = [wpoint(s[0]); 4];
+                let mut points = [point_of(coords, s[0]); 4];
                 for j in 1..m {
-                    points[j] = wpoint(s[j]);
+                    points[j] = point_of(coords, s[j]);
                 }
                 range.underflow |= !zero_radius(&points[..m]);
             }
@@ -559,11 +568,15 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> Radiu
                             1 => (s[0], s[2]),
                             _ => (s[0], s[1]),
                         };
-                        alpha_kernels::edge_side::<W>(&wpoint(a), &wpoint(b), &wpoint(s[skip]))
+                        alpha_kernels::edge_side::<W>(
+                            &point_of(coords, a),
+                            &point_of(coords, b),
+                            &point_of(coords, s[skip]),
+                        )
                     }
                     _ if W => {
                         let a = if skip == 0 { s[1] } else { s[0] };
-                        alpha_kernels::vertex_side(&wpoint(a), &wpoint(s[skip]))
+                        alpha_kernels::vertex_side(&point_of(coords, a), &point_of(coords, s[skip]))
                     }
                     _ => 1,
                 };
