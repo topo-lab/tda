@@ -20,25 +20,37 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `alphaPersistence` in TypeScript and `alpha_persistence` in Rust and Python
   read the diagram of points in space off their triangulation, without building
   and sorting the alpha complex. The pairs, their order and every bit of the
-  endpoints are the same. 32,000 points of the Stanford Dragon, all of H0 to H2
-  over F2, take [..] ms in WebAssembly (Node 24) instead of [..] ms, and
-  [..] ms in Rust instead of [..] ms; 100,000 points on a torus, [..] ms and
-  [..] ms instead of [..] ms and [..] ms (Apple M2 Ultra, one thread, medians
-  of 9 calls, [date]). The WebAssembly memory after the first of these calls is
-  [..] MiB instead of [..] MiB.
+  endpoints are the same. All of H0 to H2 over F2 for 32,000 points of the
+  Stanford Dragon takes 110 ms with `@topolab/tda` (WebAssembly, Node 24)
+  instead of 287 ms, and 82 ms with the crate `topolab-tda` (Rust) instead of
+  223 ms; for 100,000 points on a torus, 327 ms instead of 1,010 ms and 262 ms
+  instead of 882 ms. (Apple M2 Ultra, one thread, medians of 9 calls, means of
+  two rounds, 2026-12-27.) After the first of these calls the WebAssembly memory
+  is 36.6 MiB instead of 44.4 MiB.
 - `alphaPersistence` with `complex: true` and `alphaComplex` (Rust:
   `alpha_diagram_and_complex` and `alpha_complex`) read the simplices of points
   in space off the triangulation in the same way. The rows, their order and
-  every bit of the values are the same. The 32,000 points take [..] ms and
-  [..] ms in WebAssembly instead of [..] ms and [..] ms (as above), in [..] MiB
-  and [..] MiB of memory instead of [..] MiB and [..] MiB.
+  every bit of the values are the same. With `@topolab/tda`, the 32,000 points
+  take 212 ms and 167 ms instead of 356 ms and 247 ms (as above), in 40.3 MiB
+  and 36.6 MiB of memory instead of 44.4 MiB and 65.8 MiB.
+- Alpha persistence of points in a plane is a little faster and needs less
+  memory. With the crate `topolab-tda`, 100,000 uniformly random points take
+  126 ms instead of 135 ms, and as many on a square lattice 97 ms instead of
+  210 ms (as above, one round). With `@topolab/tda`, the first call for the
+  random points leaves 29.6 MiB of WebAssembly memory instead of 41.9 MiB.
 - `cechPersistence` of points in one to three dimensions reduces the
-  Delaunay–Čech complex in its own arrays: [..] ms instead of [..] ms for [..],
-  in [..] MiB of WebAssembly memory instead of [..] MiB (as above).
+  Delaunay–Čech complex in its own arrays. With `@topolab/tda`, 2,000 points of
+  the Stanford Dragon take 12.5 ms instead of 15.3 ms (as above), in 5.4 MiB of
+  memory instead of 7.1 MiB.
+- Complexes given by their simplices, zigzags, and grids with one axis or more
+  than three need less memory for their diagrams, because the reduction keeps
+  the pairs it has found in a quarter of the space.
 - Points with many ties, such as a lattice, a sphere or rings, are triangulated
   faster, in every function that needs their Delaunay triangulation: signs that
   floating-point numbers leave open are now found in integers of a fixed size.
-  The alpha diagram of [..] takes [..] ms instead of [..] ms (as above, Rust).
+  The alpha diagram of a cubic lattice of 4,096 points takes 20 ms with the crate
+  `topolab-tda` instead of 54 ms, that of 1,000 points on a sphere 4.6 ms
+  instead of 18.8 ms (as above).
 - Rust: `regular_triangulation_3d` returns the same tetrahedra in another
   order. The order was never documented; it depends only on the input and is
   the same in Rust and WebAssembly. An order-k Delaunay mosaic that is refused
