@@ -17,21 +17,16 @@ fn simplices(b: &Bulk) -> Simplices {
 
 /// `flatabi::bulkPipelineResult`: the persistence over Z/`coeff_field`
 /// (`tda_bulk_persistence`: the reducer's refusals as for every complex), or
-/// `pairs: None` for an empty complex, and the simplices when asked for. The
-/// glue made the flat arrays before the reduction and kept them during it;
-/// making them cannot fail, so here they are made after it, and the two never
-/// share wasm memory.
+/// `pairs: None` for an empty complex, and the simplices when asked for, made
+/// after the reduction.
 pub(crate) fn pipeline(b: Bulk, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
-    let pairs = if b.is_empty() {
-        None
-    } else {
-        Some(diagram_values(
-            &b.persistence(coeff_field).map_err(payload)?,
-        ))
-    };
-    Ok(Pipeline {
-        simplices: with_simplices.then(|| simplices(&b)),
-        pairs,
+    let empty = b.is_empty();
+    // (The field of an empty complex is not checked.)
+    let field = if empty { 2 } else { coeff_field };
+    let result = b.into_persistence(field, with_simplices).map_err(payload);
+    result.map(|(diagram, rows)| Pipeline {
+        simplices: rows.map(|rows| Simplices::of_flat(rows.flat())),
+        pairs: (!empty).then(|| diagram_values(&diagram)),
     })
 }
 
@@ -176,6 +171,10 @@ mod tests {
             e,
             super::super::Failure::range("coefficient field must be a prime, got 4")
         );
+        for keep in [true, false] {
+            let bulk = alpha::alpha_bulk(&TETRA, 0.0).unwrap();
+            assert_eq!(pipeline(bulk, 4, keep).err(), Some(e.clone()));
+        }
     }
 }
 

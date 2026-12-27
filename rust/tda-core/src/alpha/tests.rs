@@ -903,6 +903,37 @@ fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
 }
 
 #[test]
+fn a_complex_is_reduced_in_its_own_arrays() {
+    let same = |bulk: &Bulk, field: i32| {
+        let expected = bulk.persistence(field);
+        let alone = bulk.clone().into_persistence(field, false);
+        let both = bulk.clone().into_persistence(field, true);
+        let diagram = |r: &Result<(Diagram, Option<AlphaRows>), Error>| {
+            r.as_ref().map(|(d, _)| d.clone()).map_err(Error::clone)
+        };
+        assert_eq!(diagram(&alone), expected);
+        assert_eq!(diagram(&both), expected);
+        for (result, flat) in [(alone, None), (both, Some(bulk.flat()))] {
+            assert!(result.map_or(true, |(_, rows)| rows.map(|r| r.flat()) == flat));
+        }
+    };
+    let mut u = rng(31);
+    for dim in 1..=3 {
+        // (On a grid: many ties and repeated points.)
+        let points: Vec<f64> = (0..60 * dim).map(|_| (u() * 6.).floor()).collect();
+        for cap in 0..=3 {
+            for radius in [0.8, f64::INFINITY] {
+                let bulk = delaunay_cech_bulk(&points, dim, radius, cap, false).unwrap();
+                for field in [2, 3, 4] {
+                    same(&bulk, field);
+                }
+            }
+        }
+    }
+    same(&Bulk::default(), 2);
+}
+
+#[test]
 fn indirect_value_sort_is_stable_with_signed_zeros_and_sparse_cutoffs() {
     let mut sample = rng(245);
     let mut values = (0..80000)

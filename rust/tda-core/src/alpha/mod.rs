@@ -161,6 +161,30 @@ pub struct FlatSimplices {
     pub values: Vec<f64>,
 }
 
+impl FlatSimplices {
+    /// `rows` with `vertex_entries` vertices in all.
+    fn of<'a>(
+        rows: impl ExactSizeIterator<Item = (&'a [u32], f64)>,
+        vertex_entries: usize,
+    ) -> Self {
+        let n = rows.len();
+        let mut out = FlatSimplices {
+            vertices: Vec::new(),
+            offsets: memory_phase::capacity_vec!(n + 1, (n) as u64 + 1u64),
+            values: memory_phase::capacity_vec!(n, (n) as u64),
+        };
+        let total = vertex_entries;
+        memory_phase::capacity_reserve!(out.vertices, total, (total) as u64, reserve);
+        out.offsets.push(0);
+        for (row, value) in rows {
+            out.vertices.extend(row.iter().map(|&v| v as i32));
+            out.offsets.push(out.vertices.len() as u32);
+            out.values.push(value);
+        }
+        out
+    }
+}
+
 impl Bulk {
     /// Number of simplices kept.
     pub fn len(&self) -> usize {
@@ -174,29 +198,15 @@ impl Bulk {
 
     /// The kept simplices as flat arrays, in the documented order.
     pub fn flat(&self) -> FlatSimplices {
-        let n = self.len();
         let f = &self.filtration;
-        let mut out = FlatSimplices {
-            vertices: Vec::new(),
-            offsets: memory_phase::capacity_vec!(n + 1, (n) as u64 + 1u64),
-            values: memory_phase::capacity_vec!(n, (n) as u64),
-        };
-        let total: usize = self
-            .order
-            .order
-            .iter()
-            .map(|&id| self.order.locate(id).0 + 1)
-            .sum();
-        memory_phase::capacity_reserve!(out.vertices, total, (total) as u64, reserve);
-        out.offsets.push(0);
-        for &id in &self.order.order {
+        let order = &self.order.order;
+        let entries = order.iter().map(|&id| self.order.locate(id).0 + 1).sum();
+        let row = |&id: &u32| {
             let (d, i) = self.order.locate(id);
             let row = &f.simplices[d][i * (d + 1)..(i + 1) * (d + 1)];
-            out.vertices.extend(row.iter().map(|&v| v as i32));
-            out.offsets.push(out.vertices.len() as u32);
-            out.values.push(f.values[d][i]);
-        }
-        out
+            (row, f.values[d][i])
+        };
+        FlatSimplices::of(order.iter().map(row), entries)
     }
 
     /// The persistence diagram of the kept complex over Z/`field`: homology

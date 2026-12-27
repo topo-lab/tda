@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Rust provides `alpha_complex` and `AlphaRows` for the simplices of an alpha
   complex without its tables of faces.
+- Rust provides `Bulk::into_persistence`, which reduces a complex in its own
+  arrays when it is not needed afterwards.
 
 ### Changed
 
@@ -30,6 +32,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   every bit of the values are the same. The 32,000 points take [..] ms and
   [..] ms in WebAssembly instead of [..] ms and [..] ms (as above), in [..] MiB
   and [..] MiB of memory instead of [..] MiB and [..] MiB.
+- `cechPersistence` of points in one to three dimensions reduces the
+  Delaunay–Čech complex in its own arrays: [..] ms instead of [..] ms for [..],
+  in [..] MiB of WebAssembly memory instead of [..] MiB (as above).
 - Points with many ties, such as a lattice, a sphere or rings, are triangulated
   faster, in every function that needs their Delaunay triangulation: signs that
   floating-point numbers leave open are now found in integers of a fixed size.

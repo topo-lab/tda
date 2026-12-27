@@ -5,8 +5,8 @@
 //! lexicographic row order breaks ties after vertex storage is freed.
 
 use super::{
-    alpha_filtration_flat, flatten::ProjectionInfo, order, threshold, values, Filtration,
-    FiltrationOrder, Values,
+    alpha_filtration_flat, flatten::ProjectionInfo, order, threshold, values, Bulk, Filtration,
+    FiltrationOrder, FlatSimplices, Values,
 };
 use crate::persistence::{validate_coefficient_field, Diagram, FilteredCells};
 use crate::Error;
@@ -103,6 +103,11 @@ impl AlphaRows {
             ranks[d][i] = rank;
         }
         ranks
+    }
+
+    /// The rows as flat arrays.
+    pub fn flat(&self) -> FlatSimplices {
+        FlatSimplices::of(self.rows(), self.vertex_entries as usize)
     }
 
     /// The highest dimension of a row.
@@ -225,13 +230,24 @@ pub(super) fn ordered_boundary(
     keep_vertex_labels: bool,
 ) -> Result<AlphaBoundary, Error> {
     let base = order::bases(std::array::from_fn(|d| f.count(d)))?;
-    if keep_vertex_labels {
-        f.facets[0] = core::mem::take(&mut f.simplices[0]);
-    }
-    drop(f.simplices);
+    free_labels(&mut f, keep_vertex_labels);
     // (Its rows are in lexicographic order.)
-    let ids = ids_in_order(&base, &f.values, cutoff, &|_, _| ())?;
-    let rank = order::ranks(base[4] as usize, &ids);
+    let order = ids_in_order(&base, &f.values, cutoff, &|_, _| ())?;
+    let rank = order::ranks(base[4] as usize, &order);
+    Ok(in_place(f, FiltrationOrder { base, order, rank }))
+}
+
+/// Frees the vertex tuples; those of the vertices may stay, as `facets[0]`.
+fn free_labels(f: &mut Filtration, keep_vertex_labels: bool) {
+    let [vertices, ..] = core::mem::take(&mut f.simplices);
+    if keep_vertex_labels {
+        f.facets[0] = vertices;
+    }
+}
+
+/// The boundary in the arrays of the filtration.
+fn in_place(mut f: Filtration, order: FiltrationOrder) -> AlphaBoundary {
+    let FiltrationOrder { base, order, rank } = order;
     // Translate each incidence once while the inverse permutation exists.
     // Reversal gives the reducer its documented orientation and makes a
     // boundary lookup a borrowed slice in the original incidence allocation.
@@ -240,7 +256,7 @@ pub(super) fn ordered_boundary(
         for (i, row) in f.facets[d].chunks_exact_mut(d + 1).enumerate() {
             for j in row.iter_mut() {
                 *j = rank[below + *j as usize];
-                // ids_in_order must place even equal-valued facets before their coface.
+                // The order must place even equal-valued facets before their coface.
                 debug_assert!(
                     rank[base[d] as usize + i] == FiltrationOrder::ABSENT
                         || *j < rank[base[d] as usize + i]
@@ -250,16 +266,39 @@ pub(super) fn ordered_boundary(
         }
     }
     drop(rank);
-    let dims = memory_phase::capacity_collect!(ids
+    let dims = memory_phase::capacity_collect!(order
         .iter()
         .map(|&id| FiltrationOrder::locate_in(&base, id).0 as u8));
-    Ok(AlphaBoundary {
+    AlphaBoundary {
         base,
-        ids,
+        ids: order,
         dims,
         values: f.values,
         facets: f.facets,
-    })
+    }
+}
+
+impl Bulk {
+    /// The diagram of [`Self::persistence`] and, if they are to be kept, the
+    /// simplices, for a complex that is not needed afterwards: reduced in its
+    /// own arrays, over Z/2 with shorter columns.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Self::persistence`].
+    pub fn into_persistence(
+        mut self,
+        field: i32,
+        keep_simplices: bool,
+    ) -> Result<(Diagram, Option<AlphaRows>), Error> {
+        free_labels(&mut self.filtration, keep_simplices);
+        let view = in_place(self.filtration, self.order);
+        if keep_simplices {
+            assemble(view, field).map(|(diagram, rows)| (diagram, Some(rows)))
+        } else {
+            view.into_diagram(field).map(|diagram| (diagram, None))
+        }
+    }
 }
 
 /// Offsets in a published flat complex are u32 on both hosts.
