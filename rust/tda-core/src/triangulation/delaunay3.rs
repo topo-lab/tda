@@ -244,6 +244,8 @@ struct Tds<'a> {
     test: Vec<Test>,
     /// Slots that both arrays have room for.
     room: usize,
+    /// How many each site had needed when they last got more, and that site.
+    needed: (f64, f64),
     free: Vec<u32>,
     stamp: u32,
     rng: u32,
@@ -303,7 +305,9 @@ impl<'a> Tds<'a> {
         drop(ht);
         let eh = frame.eh * scale;
         let eta = 15.0 * U * eh;
-        let room = (7 * n).max(FEW);
+        // Room for a quarter of the sites; then more is known.
+        let some = n.min((n / 4).max(64));
+        let room = (7 * some).max(FEW);
         Tds {
             site,
             id: order,
@@ -318,9 +322,10 @@ impl<'a> Tds<'a> {
                 16_777_216.0 * eta // 2^24
             },
             far: 2.0 * extent,
-            cells: memory_phase::capacity_vec!(room, (7 * n as u64).max(FEW as u64)),
-            test: memory_phase::capacity_vec!(room, (7 * n as u64).max(FEW as u64)),
+            cells: memory_phase::capacity_vec!(room, (7 * some as u64).max(FEW as u64)),
+            test: memory_phase::capacity_vec!(room, (7 * some as u64).max(FEW as u64)),
             room: room.min(max_cells()),
+            needed: (f64::INFINITY, 0.0),
             free: Vec::new(),
             stamp: 0,
             rng: 0x2545_f491,
@@ -337,11 +342,11 @@ impl<'a> Tds<'a> {
         }
     }
 
-    /// The number of a slot added at the end.
+    /// The number of a slot added at the end, for a cell of site `p`.
     #[inline]
-    fn new_slot(&mut self) -> Result<u32, Error> {
+    fn new_slot(&mut self, p: u32) -> Result<u32, Error> {
         if self.cells.len() == self.room {
-            self.more_room()?;
+            self.more_room(p)?;
         }
         self.cells.push(Cell {
             v: [INF; 4],
@@ -354,20 +359,30 @@ impl<'a> Tds<'a> {
         Ok(self.cells.len() as u32 - 1)
     }
 
-    /// Room for a quarter more slots: most inputs never need it, and
-    /// doubling would double the memory of those that need a little.
+    /// Room for as many more slots as the sites after `p` seem to need, and a
+    /// quarter. The sites come in random rounds: how many each has needed so
+    /// far, and how much that has risen since the last time, tells what the
+    /// others will. A guess that is too low is made again; one that is too
+    /// high takes no more than 7 slots per site, or twice those in use.
     #[cold]
-    fn more_room(&mut self) -> Result<(), Error> {
+    fn more_room(&mut self, p: u32) -> Result<(), Error> {
         let (len, most) = (self.cells.len(), max_cells());
         if len >= most {
             return Err(Error::TooLarge(format!(
                 "regular_triangulation_3d: more than {most} tetrahedra"
             )));
         }
-        let more = len / 4 + FEW;
-        memory_phase::capacity_reserve!(self.cells, more, more as u64, reserve_exact);
-        memory_phase::capacity_reserve!(self.test, more, more as u64, reserve_exact);
-        self.room = (len + more).min(most);
+        let (used, site, sites) = (len as f64, f64::from(p), self.id.len() as f64);
+        let each = used / site;
+        let (before, then) = std::mem::replace(&mut self.needed, (each, site));
+        let rise = ((each - before) / (site - then + 1.0)).max(0.0);
+        let guess = 1.25 * (sites - site) * (each + sites * rise);
+        let more = guess
+            .min((7.0 * sites).max(2.0 * used) - used)
+            .max(used / 8.0 + FEW as f64) as u64;
+        memory_phase::capacity_reserve!(self.cells, more as usize, more, reserve_exact);
+        memory_phase::capacity_reserve!(self.test, more as usize, more, reserve_exact);
+        self.room = (len + more as usize).min(most);
         Ok(())
     }
 
@@ -605,13 +620,13 @@ impl<'a> Tds<'a> {
         // that face in reverse and, second, the vertex at infinity: `at(f)`
         // names them by their place in cell 0.
         let at = |f: usize| [TFV[f][2], 4, TFV[f][0], TFV[f][1]];
-        self.new_slot()?;
+        self.new_slot(1)?;
         self.cells[0] = Cell {
             v,
             n: std::array::from_fn(|f| (1 + f as u32) << 2 | 1),
         };
         for f in 0..4 {
-            self.new_slot()?;
+            self.new_slot(1)?;
             self.cells[1 + f] = Cell {
                 v: at(f).map(|g| if g == 4 { INF } else { v[g] }),
                 n: at(f).map(|g| {
@@ -796,7 +811,7 @@ impl<'a> Tds<'a> {
         while self.slots.len() < new {
             let t = match self.free.pop() {
                 Some(t) => t,
-                None => self.new_slot()?,
+                None => self.new_slot(p)?,
             };
             self.slots.push(t);
         }
@@ -1084,6 +1099,7 @@ pub(crate) fn regular_triangulation_subsets(
 
 #[cfg(test)]
 mod tests {
+    use super::super::order::brio_order;
     use super::super::predicates::reference;
     use super::super::tests::Rng;
     use super::*;
@@ -1283,6 +1299,50 @@ mod tests {
         );
         // Of the first five the last, and the first.
         assert!(build(4).is_err() && build(0).is_err());
+    }
+
+    /// The room follows what the sites need: 7 slots each for points in a
+    /// cube, fewer the more of them are hidden, and for points on a curve,
+    /// where every two steps share cells, not many more than are used.
+    #[test]
+    fn room_is_made_for_what_the_sites_need() {
+        let mut rng = Rng(436);
+        let n = 3_000;
+        let cube: Vec<[f64; 3]> = (0..n)
+            .map(|_| [rng.next(), rng.next(), rng.next()])
+            .collect();
+        let curve: Vec<[f64; 3]> = (0..300)
+            .map(|i| f64::from(i) / 150.0 - 1.0)
+            .map(|t| [t, t * t, t * t * t])
+            .collect();
+        // Every fiftieth site is heavy and hides those near it.
+        let room = |pts: &[[f64; 3]], heavy: f64| {
+            let order = brio_order(&(0..pts.len() as u32).collect::<Vec<_>>());
+            let w: Vec<f64> = (0..pts.len())
+                .map(|i| if i % 50 == 0 { heavy } else { 0.0 })
+                .collect();
+            let mut t = tds(pts, &w, &order);
+            assert!(t.build().unwrap());
+            assert!(t.cells.capacity().min(t.test.capacity()) >= t.room);
+            (t.cells.len(), t.room)
+        };
+        let (used, reserved) = room(&cube, 0.0);
+        assert!(used > 6 * n && reserved == 7 * n, "{used} of {reserved}");
+        let (used, reserved) = room(&cube, 0.05);
+        assert!(
+            used > 2 * n && reserved < 5 * n,
+            "some hidden: {used} of {reserved}"
+        );
+        let (used, reserved) = room(&cube, 0.1);
+        assert!(
+            used < n && reserved == 7 * (n / 4),
+            "most hidden: {used} of {reserved}"
+        );
+        let (used, reserved) = room(&curve, 0.0);
+        assert!(
+            used > 40_000 && reserved < used * 5 / 4,
+            "curve: {used} of {reserved}"
+        );
     }
 
     /// What a stored plane decides is the exact sign, for a site against a
