@@ -618,10 +618,9 @@ fn huge_weights_give_the_simplices_of_a_weight_of_2_to_the_64() {
     }
 }
 
-/// Every branch of `sort_by_words` (an insertion sort to 32 keys, parts by at
-/// most 8 bits above) puts ids that ascend in the order of the stable sort by
-/// key. The keys come from this file's generator (the property holds for any
-/// keys).
+/// `sort_by_words` puts ids that ascend in the order of the stable sort by key,
+/// for few and many keys, distinct and equal ones. The keys come from this file's
+/// generator (the property holds for any keys).
 #[test]
 fn the_sort_in_place_is_the_stable_sort_at_every_boundary_r1_to_r5() {
     fn matches_stable_sort(keys: &[u64]) -> bool {
