@@ -92,8 +92,12 @@ fn max_cells() -> usize {
     (1 << 30) - 1
 }
 
-/// Steps of the walk in doubles before the exact one takes over.
-const WALK_STEPS: u32 = 2_500;
+/// A site is looked for by a walk in doubles of at most so many steps;
+const SHORT_WALK: u32 = 32;
+/// then around vertices, in at most so many cells ([`Tds::around`]);
+const AROUND: usize = 256;
+/// then by a walk of at most so many steps, and at last by the exact walk.
+const LONG_WALK: u32 = 2_500;
 
 /// The facets around a cavity that [`Tds::glue_few`] takes.
 const FEW: usize = 64;
@@ -205,12 +209,14 @@ fn side(q: &[f64; 4], a: &[f64; 4], plane: &[f32; 4], slack: f64) -> (f64, f64) 
     )
 }
 
-/// Where the walk in doubles ended.
+/// Where a search in doubles ended.
 enum Near {
     /// In a cell certainly in conflict with the site.
     Conflict(u32),
     /// In this finite cell, with nothing certain.
     Unsure(u32),
+    /// On its way, in this finite cell.
+    Far(u32),
 }
 
 /// What contains a site.
@@ -433,15 +439,34 @@ impl<'a> Tds<'a> {
         }
     }
 
-    /// A walk in doubles towards site `q` from a cell: across the face
-    /// that sees it best, until a stored plane says that the cell is in
-    /// conflict. It only finds a start, so nothing depends on its signs
-    /// except the certain conflict.
+    /// A search in doubles for a cell in conflict with site `q`. It only
+    /// finds a start, so nothing depends on its signs except the certain
+    /// conflict.
     #[inline(always)]
-    fn walk(&self, q: &[f64; 4], from: u32) -> Near {
+    fn near(&mut self, q: &[f64; 4], hint: u32) -> Near {
+        match self.walk(q, hint, SHORT_WALK) {
+            Near::Far(t) => self.further(q, [hint, t]),
+            near => near,
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn further(&mut self, q: &[f64; 4], from: [u32; 2]) -> Near {
+        match self.around(q, from) {
+            Near::Far(t) => self.walk(q, t, LONG_WALK),
+            near => near,
+        }
+    }
+
+    /// A walk of at most `steps` steps towards site `q` from a cell: across
+    /// the face that sees it best, until a stored plane says that the cell is
+    /// in conflict.
+    #[inline(never)]
+    fn walk(&self, q: &[f64; 4], from: u32, steps: u32) -> Near {
         let mut t = self.finite(from);
         let mut inside = t;
-        for _ in 0..WALK_STEPS {
+        for _ in 0..steps {
             let cell = &self.cells[t as usize];
             let corner = |i: usize| &self.site[cell.v[i] as usize].0;
             let (r, b) = side(q, corner(0), &self.test[t as usize].plane, self.slack);
@@ -449,7 +474,7 @@ impl<'a> Tds<'a> {
                 return Near::Conflict(t);
             }
             if cell.v[1] == INF || cell.v[2] == INF || cell.v[3] == INF {
-                break;
+                return Near::Unsure(inside);
             }
             inside = t;
             let row = |i: usize| {
@@ -479,11 +504,78 @@ impl<'a> Tds<'a> {
                 least = if o[i] < least { o[i] } else { least };
             }
             if least >= 0.0 {
-                break;
+                return Near::Unsure(inside);
             }
             t = cell.n[f] >> 2;
         }
-        Near::Unsure(inside)
+        Near::Far(inside)
+    }
+
+    /// A search around vertices, for the sites that a short walk does not
+    /// reach: on a cylinder or a cone hundreds of long cells lie between two
+    /// sites next to each other.
+    ///
+    /// It looks at the cells around the vertex of the cells `from` that is
+    /// nearest to `q`, then around the nearest of its neighbours, and so on
+    /// while these are nearer. When none is, `q` lies in the Voronoi cell of
+    /// the vertex and will be its neighbour, so one of the cells around it is
+    /// in conflict (without weights). The walk goes on from there if that is
+    /// not certain, or if the vertices have too many cells.
+    fn around(&mut self, q: &[f64; 4], from: [u32; 2]) -> Near {
+        // The nearest vertex so far: its square distance, itself, a cell of it.
+        let nearer = |site: &[Site], near: (f64, u32, u32), v: u32, t: u32| {
+            let s = &site[v as usize].0;
+            let d = [s[0] - q[0], s[1] - q[1], s[2] - q[2]];
+            let d = (d[0] * d[0] + d[1] * d[1]) + d[2] * d[2];
+            if v != INF && d < near.0 {
+                (d, v, t)
+            } else {
+                near
+            }
+        };
+        let mut near = (f64::INFINITY, INF, 0);
+        for t in from {
+            for v in self.cells[t as usize].v {
+                near = nearer(&self.site, near, v, t);
+            }
+        }
+        let mut left = AROUND;
+        loop {
+            let (least, v, start) = near;
+            near.0 = f64::INFINITY;
+            self.next_stamp();
+            self.test[start as usize].mark = self.stamp;
+            self.slots.clear();
+            self.slots.push(start);
+            let mut head = 0;
+            while let Some(&t) = self.slots.get(head) {
+                if left == 0 {
+                    return Near::Far(self.finite(start));
+                }
+                (head, left) = (head + 1, left - 1);
+                let cell = self.cells[t as usize];
+                let a = &self.site[cell.v[0] as usize].0;
+                let (r, b) = side(q, a, &self.test[t as usize].plane, self.slack);
+                if r < -b {
+                    return Near::Conflict(t);
+                }
+                for (u, link) in cell.v.into_iter().zip(cell.n) {
+                    // The face opposite `v` leads away from it.
+                    if u == v {
+                        continue;
+                    }
+                    near = nearer(&self.site, near, u, t);
+                    let next = &mut self.test[(link >> 2) as usize];
+                    if next.mark != self.stamp {
+                        next.mark = self.stamp;
+                        self.slots.push(link >> 2);
+                    }
+                }
+            }
+            if near.0 >= least {
+                return Near::Far(self.finite(near.2));
+            }
+        }
     }
 
     /// Exact visibility walk from the finite cell `t` to site `p`.
@@ -659,25 +751,31 @@ impl<'a> Tds<'a> {
         [s[0] - a[0], s[1] - a[1], s[2] - a[2], s[3] - a[3]]
     }
 
-    /// Inserts site `p`. Returns a cell near it (the next hint): a new one,
-    /// or the one containing it if the site was a repeat or hidden.
-    fn insert(&mut self, p: u32, hint: u32) -> Result<u32, Error> {
-        // Even stamps, two marks per insertion.
+    /// New marks for an insertion or for the cells around a vertex: even
+    /// stamps, two marks each.
+    #[inline(always)]
+    fn next_stamp(&mut self) {
         self.stamp = self.stamp.wrapping_add(2);
         if self.stamp == 0 {
-            // Wrapped: clear the marks once every 2^31 insertions.
+            // Wrapped: clear the marks once every 2^31 stamps.
             self.test.iter_mut().for_each(|t| t.mark = 0);
             self.stamp = 2;
         }
+    }
+
+    /// Inserts site `p`. Returns a cell near it (the next hint): a new one,
+    /// or the one containing it if the site was a repeat or hidden.
+    fn insert(&mut self, p: u32, hint: u32) -> Result<u32, Error> {
         let q = self.site[p as usize].0;
         let near = if self.walk_limit.is_none() {
-            self.walk(&q, hint)
+            self.near(&q, hint)
         } else {
             Near::Unsure(self.finite(hint))
         };
+        self.next_stamp();
         let t = match near {
             Near::Conflict(t) => t,
-            Near::Unsure(t) => match self.locate(p, t) {
+            Near::Unsure(t) | Near::Far(t) => match self.locate(p, t) {
                 Place::In(t, true) => {
                     self.stats.repeated += 1;
                     return Ok(t);
@@ -1172,6 +1270,73 @@ mod tests {
         t.walk_limit = None;
         let near = t.finite(hint);
         assert_eq!(t.locate(11, near), place);
+    }
+
+    /// The search around vertices finds a cell in conflict where long cells lie
+    /// between near sites. Where no conflict is certain, or the nearest site has
+    /// too many cells, it ends at that site.
+    #[test]
+    fn a_search_around_vertices_ends_at_the_nearest_site() {
+        let mut rng = Rng(28);
+        let mut cylinder = Vec::new();
+        let mut needle = Vec::new();
+        let mut hub = vec![[0.0; 3]];
+        for _ in 0..1_000 {
+            let (s, c) = (std::f64::consts::TAU * rng.next()).sin_cos();
+            cylinder.push([c, s, 4.0 * rng.next()]);
+            needle.push([rng.next(), 1e-9 * rng.next(), 1e-9 * rng.next()]);
+            let z = 2.0 * rng.next() - 1.0;
+            let r = (1.0 - z * z).sqrt();
+            hub.push([r * c, r * s, z]);
+        }
+        // Sites near the centre, each in conflict with half of its cells.
+        hub.extend((0..100).map(|_| [rng.next(), rng.next(), rng.next()].map(|x| 1e-3 * x)));
+        // From a cell of a site near by, but in the hub from the far side.
+        let mut found = [0; 3];
+        let clouds = [(&cylinder, 4), (&needle, 4), (&hub, 1_000)];
+        for ((pts, start), found) in clouds.into_iter().zip(&mut found) {
+            let n = pts.len() as u32;
+            let order: Vec<u32> = (0..n).collect();
+            let w = vec![0.0; pts.len()];
+            let mut t = tds(pts, &w, &order);
+            t.first_cells().unwrap().unwrap();
+            let last = n - 100;
+            (5..=last).fold(0, |hint, p| t.insert(p, hint).unwrap());
+            for p in last + 1..=n {
+                let q = t.site[p as usize].0;
+                let away = |v: &u32| {
+                    let s = t.point(*v);
+                    (0..3).map(|d| (s[d] - q[d]).powi(2)).sum::<f64>()
+                };
+                let mut sites: Vec<u32> = (1..=last).collect();
+                sites.sort_by(|a, b| away(a).total_cmp(&away(b)));
+                let from = t.cells.iter().position(|c| c.v.contains(&sites[start]));
+                let from = from.unwrap() as u32;
+                match t.around(&q, [t.finite(from), from]) {
+                    Near::Conflict(c) => {
+                        t.next_stamp();
+                        assert!(t.conflict(c, p));
+                        *found += 1;
+                    }
+                    Near::Unsure(c) | Near::Far(c) => {
+                        assert!(t.cells[c as usize].v.contains(&sites[0]));
+                    }
+                }
+            }
+            // The same triangulation as with a scan for every site.
+            let tets = |limit: Option<u64>| {
+                let mut t = tds(pts, &w, &order);
+                t.walk_limit = limit;
+                assert!(t.build().unwrap());
+                let mut tets: Vec<_> = t.cells.iter().map(|c| c.v).collect();
+                tets.iter_mut().for_each(|v| v.sort_unstable());
+                tets.retain(|v| v[0] != INF);
+                tets.sort_unstable();
+                tets
+            };
+            assert!(tets(None) == tets(Some(0)));
+        }
+        assert_eq!(found, [100, 0, 0]);
     }
 
     /// Rows so small that the bound of the plane's error would be no normal

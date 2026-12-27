@@ -7,7 +7,7 @@
 small		2f4017a809c5a208
 cells	tetra	04a95e5b982ce5a6
 cells	six_points_one_hidden	45944248156c0351
-cells	coplanar_weighted_200	cfa1f619a8f2a0a3
+cells	coplanar_weighted_200	59bb301b4e6d1da3
 cells	uniform_500	0b4c1c6774ec047a
 cells	uniform_weighted_500	b3413bf67f870122
 cells	uniform_hidden_heavy_500	965dcad51a2dabae
@@ -25,8 +25,8 @@ cells	uniform_with_duplicates	922ad0b2acb61f24
 scells	uniform_with_duplicates	90d24c5c1818bfb0
 cells	cubic_with_duplicates	941c344cd282e1fa
 scells	cubic_with_duplicates	93fb87cbe32841fa
-cells	uniform_20000	1ed4fea523bb3b51
-cells	coplanar_70000	9599f3d54559099e
+cells	uniform_20000	b3f9cbeb7ac03861
+cells	coplanar_70000	b6bd7c887cf16d56
 cells	gabriel_tetra	04a95e5b982ce5a6
 cells	xorshift_999983	0e68fa3ddf7ad34e
 cells	xorshift_5550123	15001c7187e22036
