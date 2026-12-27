@@ -872,6 +872,9 @@ fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
                 let csr = bulk.flat();
                 assert_eq!(fused.vertex_entries() as usize, csr.vertices.len());
                 assert_eq!(fused.rows().len(), csr.values.len());
+                let (alone, alone_flat) = alpha_complex(coords, cutoff, tolerance).unwrap();
+                assert_eq!(alone.vertex_entries(), fused.vertex_entries());
+                assert!(alone.rows().eq(fused.rows()));
                 for (k, (row, value)) in fused.rows().enumerate() {
                     let expected =
                         &csr.vertices[csr.offsets[k] as usize..csr.offsets[k + 1] as usize];
@@ -883,6 +886,7 @@ fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
                     assert_eq!(value.to_bits(), csr.values[k].to_bits());
                 }
                 assert_eq!(fused.projection_info, flat);
+                assert_eq!(alone_flat, flat);
                 assert_eq!(fused.diagram, bulk.persistence(2).unwrap());
                 let oracle = RankedView::new(&bulk);
                 assert_eq!(view.num_cells(), oracle.num_cells());
@@ -909,7 +913,7 @@ fn indirect_value_sort_is_stable_with_signed_zeros_and_sparse_cutoffs() {
     values[5] = f64::INFINITY;
     for rows in [&values[..12], &values[..5000], &values] {
         for cutoff in [-1000., 0., f64::INFINITY] {
-            let ids = super::boundary::value_order(rows, cutoff).unwrap();
+            let ids = super::boundary::value_order(rows, cutoff);
             let mut oracle: Vec<_> = (0..rows.len() as u32)
                 .filter(|&i| rows[i as usize] <= cutoff)
                 .collect();

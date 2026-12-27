@@ -411,9 +411,8 @@ export interface AlphaPersistenceOptions extends AlphaComplexOptions, BuilderPer
 const ALPHA_PERSISTENCE_KEYS: Keys<AlphaPersistenceOptions> = { ...ALPHA_COMPLEX_KEYS, ...FUSED_KEYS };
 
 /**
- * Builds and reduces the alpha complex in one call to compute persistent
- * homology up to dimension 3, with the same squared-radius range check as
- * {@link alphaComplex}.
+ * Computes the persistent homology of the alpha complex up to dimension 3 in
+ * one call, with the same squared-radius range check as {@link alphaComplex}.
  */
 export function alphaPersistence(points: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence {
   module();

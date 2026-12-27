@@ -7,6 +7,7 @@ use super::geometry::Pipeline;
 use super::{diagram_values, payload, Out, Simplices};
 use tda_core::alpha::flatten::ProjectionInfo;
 use tda_core::alpha::{self, Bulk};
+use tda_core::Pair;
 
 /// `flatabi::simplicesOf(rustcore::Bulk&)`: the kept simplices in the
 /// documented order.
@@ -47,29 +48,23 @@ pub fn weighted_alpha_complex(
     coords: &[f64],
     max_squared_radius: f64,
     relative_projection_tolerance: f64,
-) -> Out<(Simplices, Option<ProjectionInfo>)> {
-    let (b, f) = alpha::alpha_bulk_flat(
+) -> Out<(alpha::AlphaRows, Option<ProjectionInfo>)> {
+    alpha::alpha_complex(
         coords,
         max_squared_radius,
         tolerance(relative_projection_tolerance),
     )
-    .map_err(super::builder_failure)?;
-    Ok((simplices(&b), f))
+    .map_err(super::builder_failure)
 }
 
-/// Build a diagram without retaining simplex vertex tuples.
+/// The diagram alone, dimension 0 first.
 pub(crate) fn alpha_diagram(
     coords: &[f64],
     cutoff: f64,
     field: i32,
     flat: f64,
-) -> Out<(tda_core::persistence::Diagram, Option<ProjectionInfo>)> {
-    let (view, projection_info) = alpha::alpha_boundary_flat(coords, cutoff, tolerance(flat))
-        .map_err(super::builder_failure)?;
-    // At least one site of maximum weight survives and its value is
-    // nonpositive. A positive cutoff (or no cutoff) always retains it.
-    let diagram = view.into_diagram(field).map_err(payload)?;
-    Ok((diagram, projection_info))
+) -> Out<(Vec<Pair>, Option<ProjectionInfo>)> {
+    alpha::alpha_persistence(coords, cutoff, tolerance(flat), field).map_err(super::builder_failure)
 }
 
 /// Build a diagram and expose the simplex rows to the output adapter.
@@ -113,7 +108,9 @@ mod tests {
 
     #[test]
     fn refusals_keep_the_cpp_texts_without_a_prefix() {
-        let e = weighted_alpha_complex(&[0.0, 0.0, 0.0], 0.0, f64::NAN).unwrap_err();
+        let e = weighted_alpha_complex(&[0.0, 0.0, 0.0], 0.0, f64::NAN)
+            .err()
+            .unwrap();
         assert!(e.range, "{e:?}");
         assert!(e
             .message
@@ -126,7 +123,7 @@ mod tests {
     fn both_alpha_calls_report_radius_range_errors() {
         for s in [2f64.powi(-600), 2f64.powi(530)] {
             let points = [0., 0., 0., 0., s, 0., 0., 0.];
-            let e = weighted_alpha_complex(&points, 1., f64::NAN).unwrap_err();
+            let e = weighted_alpha_complex(&points, 1., f64::NAN).err().unwrap();
             assert!(
                 e.range && e.message.ends_with("rescale the points"),
                 "{e:?}"
@@ -141,27 +138,29 @@ mod tests {
     }
 
     #[test]
-    fn the_crate_s_one_call_is_the_binding() {
-        for tolerance in [None, Some(0.5)] {
-            let (diagram, f) =
-                alpha_diagram(&TETRA, 0.0, 2, tolerance.unwrap_or(f64::NAN)).unwrap();
-            let (one, g) = alpha::alpha_persistence(&TETRA, 0.0, tolerance, 2).unwrap();
-            assert_eq!(diagram.to_pairs(), one);
-            assert_eq!(f, g);
+    fn the_diagram_alone_is_the_one_beside_the_complex() {
+        for tolerance in [f64::NAN, 0.5] {
+            let (pairs, projection_info) = alpha_diagram(&TETRA, 0.0, 2, tolerance).unwrap();
+            let both = alpha_with_complex(&TETRA, 0.0, 2, tolerance).unwrap();
+            assert_eq!(pairs, both.diagram.to_pairs());
+            assert_eq!(projection_info, both.projection_info);
         }
     }
 
     #[test]
     fn fused_rows_and_diagram_match_the_separate_calls() {
-        let (s, _) = weighted_alpha_complex(&TETRA, 0.0, f64::NAN).unwrap();
+        let s = simplices(&alpha::alpha_bulk(&TETRA, 0.0).unwrap());
         let expected =
             super::super::persistence(s.vertices(), s.offsets(), s.filtrations(), 2).unwrap();
         let fused = alpha_with_complex(&TETRA, 0.0, 2, f64::NAN).unwrap();
-        assert_eq!(fused.rows().len(), s.len());
-        for (i, (row, value)) in fused.rows().enumerate() {
-            let vertices = &s.vertices()[s.offsets()[i] as usize..s.offsets()[i + 1] as usize];
-            assert!(row.iter().map(|&v| v as i32).eq(vertices.iter().copied()));
-            assert_eq!(value.to_bits(), s.filtrations()[i].to_bits());
+        let (alone, _) = weighted_alpha_complex(&TETRA, 0.0, f64::NAN).unwrap();
+        for rows in [&fused.complex, &alone] {
+            assert_eq!(rows.rows().len(), s.len());
+            for (i, (row, value)) in rows.rows().enumerate() {
+                let vertices = &s.vertices()[s.offsets()[i] as usize..s.offsets()[i + 1] as usize];
+                assert!(row.iter().map(|&v| v as i32).eq(vertices.iter().copied()));
+                assert_eq!(value.to_bits(), s.filtrations()[i].to_bits());
+            }
         }
         assert_eq!(diagram_values(&fused.diagram), expected);
     }

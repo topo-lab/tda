@@ -423,8 +423,8 @@ def alpha_persistence(
     complex: bool = False,
     min_persistence: float = 0,
 ) -> AlphaPersistence:
-    """Builds and reduces the alpha complex in one call to compute persistent
-    homology up to dimension 3, with the same squared-radius range check as
+    """Computes the persistent homology of the alpha complex up to dimension 3
+    in one call, with the same squared-radius range check as
     ``alpha_complex``.
 
     Parameters

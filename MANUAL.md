@@ -1737,7 +1737,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 |---|---|---|
 | `alphaComplex` | function | The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), and a vertex enters at minus its weight only when the site lies in its own power cell. |
 | `AlphaComplexOptions` | interface | Options of `alphaComplex`. |
-| `alphaPersistence` | function | Builds and reduces the alpha complex in one call to compute persistent homology up to dimension 3, with the same squared-radius range check as `alphaComplex`. |
+| `alphaPersistence` | function | Computes the persistent homology of the alpha complex up to dimension 3 in one call, with the same squared-radius range check as `alphaComplex`. |
 | `AlphaPersistence` | interface | The result of `alphaPersistence`. |
 | `AlphaPersistenceOptions` | interface | Options of `alphaPersistence`. |
 | `barcode` | function | The fibered barcode of a presented module: its barcode along each given line of non-negative slope. |
@@ -2259,7 +2259,7 @@ Options (`CechPersistenceOptions`):
 alphaPersistence(points: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence
 ```
 
-Builds and reduces the alpha complex in one call to compute persistent homology up to dimension 3, with the same squared-radius range check as `alphaComplex`.
+Computes the persistent homology of the alpha complex up to dimension 3 in one call, with the same squared-radius range check as `alphaComplex`.
 
 Options (`AlphaPersistenceOptions`):
 

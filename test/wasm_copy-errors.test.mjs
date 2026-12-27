@@ -59,23 +59,27 @@ for(const [run,expected] of [[pairs,diagram],[cube,interval]]) {
  }
 }
 
+// Two points at distance two: two vertices and an edge, two intervals in H0.
 const alphaPoints = Float64Array.of(0,0,0,0, 2,0,0,0);
-for (const [type, length, name] of [
-  [Int32Array,4,'vertices'], [Uint32Array,4,'offsets'], [Float64Array,3,'filtrations'],
-  [Float64Array,4,'groupedPairs'],
-]) {
+const pipeline = complex => w.weightedAlphaPipeline(alphaPoints, 0, 2, complex, NaN, 0);
+const rows = [[Int32Array,4,'vertices'], [Uint32Array,4,'offsets'], [Float64Array,3,'filtrations']];
+const grouped = [Float64Array,4,'groupedPairs'];
+assert.deepEqual(pipeline(false).groupedPairs[0], Float64Array.of(-0,1,-0,Infinity));
+for (const [call, run, arrays] of [
+  ['the alpha diagram', () => pipeline(false), [grouped]],
+  ['the alpha diagram with its complex', () => pipeline(true), [...rows, grouped]],
+  ['the alpha complex', () => w.weightedAlphaComplexFlat(alphaPoints, 0, NaN), rows],
+  ['the Delaunay–Čech complex', () => w.delaunayCechComplexFlat(Float64Array.of(0,2), 1, 2, 1, NaN), rows],
+]) for (const [type, length, name] of arrays) {
   for (const failure of [RangeError,TypeError]) {
-    test('alpha '+name+' recovers after '+failure.name, () => {
-      const run = () => w.weightedAlphaPipeline(alphaPoints, 0, 2, name !== 'groupedPairs', NaN, 0);
+    test(call+' recovers after '+failure.name+' for '+name, () => {
       const expected = run();
-      assert.deepEqual(expected.groupedPairs[0], Float64Array.of(-0,1,-0,Infinity));
       const cause = new failure('refused');
       let caught, count = 0;
       try {
+        // An array is made by its length and filled, or copied from a view.
         globalThis[type.name] = new Proxy(type, {construct(target,args) {
-          if (args.length === 1 && (name === 'groupedPairs'
-              ? args[0] instanceof type && args[0].length === length
-              : args[0] === length)) {
+          if (args.length === 1 && (args[0] instanceof type ? args[0].length : args[0]) === length) {
             count++;
             throw cause;
           }

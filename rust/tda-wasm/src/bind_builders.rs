@@ -10,11 +10,8 @@ use js_sys::Object;
 use wasm_bindgen::prelude::*;
 
 /// A complex followed by a builder's extras (`flatabi::flatResult`).
-fn with_extras(
-    s: crate::api::Simplices,
-    extras: Vec<(&'static str, JsValue)>,
-) -> Result<JsValue, JsValue> {
-    let o: Object = simplices(s)?.unchecked_into();
+fn with_extras(complex: JsValue, extras: Vec<(&'static str, JsValue)>) -> Result<JsValue, JsValue> {
+    let o: Object = complex.unchecked_into();
     for (key, value) in extras {
         crate::set(&o, key, &value);
     }
@@ -105,11 +102,13 @@ pub fn weighted_alpha_complex_flat(
     crate::oom::enter(26, 5);
     alpha::weighted_alpha_complex(coords, max_squared_radius, relative_projection_tolerance)
         .map_err(throw)
-        .and_then(|(s, f)| with_extras(s, projection_extras(f)))
+        .and_then(|(rows, f)| with_extras(alpha_rows(&rows)?, projection_extras(f)))
 }
 
 /// Transfer the requested complex to its final JS arrays in bounded batches.
-fn alpha_rows(rows: &tda_core::alpha::AlphaDiagramAndComplex) -> Result<JsValue, JsValue> {
+fn alpha_rows(rows: &tda_core::alpha::AlphaRows) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(15);
     let n = rows.rows().len() as u32;
     let refusal = |bytes: usize| {
         move |error: JsValue| {
@@ -160,12 +159,24 @@ fn alpha_rows(rows: &tda_core::alpha::AlphaDiagramAndComplex) -> Result<JsValue,
     ]))
 }
 
-/// Alternating births and deaths for one homology dimension.
-fn alpha_endpoints(pairs: &[tda_core::persistence::DiagramPair], min_persistence: f64) -> Vec<f64> {
+/// The pairs of one homology dimension among pairs in ascending order of
+/// dimension.
+fn of_dimension(pairs: &[tda_core::Pair], dimension: u32) -> &[tda_core::Pair] {
+    let start = pairs.partition_point(|p| p.dim < dimension);
+    let end = pairs.partition_point(|p| p.dim <= dimension);
+    &pairs[start..end]
+}
+
+/// Alternating births and deaths of the pairs that last long enough.
+fn alpha_endpoints<P>(
+    pairs: &[P],
+    birth_death: impl Fn(&P) -> [f64; 2],
+    min_persistence: f64,
+) -> Vec<f64> {
     let mut endpoints = memory_phase::capacity_vec!(2 * pairs.len(), 2 * pairs.len() as u64);
-    for p in pairs {
-        if tda_core::min_persistence::keeps_pair(p.birth, p.death, min_persistence) {
-            endpoints.extend_from_slice(&[p.birth, p.death]);
+    for [birth, death] in pairs.iter().map(birth_death) {
+        if tda_core::min_persistence::keeps_pair(birth, death, min_persistence) {
+            endpoints.extend_from_slice(&[birth, death]);
         }
     }
     endpoints
@@ -175,11 +186,11 @@ fn alpha_endpoints(pairs: &[tda_core::persistence::DiagramPair], min_persistence
 fn threshold_keeps_essential_classes_and_strictly_longer_intervals() {
     // Two sites at distance two give an H0 death at squared radius one.
     let points = [0., 0., 0., 0., 2., 0., 0., 0.];
-    let (diagram, _) = alpha::alpha_diagram(&points, 0., 2, f64::NAN).unwrap();
-    let h0 = diagram.dimension(0);
-    assert_eq!(alpha_endpoints(h0, 0.), vec![0., 1., 0., f64::INFINITY]);
-    assert_eq!(alpha_endpoints(h0, 1.), vec![0., f64::INFINITY]);
-    assert!(alpha_endpoints(diagram.dimension(1), 0.).is_empty());
+    let (pairs, _) = alpha::alpha_diagram(&points, 0., 2, f64::NAN).unwrap();
+    let ends = |d, min| alpha_endpoints(of_dimension(&pairs, d), |p| [p.birth, p.death], min);
+    assert_eq!(ends(0, 0.), vec![0., 1., 0., f64::INFINITY]);
+    assert_eq!(ends(0, 1.), vec![0., f64::INFINITY]);
+    assert!(ends(1, 0.).is_empty());
 }
 
 #[wasm_bindgen(js_name = weightedAlphaPipeline)]
@@ -198,8 +209,26 @@ pub fn weighted_alpha_pipeline(
             js_sys::RangeError::new("minPersistence must be a finite non-negative number").into(),
         );
     }
-    let (diagram, mut entries) = if with_simplices.is_truthy() {
-        let mut fused = alpha::alpha_with_complex(
+    let grouped = js_sys::Array::new();
+    let mut entries = if with_simplices.is_truthy() {
+        let fused = alpha::alpha_with_complex(
+            coords,
+            max_squared_radius,
+            coeff_field,
+            relative_projection_tolerance,
+        )
+        .map_err(throw)?;
+        let mut entries = projection_extras(fused.projection_info);
+        entries.push(("simplices", alpha_rows(&fused.complex)?));
+        drop(fused.complex);
+        for d in 0..4 {
+            let pairs = fused.diagram.dimension(d);
+            let ends = alpha_endpoints(pairs, |p| [p.birth, p.death], min_persistence);
+            grouped.push(&copy_f64(&ends)?);
+        }
+        entries
+    } else {
+        let (pairs, projection_info) = alpha::alpha_diagram(
             coords,
             max_squared_radius,
             coeff_field,
@@ -208,26 +237,13 @@ pub fn weighted_alpha_pipeline(
         .map_err(throw)?;
         #[cfg(target_arch = "wasm32")]
         memory_phase::set(15);
-        let mut entries = projection_extras(fused.projection_info.take());
-        entries.push(("simplices", alpha_rows(&fused)?));
-        (fused.diagram, entries)
-    } else {
-        let (diagram, projection_info) = alpha::alpha_diagram(
-            coords,
-            max_squared_radius,
-            coeff_field,
-            relative_projection_tolerance,
-        )
-        .map_err(throw)?;
-        (diagram, projection_extras(projection_info))
+        for d in 0..4 {
+            let pairs = of_dimension(&pairs, d);
+            let ends = alpha_endpoints(pairs, |p| [p.birth, p.death], min_persistence);
+            grouped.push(&copy_f64(&ends)?);
+        }
+        projection_extras(projection_info)
     };
-    #[cfg(target_arch = "wasm32")]
-    memory_phase::set(15);
-    let grouped = js_sys::Array::new();
-    for d in 0..4 {
-        let endpoints = alpha_endpoints(diagram.dimension(d), min_persistence);
-        grouped.push(&copy_f64(&endpoints)?);
-    }
     entries.push(("groupedPairs", grouped.into()));
     Ok(object(&entries))
 }
@@ -250,7 +266,7 @@ pub fn delaunay_cech_complex_flat(
         relative_projection_tolerance,
     )
     .map_err(throw)
-    .and_then(|(s, f)| with_extras(s, projection_extras(f)))
+    .and_then(|(s, f)| with_extras(simplices(s)?, projection_extras(f)))
 }
 
 #[wasm_bindgen(js_name = orderKDelaunayMosaicFlat)]
@@ -264,7 +280,7 @@ pub fn order_k_delaunay_mosaic_flat(
     crate::oom::enter(29, 5);
     kfold::kfold_complex(points, k, max_squared_radius, max_simplex_dim)
         .map_err(throw)
-        .and_then(|(s, x)| with_extras(s, order_k_mosaic_extras(x)?))
+        .and_then(|(s, x)| with_extras(simplices(s)?, order_k_mosaic_extras(x)?))
 }
 
 #[wasm_bindgen(js_name = orderKDelaunayMosaicPipeline)]
@@ -486,7 +502,7 @@ pub fn box_filtration_flat(
         include_box_extents.is_truthy(),
     )
     .map_err(throw)
-    .and_then(|(s, x)| with_extras(s, box_extras(x)?))
+    .and_then(|(s, x)| with_extras(simplices(s)?, box_extras(x)?))
 }
 
 #[wasm_bindgen(js_name = boxFiltrationPipeline)]

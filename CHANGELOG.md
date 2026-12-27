@@ -8,8 +8,28 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Rust provides `alpha_complex` and `AlphaRows` for the simplices of an alpha
+  complex without its tables of faces.
+
 ### Changed
 
+- `alphaPersistence` in TypeScript and `alpha_persistence` in Rust and Python
+  read the diagram of points in space off their triangulation, without building
+  and sorting the alpha complex. The pairs, their order and every bit of the
+  endpoints are the same. 32,000 points of the Stanford Dragon, all of H0 to H2
+  over F2, take [..] ms in WebAssembly (Node 24) instead of [..] ms, and
+  [..] ms in Rust instead of [..] ms; 100,000 points on a torus, [..] ms and
+  [..] ms instead of [..] ms and [..] ms (Apple M2 Ultra, one thread, medians
+  of 9 calls, [date]). The WebAssembly memory after the first of these calls is
+  [..] MiB instead of [..] MiB.
+- `alphaPersistence` with `complex: true` and `alphaComplex` (Rust:
+  `alpha_diagram_and_complex` and `alpha_complex`) read the simplices of points
+  in space off the triangulation in the same way. The rows, their order and
+  every bit of the values are the same. The 32,000 points take [..] ms and
+  [..] ms in WebAssembly instead of [..] ms and [..] ms (as above), in [..] MiB
+  and [..] MiB of memory instead of [..] MiB and [..] MiB.
 - Points with many ties, such as a lattice, a sphere or rings, are triangulated
   faster, in every function that needs their Delaunay triangulation: signs that
   floating-point numbers leave open are now found in integers of a fixed size.

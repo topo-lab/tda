@@ -810,14 +810,37 @@ fn weighted_alpha_complex<'py>(
     relative_projection_tolerance: f64,
 ) -> PyResult<Bound<'py, PyAny>> {
     let coords = owned(&coords)?;
-    let (s, f) = call(py, || {
-        api::alpha::weighted_alpha_complex(
+    let (rows, f) = call(py, || {
+        let (complex, f) = api::alpha::weighted_alpha_complex(
             &coords,
             max_squared_radius,
             relative_projection_tolerance,
-        )
+        )?;
+        Ok((alpha_rows(&complex), f))
     })?;
-    flattenable_out(py, &s, f)
+    pair_out(py, alpha_rows_out(py, rows), projection_info_out(py, f))
+}
+
+/// The simplices of an alpha complex as flat arrays: the vertex ids end to
+/// end, the offsets and the values.
+type FlatRows = (Vec<i32>, Vec<u32>, Vec<f64>);
+
+fn alpha_rows(complex: &tda_core::alpha::AlphaRows) -> FlatRows {
+    let n = complex.rows().len();
+    let mut vertices = Vec::with_capacity(complex.vertex_entries() as usize);
+    let mut offsets = Vec::with_capacity(n + 1);
+    let mut values = Vec::with_capacity(n);
+    offsets.push(0u32);
+    for (row, value) in complex.rows() {
+        vertices.extend(row.iter().map(|&v| v as i32));
+        offsets.push(vertices.len() as u32);
+        values.push(value);
+    }
+    (vertices, offsets, values)
+}
+
+fn alpha_rows_out<'py>(py: Python<'py>, (v, o, f): FlatRows) -> PyResult<Bound<'py, PyAny>> {
+    PyTuple::new(py, [vec_out(py, v), vec_out(py, o), vec_out(py, f)]).map(Bound::into_any)
 }
 
 #[pyfunction]
@@ -832,13 +855,13 @@ fn weighted_alpha_pipeline<'py>(
     let coords = owned(&coords)?;
     let (pairs, simplices, projection_info) = call(py, || {
         if !with_simplices {
-            let (diagram, projection_info) = api::alpha::alpha_diagram(
+            let (pairs, projection_info) = api::alpha::alpha_diagram(
                 &coords,
                 max_squared_radius,
                 coeff_field,
                 relative_projection_tolerance,
             )?;
-            return Ok((api::diagram_values(&diagram), None, projection_info));
+            return Ok((tda_core::flatten_pairs(&pairs), None, projection_info));
         }
         let fused = api::alpha::alpha_with_complex(
             &coords,
@@ -846,27 +869,15 @@ fn weighted_alpha_pipeline<'py>(
             coeff_field,
             relative_projection_tolerance,
         )?;
-        let n = fused.rows().len();
-        let mut vertices = Vec::with_capacity(fused.vertex_entries() as usize);
-        let mut offsets = Vec::with_capacity(n + 1);
-        let mut values = Vec::with_capacity(n);
-        offsets.push(0u32);
-        for (row, value) in fused.rows() {
-            vertices.extend(row.iter().map(|&v| v as i32));
-            offsets.push(vertices.len() as u32);
-            values.push(value);
-        }
         Ok((
             api::diagram_values(&fused.diagram),
-            Some((vertices, offsets, values)),
+            Some(alpha_rows(&fused.complex)),
             fused.projection_info,
         ))
     })?;
     let pairs = vec_out(py, pairs);
     let simplices = match simplices {
-        Some((v, o, f)) => {
-            PyTuple::new(py, [vec_out(py, v), vec_out(py, o), vec_out(py, f)]).map(Bound::into_any)
-        }
+        Some(rows) => alpha_rows_out(py, rows),
         None => Ok(py.None().into_bound(py)),
     };
     let base = simplices.and_then(|s| [("pairs", pairs), ("simplices", s)].into_py_dict(py));

@@ -82,13 +82,14 @@ thread_local! {
     pub(crate) static CELLS_OVERRIDE: core::cell::Cell<Option<usize>> = const { core::cell::Cell::new(None) };
 }
 
-/// The most cells: a link holds a cell and one of its faces in 32 bits.
+/// The most cells: a link holds a cell, or their number for the outside
+/// ([`Tds::linked`]), and one of its faces in 32 bits.
 fn max_cells() -> usize {
     #[cfg(test)]
     if let Some(most) = CELLS_OVERRIDE.with(|c| c.get()) {
         return most;
     }
-    1 << 30
+    (1 << 30) - 1
 }
 
 /// Steps of the walk in doubles before the exact one takes over.
@@ -136,9 +137,17 @@ struct Site([f64; 4]);
 /// first.
 #[derive(Clone, Copy)]
 #[repr(align(32))]
-struct Cell {
-    v: [u32; 4],
-    n: [u32; 4],
+pub(crate) struct Cell {
+    pub v: [u32; 4],
+    pub n: [u32; 4],
+}
+
+impl Cell {
+    /// The face opposite the vertex at infinity, if the cell has it.
+    #[inline(always)]
+    fn hull_face(&self) -> Option<usize> {
+        self.v.iter().position(|&v| v == INF)
+    }
 }
 
 /// What a conflict test reads of a cell: its stored plane, and the insertion
@@ -396,7 +405,7 @@ impl<'a> Tds<'a> {
     /// The face of a cell opposite the vertex at infinity, if it has it.
     #[inline(always)]
     fn hull_face(&self, t: u32) -> Option<usize> {
-        self.cells[t as usize].v.iter().position(|&v| v == INF)
+        self.cells[t as usize].hull_face()
     }
 
     /// The cell itself if it is finite, else the finite cell behind its
@@ -919,11 +928,81 @@ impl<'a> Tds<'a> {
         Ok(true)
     }
 
+    /// The finite cells with their adjacency, and the number of the hull's
+    /// facets. `names` gives per input index the two names of a site: the
+    /// vertices of a cell stand in ascending order of the first and are
+    /// written as the second, `0..n`. The cells are in the order of their
+    /// least vertex by the second name; when that follows the sites in space,
+    /// neighbours in space are near each other in memory. A neighbour that is
+    /// the number of cells is the outside of the hull.
+    fn linked(mut self, names: impl Fn(u32) -> (u32, u32)) -> (Vec<Cell>, usize) {
+        const NOWHERE: u32 = u32::MAX;
+        drop(std::mem::take(&mut self.test));
+        let mut cells = std::mem::take(&mut self.cells);
+        let names: Vec<(u32, u32)> =
+            memory_phase::capacity_collect!(self.id.iter().map(|&i| names(i)));
+        // Per slot where its cell goes (first, the cell's least vertex), and
+        // where sorting its vertices puts each of its faces.
+        let slots = cells.len();
+        let mut to = memory_phase::capacity_repeat!(NOWHERE, slots, slots as u64);
+        let mut place = memory_phase::capacity_repeat!([0u8; 4], slots, slots as u64);
+        let mut start =
+            memory_phase::capacity_repeat!(0u32, names.len() + 1, names.len() as u64 + 1);
+        let mut hull = 0;
+        for ((c, to), place) in cells.iter_mut().zip(&mut to).zip(&mut place) {
+            if let Some(infinite) = c.hull_face() {
+                // (An unused slot has it first.)
+                hull += usize::from(infinite != 0);
+                continue;
+            }
+            let old = *c;
+            let mut k: [u64; 4] =
+                std::array::from_fn(|i| u64::from(names[old.v[i] as usize - 1].0) << 32 | i as u64);
+            for (i, j) in [(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)] {
+                (k[i], k[j]) = (k[i].min(k[j]), k[i].max(k[j]));
+            }
+            for (i, k) in k.into_iter().enumerate() {
+                let face = (k & 3) as usize;
+                place[face] = i as u8;
+                c.v[i] = names[old.v[face] as usize - 1].1;
+                c.n[i] = old.n[face];
+            }
+            *to = c.v[0].min(c.v[1]).min(c.v[2].min(c.v[3]));
+            start[*to as usize + 1] += 1;
+        }
+        for v in 1..start.len() {
+            start[v] += start[v - 1];
+        }
+        let count = start[names.len()];
+        for to in to.iter_mut().filter(|to| **to != NOWHERE) {
+            let at = &mut start[*to as usize];
+            *to = *at;
+            *at += 1;
+        }
+        for (c, _) in cells.iter_mut().zip(&to).filter(|(_, &to)| to != NOWHERE) {
+            c.n = c.n.map(|side| match to[(side >> 2) as usize] {
+                NOWHERE => count << 2,
+                t => t << 2 | u32::from(place[(side >> 2) as usize][(side & 3) as usize]),
+            });
+        }
+        // Each exchange brings one cell to its place.
+        for t in 0..slots {
+            while to[t] != NOWHERE && to[t] != t as u32 {
+                let u = to[t] as usize;
+                cells.swap(t, u);
+                to.swap(t, u);
+            }
+        }
+        cells.truncate(count as usize);
+        cells.shrink_to_fit();
+        (cells, hull)
+    }
+
     /// The finite cells, in the input's indices.
     fn tetrahedra(mut self) -> Triangulation3 {
         drop(std::mem::take(&mut self.test));
         let mut hidden = memory_phase::capacity_repeat!(true, self.id.len(), self.id.len() as u64);
-        let finite = || self.cells.iter().filter(|c| !c.v.contains(&INF));
+        let finite = || self.cells.iter().filter(|c| c.hull_face().is_none());
         let count = finite().count();
         let mut tets = memory_phase::capacity_vec!(count, count as u64);
         for c in finite() {
@@ -950,7 +1029,7 @@ impl<'a> Tds<'a> {
 /// into `pts`, with [`Tie::Raise`] the decreasing lexicographic order of
 /// the points. Every coordinate and weight must be finite
 /// and in the range `mod.rs` establishes, and `n < u32::MAX - 1` (the
-/// wrapper checks all three). More than 2^30 cells are refused.
+/// wrapper checks all three). 2^30 cells or more are refused.
 pub(crate) fn regular_triangulation_3d(
     pts: &[[f64; 3]],
     w: &[f64],
@@ -959,6 +1038,21 @@ pub(crate) fn regular_triangulation_3d(
 ) -> Result<Option<Triangulation3>, Error> {
     let mut tds = Tds::new(pts, w, order, tie, None);
     Ok(tds.build()?.then(|| tds.tetrahedra()))
+}
+
+/// The finite cells of the same triangulation with their adjacency, the
+/// vertices of a cell in ascending order of the first name that `names` gives
+/// a site's index and written as the second, a spatial order `0..n`.
+pub(crate) fn linked_triangulation_3d(
+    pts: &[[f64; 3]],
+    w: &[f64],
+    order: &[u32],
+    tie: Tie,
+    names: impl Fn(u32) -> (u32, u32),
+) -> Result<Option<(Vec<Cell>, usize)>, Error> {
+    let mut tds = Tds::new(pts, w, order, tie, None);
+    let full = tds.build()?;
+    Ok(full.then(|| tds.linked(names)))
 }
 
 /// The same triangulation with the exact walk alone, capped at `walk_limit`
@@ -1098,6 +1192,73 @@ mod tests {
                 assert_eq!(t.orient(c.v), 1);
             }
         }
+    }
+
+    /// The finite cells alone hold the tetrahedra, with the vertices in the
+    /// order of their names, and every link leads back or out of the hull:
+    /// for few and for many cells at infinity in between.
+    #[test]
+    fn linked_cells_are_the_tetrahedra_and_know_their_neighbours() {
+        let mut rng = Rng(1227);
+        let mut cases = 0;
+        for case in 0..60 {
+            let n = [4, 5, 9, 40, 200][case % 5];
+            let pts: Vec<[f64; 3]> = (0..n)
+                .map(|_| {
+                    let p = [(); 3].map(|()| rng.next() - 0.5);
+                    let r = p.iter().map(|x| x * x).sum::<f64>().sqrt();
+                    // In a cube, on a sphere, on a lattice.
+                    p.map(|x| match case % 3 {
+                        0 => x,
+                        1 => x / r,
+                        _ => (6.0 * x).round(),
+                    })
+                })
+                .collect();
+            let (w, order) = (vec![0.0; n], (0..n as u32).collect::<Vec<_>>());
+            let build = || {
+                let mut t = tds(&pts, &w, &order);
+                t.build().map(|full| full.then_some(t))
+            };
+            // (Repeated points are the caller's to merge.)
+            let mut distinct: Vec<_> = pts.iter().map(|p| p.map(|x| x.to_bits())).collect();
+            distinct.sort_unstable();
+            distinct.dedup();
+            if distinct.len() < n {
+                continue;
+            }
+            let mut expected = build().unwrap().unwrap().tetrahedra().tets;
+            // The first names are the input's backwards, the second its own.
+            let last = n as u32 - 1;
+            let (cells, hull) = build().unwrap().unwrap().linked(|i| (last - i, i));
+            let mut out = 0;
+            for (t, c) in cells.iter().enumerate() {
+                assert!(c.v.windows(2).all(|v| v[0] > v[1]), "{:?}", c.v);
+                for f in 0..4 {
+                    let (behind, g) = ((c.n[f] >> 2) as usize, (c.n[f] & 3) as usize);
+                    if behind == cells.len() {
+                        out += 1;
+                        continue;
+                    }
+                    let mut shared = [c.v, cells[behind].v];
+                    assert_eq!(cells[behind].n[g], (t << 2 | f) as u32);
+                    (shared[0][f], shared[1][g]) = (n as u32, n as u32);
+                    shared.iter_mut().for_each(|v| v.sort_unstable());
+                    assert_eq!(shared[0], shared[1]);
+                }
+            }
+            assert_eq!(out, hull);
+            assert!(cells.is_sorted_by_key(|c| c.v.into_iter().min()));
+            let mut found: Vec<[u32; 4]> = cells.iter().map(|c| c.v).collect();
+            for v in expected.iter_mut().chain(&mut found) {
+                v.sort_unstable();
+            }
+            expected.sort_unstable();
+            found.sort_unstable();
+            assert_eq!(found, expected);
+            cases += 1;
+        }
+        assert!(cases > 40, "{cases} triangulations");
     }
 
     #[test]

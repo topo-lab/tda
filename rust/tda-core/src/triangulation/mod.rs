@@ -70,6 +70,7 @@ pub use predicates2::{orient2d, orient2d_exact};
 
 use crate::sort::{f64_key, sort_by_words};
 use crate::Error;
+pub(crate) use delaunay3::Cell;
 #[cfg(test)]
 pub(crate) use delaunay3::CELLS_OVERRIDE;
 use order::cpp_max;
@@ -192,6 +193,44 @@ pub(crate) fn regular_triangulation_3d_with_order(
         *v = prep.to_input(*v);
     }
     Ok(out)
+}
+
+/// The tetrahedra of [`regular_triangulation_3d`] with their adjacency.
+pub(crate) struct Linked3 {
+    /// The vertices of each tetrahedron, by place in `sites` and in ascending
+    /// order of their input indices, and its neighbours; a neighbour
+    /// `cells.len()` is the outside of the hull.
+    pub cells: Vec<Cell>,
+    /// The number of the hull's facets.
+    pub hull: usize,
+    /// The input indices of the sites (one per position) in a spatial order.
+    pub sites: Vec<u32>,
+}
+
+/// The regular triangulation with its adjacency; none if the sites are
+/// affinely dependent.
+pub(crate) fn linked_triangulation_3d(
+    coords: &[f64],
+    opts: Options3,
+) -> Result<Option<Linked3>, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(5);
+    let Some(mut i) = Input3::new(coords, opts)? else {
+        return Ok(None);
+    };
+    let insert = order::brio_order(&i.prep.spatial);
+    let mut place = memory_phase::capacity_repeat!(0u32, i.pts.len(), i.pts.len() as u64);
+    for (k, &v) in i.prep.spatial.iter().enumerate() {
+        place[v as usize] = k as u32;
+    }
+    let linked = delaunay3::linked_triangulation_3d(&i.pts, &i.w, &insert, i.tie, |v| {
+        (i.prep.to_input(v), place[v as usize])
+    })?;
+    let mut sites = std::mem::take(&mut i.prep.spatial);
+    for v in &mut sites {
+        *v = i.prep.to_input(*v);
+    }
+    Ok(linked.map(|(cells, hull)| Linked3 { cells, hull, sites }))
 }
 
 /// What the 3D kernel takes for `[x, y, z, w]` rows; none if fewer than four
@@ -780,6 +819,23 @@ mod range_contracts {
     }
 
     #[test]
+    fn affinely_dependent_sites_have_no_linked_triangulation() {
+        let mut rows = [0.; 20];
+        for (i, row) in rows.chunks_exact_mut(4).enumerate() {
+            (row[0], row[1]) = (i as f64, (i * i) as f64);
+        }
+        for n in 0..=5 {
+            let linked = linked_triangulation_3d(&rows[..4 * n], Options3::default());
+            assert!(linked.unwrap().is_none());
+        }
+        rows[18] = 1.;
+        let linked = linked_triangulation_3d(&rows, Options3::default()).unwrap();
+        assert_eq!(linked.unwrap().cells.len(), 2);
+        rows[18] = f64::NAN;
+        assert!(linked_triangulation_3d(&rows, Options3::default()).is_err());
+    }
+
+    #[test]
     fn too_many_cells_are_an_error_of_every_triangulation() {
         let points = [0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1.];
         let rows: Vec<f64> = points
@@ -791,14 +847,15 @@ mod range_contracts {
             CELLS_OVERRIDE.set(Some(most));
             let errors = [
                 regular_triangulation_3d(&rows, Options3::default()).err(),
+                linked_triangulation_3d(&rows, Options3::default()).err(),
                 triangulate_subsets(&sites).err(),
             ];
             CELLS_OVERRIDE.set(None);
             errors
         };
-        assert_eq!(errors(5), [None, None]);
+        assert_eq!(errors(5), [None, None, None]);
         let refused = Error::TooLarge("regular_triangulation_3d: more than 4 tetrahedra".into());
-        assert_eq!(errors(4), [(); 2].map(|()| Some(refused.clone())));
+        assert_eq!(errors(4), [(); 3].map(|()| Some(refused.clone())));
     }
 
     #[test]

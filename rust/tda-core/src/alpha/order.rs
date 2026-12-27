@@ -121,6 +121,28 @@ pub fn filtration_order(
     })
 }
 
+/// Puts simplices of one dimension that are sorted by value in the order of
+/// their vertex tuples where the values are equal. `tuple` gives a number that
+/// sorts like the tuple.
+pub(super) fn sort_ties(list: &mut [u32], value: impl Fn(u32) -> f64, tuple: impl Fn(u32) -> u128) {
+    for run in list.chunk_by_mut(|&a, &b| value(a) == value(b)) {
+        // Most have one or a few.
+        if run.len() > 32 {
+            sort_tied(run, 2, &|i, k| (tuple(i) >> [64, 0][k]) as u64);
+            continue;
+        }
+        for k in 1..run.len() {
+            let (i, place) = (run[k], tuple(run[k]));
+            let mut at = k;
+            while at > 0 && tuple(run[at - 1]) > place {
+                run[at] = run[at - 1];
+                at -= 1;
+            }
+            run[at] = i;
+        }
+    }
+}
+
 /// Invert a kept permutation, leaving all excluded simplices marked absent.
 pub(super) fn ranks(total: usize, ids: &[u32]) -> Vec<u32> {
     let mut rank = memory_phase::capacity_repeat!(FiltrationOrder::ABSENT, total, (total) as u64);

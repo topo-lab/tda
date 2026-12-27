@@ -61,7 +61,8 @@
 //! any size (tier 3).
 
 use super::exact_int::{low_exponent, round_quotient, Int};
-use crate::triangulation::expansion::{two_diff, two_product, two_sum};
+use crate::lanes::{F64x2, Mask2, Real};
+use crate::triangulation::expansion::{two_diff, two_product, two_sum, Factor};
 use crate::Error;
 
 /// A point with a weight (a squared radius). `#[repr(C)]`: four doubles.
@@ -121,17 +122,17 @@ const INFLATE: f64 = 1.0 + 1.0 / 1_099_511_627_776.0; // 1 + 2^-40
 const ABS_UNIT: f64 = 9.332636185032189e-302; // 2^-1000
 
 #[inline(always)]
-fn sub3(a: &[f64; 3], b: &[f64; 3]) -> [f64; 3] {
+fn sub3<T: Real>(a: &[T; 3], b: &[T; 3]) -> [T; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
 #[inline(always)]
-fn dot(a: &[f64; 3], b: &[f64; 3]) -> f64 {
+fn dot<T: Real>(a: &[T; 3], b: &[T; 3]) -> T {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 #[inline(always)]
-fn cross(a: &[f64; 3], b: &[f64; 3]) -> [f64; 3] {
+fn cross<T: Real>(a: &[T; 3], b: &[T; 3]) -> [T; 3] {
     [
         a[1] * b[2] - a[2] * b[1],
         a[2] * b[0] - a[0] * b[2],
@@ -141,7 +142,7 @@ fn cross(a: &[f64; 3], b: &[f64; 3]) -> [f64; 3] {
 
 /// The absolute-value program of [`cross`], on absolute values.
 #[inline(always)]
-fn pcross(a: &[f64; 3], b: &[f64; 3]) -> [f64; 3] {
+fn pcross<T: Real>(a: &[T; 3], b: &[T; 3]) -> [T; 3] {
     [
         a[1] * b[2] + a[2] * b[1],
         a[2] * b[0] + a[0] * b[2],
@@ -150,17 +151,9 @@ fn pcross(a: &[f64; 3], b: &[f64; 3]) -> [f64; 3] {
 }
 
 #[inline(always)]
-fn amax(a: &[f64; 3]) -> f64 {
-    let m = if a[0].abs() > a[1].abs() {
-        a[0].abs()
-    } else {
-        a[1].abs()
-    };
-    if a[2].abs() > m {
-        a[2].abs()
-    } else {
-        m
-    }
+fn amax<T: Real>(a: &[T; 3]) -> T {
+    let m = Real::max(Real::abs(a[0]), Real::abs(a[1]));
+    Real::max(Real::abs(a[2]), m)
 }
 
 /// `(2^-s, s)` with `m 2^-s` in [1, 2), for a normal `m > 0` whose exponent
@@ -600,8 +593,40 @@ fn fast_edge(wps: &[WeightedPoint]) -> Fast {
 
 /// `|a|_1`.
 #[inline(always)]
-fn norm1(a: &[f64; 3]) -> f64 {
-    a[0].abs() + a[1].abs() + a[2].abs()
+fn norm1<T: Real>(a: &[T; 3]) -> T {
+    Real::abs(a[0]) + Real::abs(a[1]) + Real::abs(a[2])
+}
+
+/// Tier 1's quantities of an unweighted triangle ([`fast_triangle`]).
+struct Triangle<T> {
+    /// `|v_1|^2`, `|v_2|^2` and the largest components.
+    b: [T; 2],
+    m: [T; 2],
+    num: T,
+    num_err: T,
+    den: T,
+    den_err: T,
+}
+
+#[inline(always)]
+fn triangle<T: Real>(v1: &[T; 3], v2: &[T; 3], w: &[T; 3]) -> Triangle<T> {
+    let all = T::all;
+    let (m1, m2) = (amax(v1), amax(v2));
+    let (b1, b2, c2) = (dot(v1, v1), dot(v2, v2), dot(w, w));
+    let n = cross(v1, v2);
+    let den = dot(&n, &n);
+    let num = (b1 * b2) * c2;
+    // Depths with differences rounded: each squared length 5, so N 17; n
+    // 4, |n|^2 by its components' bound.
+    let e_n = all(gamma(4.0)) * (all(2.0) * m1 * m2) + all(ABS_UNSCALED);
+    Triangle {
+        b: [b1, b2],
+        m: [m1, m2],
+        num,
+        num_err: all(gamma(17.0)) * num + all(ABS_UNSCALED),
+        den,
+        den_err: e_n * (all(2.0) * norm1(&n) + all(3.0) * e_n) + all(gamma(3.0)) * den,
+    }
 }
 
 /// Tier 1, unweighted triangle, unscaled when the differences allow it:
@@ -626,19 +651,14 @@ fn fast_triangle<const FILTER: bool>(wps: &[WeightedPoint]) -> Fast {
         scale3(&mut v2, f);
         scale3(&mut w, f);
     }
-    let m1 = amax(&v1);
-    let m2 = amax(&v2);
-    let b1 = dot(&v1, &v1);
-    let b2 = dot(&v2, &v2);
-    let c2 = dot(&w, &w);
-    let n = cross(&v1, &v2);
-    let den = dot(&n, &n);
-    let num = (b1 * b2) * c2;
-    // Depths with differences rounded: each squared length 5, so N 17; n
-    // 4, |n|^2 by its components' bound.
-    let e_n = gamma(4.0) * (2.0 * m1 * m2) + ABS_UNSCALED;
-    let num_err = gamma(17.0) * num + ABS_UNSCALED;
-    let den_err = e_n * (2.0 * norm1(&n) + 3.0 * e_n) + gamma(3.0) * den;
+    let Triangle {
+        b: [b1, b2],
+        m: [m1, m2],
+        num,
+        num_err,
+        den,
+        den_err,
+    } = triangle(&v1, &v2, &w);
     let h = 1.0 / (2.0 * den);
     if !FILTER {
         // The squared radius only (the order-k mosaic).
@@ -695,6 +715,215 @@ fn fast_triangle<const FILTER: bool>(wps: &[WeightedPoint]) -> Fast {
     )
 }
 
+/// Tier 1's quantities of a tetrahedron (the module's table): `v` its
+/// differences from vertex 0, rounded, `b` as there with its absolute-value
+/// program `bt` of depth `db`.
+struct Tetrahedron<T> {
+    /// `D`, its absolute-value program and its error.
+    d: T,
+    dt: T,
+    e_d: T,
+    /// `c_j` and `Y`, and their absolute-value programs.
+    c: [[T; 3]; 3],
+    ct: [[T; 3]; 3],
+    y: [T; 3],
+    yt: [T; 3],
+    num: T,
+    num_err: T,
+    den: T,
+    den_err: T,
+}
+
+#[inline(always)]
+fn tetrahedron<T: Real>(
+    v: &[[T; 3]; 3],
+    b: &[T; 3],
+    bt: &[T; 3],
+    db: f64,
+    abs_term: T,
+) -> Tetrahedron<T> {
+    let all = T::all;
+    let [v0, v1, v2] = v;
+    let c = [cross(v1, v2), cross(v2, v0), cross(v0, v1)];
+    let d = dot(v0, &c[0]);
+    let [a0, a1, a2] = v.map(|r| r.map(Real::abs));
+    let ct = [pcross(&a1, &a2), pcross(&a2, &a0), pcross(&a0, &a1)];
+    let dt = dot(&a0, &ct[0]);
+    // Depths with v rounded: c 4, D 8, Y db + 7.
+    let e_d = all(gamma(8.0)) * dt + abs_term;
+    let y = [0, 1, 2].map(|k| (b[0] * c[0][k] + b[1] * c[1][k]) + b[2] * c[2][k]);
+    let yt = [0, 1, 2].map(|k| (bt[0] * ct[0][k] + bt[1] * ct[1][k]) + bt[2] * ct[2][k]);
+    let e = [0, 1, 2].map(|k| {
+        let e = all(gamma(db + 7.0)) * yt[k] + abs_term;
+        e * (all(2.0) * Real::abs(y[k]) + e)
+    });
+    let num = dot(&y, &y);
+    let den = d * d;
+    Tetrahedron {
+        d,
+        dt,
+        e_d,
+        c,
+        ct,
+        y,
+        yt,
+        num,
+        num_err: ((e[0] + e[1]) + e[2]) + all(gamma(3.0)) * num,
+        den,
+        den_err: e_d * (all(2.0) * Real::abs(d) + e_d) + all(gamma(1.0)) * den,
+    }
+}
+
+impl<T: Real> Tetrahedron<T> {
+    /// `2 D^2` times the centre's barycentric coordinates: `s_j = Y . c_j`
+    /// for `j` = 1..3 (`c_j . v_k = D delta_jk`), and `s_0 = 2 D^2 - (s_1 +
+    /// s_2 + s_3)`; and bounds on their errors, before the roundings of the
+    /// bounds themselves. Depths: `Y` db + 7, `c` 4, so `s_j` db + 14, and
+    /// `s_0` three more.
+    #[inline(always)]
+    fn sides(&self, db: f64, abs_term: T) -> ([T; 4], [T; 4]) {
+        let all = T::all;
+        let [s1, s2, s3] = [0, 1, 2].map(|j| dot(&self.y, &self.c[j]));
+        let [t1, t2, t3] = [0, 1, 2].map(|j| dot(&self.yt, &self.ct[j]));
+        let s0 = all(2.0) * self.den - ((s1 + s2) + s3);
+        let t0 = all(2.0) * self.dt * self.dt + ((t1 + t2) + t3);
+        let near = |t: T| all(gamma(db + 14.0)) * t + abs_term;
+        (
+            [s0, s1, s2, s3],
+            [
+                all(gamma(db + 17.0)) * t0 + abs_term,
+                near(t1),
+                near(t2),
+                near(t3),
+            ],
+        )
+    }
+}
+
+/// An unevaluated sum `x + lo` with `lo` a few units in the last place of
+/// `x`'s absolute-value program, `x` split for products.
+#[derive(Clone, Copy)]
+struct Double<T> {
+    hi: Factor<T>,
+    lo: T,
+}
+
+impl<T: Real> Double<T> {
+    #[inline(always)]
+    fn new((hi, lo): (T, T)) -> Self {
+        Double {
+            hi: Factor::new(hi),
+            lo,
+        }
+    }
+}
+
+// (T. Ogita, S. M. Rump and S. Oishi, "Accurate sum and dot product", SIAM
+// J. Sci. Comput. 26(6), 2005.)
+/// `sum_k a_k b_k` after Dot2 with the factors' low parts: the terms
+/// of `hi + lo` that are of first order in `u`. Rounding errors and what is
+/// left out are of second order.
+#[inline(never)]
+fn dot2<T: Real>(a: &[Double<T>; 3], b: &[Double<T>; 3]) -> (T, T) {
+    let (p0, e0) = a[0].hi.times(&b[0].hi);
+    let (p1, e1) = a[1].hi.times(&b[1].hi);
+    let (p2, e2) = a[2].hi.times(&b[2].hi);
+    let t0 = a[0].hi.x * b[0].lo + a[0].lo * b[0].hi.x;
+    let t1 = a[1].hi.x * b[1].lo + a[1].lo * b[1].hi.x;
+    let t2 = a[2].hi.x * b[2].lo + a[2].lo * b[2].hi.x;
+    let (s, f1) = two_sum(p0, p1);
+    let (s, f2) = two_sum(s, p2);
+    (s, ((e0 + e1) + e2) + (f1 + f2) + ((t0 + t1) + t2))
+}
+
+/// The squared radius of a tetrahedron without weights as `hi + lo`,
+/// normalized: tier 1's formulas in twice the working precision.
+///
+/// In units of `u^2` times the absolute-value program of each quantity, with
+/// exact differences: a component of a `c_j` has an error of at most 14 (its
+/// low part is 4 u: two products, their difference, and the differences'
+/// low parts), a `b_j` 19 (5 u), `D` 53 and `Y` 108. The last three steps, two
+/// sums of squares and a quotient, add less than 100 u^2 relative to the
+/// result.
+#[inline(always)]
+fn sharp<T: Real>(p: &[[T; 3]; 4]) -> (T, T) {
+    let [p0, p1, p2, p3] = p;
+    let v = [
+        difference2(p1, p0),
+        difference2(p2, p0),
+        difference2(p3, p0),
+    ];
+    let c = [
+        cross2(&v[1], &v[2]),
+        cross2(&v[2], &v[0]),
+        cross2(&v[0], &v[1]),
+    ];
+    let b = [
+        Double::new(square2(&v[0])),
+        Double::new(square2(&v[1])),
+        Double::new(square2(&v[2])),
+    ];
+    let d = normal2(dot2(&v[0], &c[0]));
+    let y = [
+        normal2(dot2(&b, &[c[0][0], c[1][0], c[2][0]])),
+        normal2(dot2(&b, &[c[0][1], c[1][1], c[2][1]])),
+        normal2(dot2(&b, &[c[0][2], c[1][2], c[2][2]])),
+    ];
+    let (num, num_lo) = square2(&y);
+    // 4 D^2
+    let four = T::all(4.0);
+    let (den, e) = d.hi.times(&d.hi);
+    let twice = d.hi.x * d.lo;
+    let (den, den_lo) = (four * den, four * (e + (twice + twice)));
+    let q = num / den;
+    let (p, e) = Factor::new(q).times(&Factor::new(den));
+    let rest = ((num - p) - e) + (num_lo - q * den_lo);
+    // (|rest / den| is a few u of q.)
+    let r = rest / den;
+    let hi = q + r;
+    (hi, r - (hi - q))
+}
+
+/// `a - b`, exactly.
+#[inline(never)]
+fn difference2<T: Real>(a: &[T; 3], b: &[T; 3]) -> [Double<T>; 3] {
+    [
+        Double::new(two_diff(a[0], b[0])),
+        Double::new(two_diff(a[1], b[1])),
+        Double::new(two_diff(a[2], b[2])),
+    ]
+}
+
+/// `a x b`.
+#[inline(never)]
+fn cross2<T: Real>(a: &[Double<T>; 3], b: &[Double<T>; 3]) -> [Double<T>; 3] {
+    [
+        minor2(&a[1], &a[2], &b[1], &b[2]),
+        minor2(&a[2], &a[0], &b[2], &b[0]),
+        minor2(&a[0], &a[1], &b[0], &b[1]),
+    ]
+}
+
+/// `a d - b c`.
+#[inline(always)]
+fn minor2<T: Real>(a: &Double<T>, b: &Double<T>, c: &Double<T>, d: &Double<T>) -> Double<T> {
+    let (p, e) = a.hi.times(&d.hi);
+    let (q, g) = b.hi.times(&c.hi);
+    let (s, f) = two_diff(p, q);
+    let t = (a.hi.x * d.lo + a.lo * d.hi.x) - (b.hi.x * c.lo + b.lo * c.hi.x);
+    Double::new((s, ((e - g) + f) + t))
+}
+
+#[inline(always)]
+fn square2<T: Real>(a: &[Double<T>; 3]) -> (T, T) {
+    dot2(a, a)
+}
+
+#[inline(never)]
+fn normal2<T: Real>((hi, lo): (T, T)) -> Double<T> {
+    Double::new(two_sum(hi, lo))
+}
+
 /// Tier 1, unweighted tetrahedron, unscaled when the differences allow it
 /// (`r2` and the centre; no filter terms: a tetrahedron is no facet here).
 #[inline(always)]
@@ -713,37 +942,11 @@ fn fast_tetrahedron<const CENTER: bool>(wps: &[WeightedPoint]) -> Fast {
             scale3(r, f);
         }
     }
-    let b = [dot(&v[0], &v[0]), dot(&v[1], &v[1]), dot(&v[2], &v[2])];
-    let c = [
-        cross(&v[1], &v[2]),
-        cross(&v[2], &v[0]),
-        cross(&v[0], &v[1]),
-    ];
-    let d = dot(&v[0], &c[0]);
-    // Depths with v rounded: b 5, c 4, D 8, Y 12; the absolute-value
-    // programs componentwise.
-    let a = v.map(|r| [r[0].abs(), r[1].abs(), r[2].abs()]);
-    let ct = [
-        pcross(&a[1], &a[2]),
-        pcross(&a[2], &a[0]),
-        pcross(&a[0], &a[1]),
-    ];
-    let e_d = gamma(8.0) * dot(&a[0], &ct[0]) + ABS_UNSCALED;
-    let mut y = [0.0f64; 3];
-    let mut num_err = 0.0f64;
-    for k in 0..3 {
-        y[k] = (b[0] * c[0][k] + b[1] * c[1][k]) + b[2] * c[2][k];
-        let e =
-            gamma(12.0) * ((b[0] * ct[0][k] + b[1] * ct[1][k]) + b[2] * ct[2][k]) + ABS_UNSCALED;
-        num_err += e * (2.0 * y[k].abs() + e);
-    }
-    let num = dot(&y, &y);
-    let den = d * d;
-    let num_err = num_err + gamma(3.0) * num;
-    let den_err = e_d * (2.0 * d.abs() + e_d) + gamma(1.0) * den;
+    let b = v.map(|r| dot(&r, &r));
+    let t = tetrahedron(&v, &b, &b, 5.0, ABS_UNSCALED);
     let x = if CENTER {
-        let h = 1.0 / (2.0 * d);
-        [y[0] * h, y[1] * h, y[2] * h]
+        let h = 1.0 / (2.0 * t.d);
+        t.y.map(|y| y * h)
     } else {
         [0.0; 3]
     };
@@ -752,10 +955,10 @@ fn fast_tetrahedron<const CENTER: bool>(wps: &[WeightedPoint]) -> Fast {
         s,
         0.0,
         ABS_UNSCALED,
-        num,
-        num_err,
-        den,
-        den_err,
+        t.num,
+        t.num_err,
+        t.den,
+        t.den_err,
         x,
         f64::INFINITY,
         1.0,
@@ -840,36 +1043,10 @@ pub(crate) mod alpha_kernels {
             } else {
                 (vv, vv)
             };
-            // Depths with v rounded: b 5 (7 weighted), c 4, D 8, Y db + 7.
+            // Depths with v rounded: b 5, 7 weighted.
             let db = if weighted { 7.0 } else { 5.0 };
-            let c = [
-                cross(&v[1], &v[2]),
-                cross(&v[2], &v[0]),
-                cross(&v[0], &v[1]),
-            ];
-            let d = dot(&v[0], &c[0]);
-            let a = v.map(|r| [r[0].abs(), r[1].abs(), r[2].abs()]);
-            let ct = [
-                pcross(&a[1], &a[2]),
-                pcross(&a[2], &a[0]),
-                pcross(&a[0], &a[1]),
-            ];
-            let dt = dot(&a[0], &ct[0]);
-            let e_d = gamma(8.0) * dt + abs_term;
-            let gy = gamma(db + 7.0);
-            let mut y = [0.0f64; 3];
-            let mut yt = [0.0f64; 3];
-            let mut num_err = 0.0f64;
-            for k in 0..3 {
-                y[k] = (b[0] * c[0][k] + b[1] * c[1][k]) + b[2] * c[2][k];
-                yt[k] = (bt[0] * ct[0][k] + bt[1] * ct[1][k]) + bt[2] * ct[2][k];
-                let e = gy * yt[k] + abs_term;
-                num_err += e * (2.0 * y[k].abs() + e);
-            }
-            let num = dot(&y, &y);
-            let den = d * d;
-            let num_err = num_err + gamma(3.0) * num;
-            let den_err = e_d * (2.0 * d.abs() + e_d) + gamma(1.0) * den;
+            let t = super::tetrahedron(&v, &b, &bt, db, abs_term);
+            let (num, num_err, den, den_err) = (t.num, t.num_err, t.den, t.den_err);
             let rd = den_err / den;
             // r2 = (num - 4 den w_0) / (4 den), one rounding at the end (the
             // numerator's subtraction exact without weights).
@@ -899,34 +1076,14 @@ pub(crate) mod alpha_kernels {
                     r2 = r2u;
                 }
             }
-            if d.abs() > e_d * INFLATE {
-                let gs = gamma(db + 14.0);
-                for j in 0..3 {
-                    let sv = dot(&y, &c[j]);
-                    let bound = (gs * dot(&yt, &ct[j]) + abs_term) * INFLATE;
-                    if sv > bound {
-                        sides[j + 1] = 1;
-                    } else if sv < -bound {
-                        sides[j + 1] = -1;
+            if t.d.abs() > t.e_d * INFLATE {
+                let (s, bounds) = t.sides(db, abs_term);
+                for i in 0..4 {
+                    if s[i] > bounds[i] * INFLATE {
+                        sides[i] = 1;
+                    } else if s[i] < -bounds[i] * INFLATE {
+                        sides[i] = -1;
                     }
-                }
-                let cs = [
-                    (c[0][0] + c[1][0]) + c[2][0],
-                    (c[0][1] + c[1][1]) + c[2][1],
-                    (c[0][2] + c[1][2]) + c[2][2],
-                ];
-                let cst = [
-                    (ct[0][0] + ct[1][0]) + ct[2][0],
-                    (ct[0][1] + ct[1][1]) + ct[2][1],
-                    (ct[0][2] + ct[1][2]) + ct[2][2],
-                ];
-                let s0 = 2.0 * den - dot(&y, &cs);
-                let g0 = gamma(if weighted { 24.0 } else { 22.0 });
-                let bound = (g0 * (2.0 * dt * dt + dot(&yt, &cst)) + abs_term) * INFLATE;
-                if s0 > bound {
-                    sides[0] = 1;
-                } else if s0 < -bound {
-                    sides[0] = -1;
                 }
             }
         }
@@ -943,6 +1100,180 @@ pub(crate) mod alpha_kernels {
             }
         }
         (r2, sides)
+    }
+
+    /// Of a tetrahedron in [`Found::bits`]: bit `k` tells that it attaches
+    /// the facet opposite vertex `k`, bit [`angle_bit`]`(k, l)` that this
+    /// facet attaches its edge opposite `l`.
+    #[inline(always)]
+    pub const fn angle_bit(k: usize, l: usize) -> u32 {
+        1 << (4 + 4 * k + l)
+    }
+    /// The angle bits of the facet opposite `k` are decided.
+    #[inline(always)]
+    pub const fn angles_known(k: usize) -> u32 {
+        1 << (20 + k)
+    }
+    /// The facets' bits are decided.
+    pub const FACETS_KNOWN: u32 = 1 << 24;
+    /// The squared radius is decided.
+    pub const RADIUS_KNOWN: u32 = 1 << 25;
+
+    /// What [`two_tetrahedra`] finds, by lane.
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    pub struct Found {
+        /// The squared radius of [`tetrahedron`] when it is known; when only
+        /// the facets are, what [`two_radii`] needs to compute it.
+        pub value: F64x2,
+        pub bits: Mask2,
+    }
+
+    /// Whether the sum of one to three squared lengths says that their
+    /// largest component is in the range of [`in_plain_range`].
+    #[inline(always)]
+    fn plain(x: F64x2) -> Mask2 {
+        const LO: f64 = 1.0 / (1u128 << 116) as f64;
+        const HI: f64 = (1u128 << 119) as f64;
+        F64x2::all(LO).below(x) & x.below(F64x2::all(HI))
+    }
+
+    /// `rel`, a bound on `rn + rd`, the relative errors of `num` and `den`;
+    /// and whether [`tetrahedron`] and [`finish`] return `num / (4 den)`,
+    /// for differences in the plain range. Their rule is `(rn + rd + u) /
+    /// ((1 - rd) (1 - u)) + u` below 2^-44 = 512 u but for factors within
+    /// 2^-39 of 1: `rn + rd < 508 u` is enough. With `den > 2^-400` no
+    /// product here leaves the normal range (`num >= den m^2`, as the radius
+    /// is at least half the largest difference `m`; `num < 2^490`).
+    #[inline(always)]
+    fn certified(num: F64x2, num_err: F64x2, den: F64x2, den_err: F64x2) -> (F64x2, Mask2) {
+        const LO: f64 = 3.872591914849318e-121; // 2^-400
+        let rel = (num_err * den + den_err * num) / (num * den);
+        let known = rel.below(F64x2::all(508.0 * U)) & F64x2::all(LO).below(den);
+        (rel, known)
+    }
+
+    /// The bits of the facet opposite `k` with the vertices `at`, from the
+    /// squared lengths of the edges opposite them.
+    #[inline(always)]
+    fn angles(k: usize, at: [usize; 3], l: [F64x2; 3]) -> Mask2 {
+        let all = F64x2::all;
+        let sum = (l[2] + l[1]) + l[0];
+        let twice = [l[0] + l[0], l[1] + l[1], l[2] + l[2]];
+        let longest = Real::max(Real::max(twice[0], twice[1]), twice[2]);
+        let error = all(24.0 * U) * sum + all(ABS_UNSCALED);
+        error.below(Real::abs(longest - sum)).bit(angles_known(k))
+            | sum.below(twice[0]).bit(angle_bit(k, at[0]))
+            | sum.below(twice[1]).bit(angle_bit(k, at[1]))
+            | sum.below(twice[2]).bit(angle_bit(k, at[2]))
+    }
+
+    /// [`tetrahedron`] and the signs of [`edge_side`] in its facets for two
+    /// tetrahedra without weights, as far as a pass without branches decides
+    /// them. The squared radius has the same bits as there: the formulas are
+    /// the same source, and what `certified` accepts that rule accepts.
+    ///
+    /// A triangle attaches an edge when its angle opposite is obtuse: when
+    /// the edge's squared length is above the sum of the two others. With
+    /// `s` the sum of all three, the sign of `2 l - s` for its longest edge
+    /// decides, if it is certain: the other two are then not attached, and
+    /// their computed values say so. A squared length has 5 roundings, the
+    /// sum two more and the difference one, so the error is below `6 u (2 l)
+    /// + 8 u s <= 20 u s`, times 1 + 2^-40; the test takes 24.
+    #[inline(never)]
+    pub fn two_tetrahedra(p: &[[F64x2; 3]; 4]) -> Found {
+        let all = F64x2::all;
+        let [p0, p1, p2, p3] = p;
+        let v = [sub3(p1, p0), sub3(p2, p0), sub3(p3, p0)];
+        let b = [dot(&v[0], &v[0]), dot(&v[1], &v[1]), dot(&v[2], &v[2])];
+        let abs_term = all(ABS_UNSCALED);
+        let t = super::tetrahedron(&v, &b, &b, 5.0, abs_term);
+        let (s, bounds) = t.sides(5.0, abs_term);
+        let (rel, radius) = certified(t.num, t.num_err, t.den, t.den_err);
+        // `rel` is above 2 e_d / |D|: `D` has its sign. In between, where
+        // that rule might accept, it decides itself.
+        let between = !radius & rel.below(all(516.0 * U));
+        let mut facets = plain((b[0] + b[1]) + b[2]) & rel.below(all(MOST_REL)) & !between;
+        for k in 0..4 {
+            facets = facets & (bounds[k] * all(INFLATE)).below(Real::abs(s[k]));
+        }
+        let mut bits = facets.bit(FACETS_KNOWN) | (facets & radius).bit(RADIUS_KNOWN);
+        for k in 0..4 {
+            bits = bits | s[k].below(all(0.0)).bit(1 << k);
+        }
+        // Squared lengths of 01, 02, 03, 12, 13, 23.
+        let (w12, w13, w23) = (sub3(p2, p1), sub3(p3, p1), sub3(p3, p2));
+        let l = [
+            b[0],
+            b[1],
+            b[2],
+            dot(&w12, &w12),
+            dot(&w13, &w13),
+            dot(&w23, &w23),
+        ];
+        // By facet, its vertices and the edges opposite them.
+        bits = bits
+            | angles(0, [1, 2, 3], [l[5], l[4], l[3]])
+            | angles(1, [0, 2, 3], [l[5], l[2], l[1]])
+            | angles(2, [0, 1, 3], [l[4], l[2], l[0]])
+            | angles(3, [0, 1, 2], [l[3], l[1], l[0]]);
+        // (An overflow has left the plain range; its bits are not known.)
+        Found {
+            value: (t.num / (all(4.0) * t.den)).or_else(radius, rel),
+            bits,
+        }
+    }
+
+    /// The largest `rel` with which [`two_radii`] takes a tetrahedron, 2^-20.
+    const MOST_REL: f64 = 9.5367431640625e-7;
+
+    /// The squared radii that [`two_tetrahedra`] left open, from its `rel`:
+    /// tier 2's results to the bit, per lane if the mask holds.
+    ///
+    /// Tier 2 returns the double nearest to a value within `E_2` of the exact
+    /// squared radius, relatively. [`sharp`]'s `hi + lo` is within `E` of it.
+    /// So when every number within `err >= E + E_2` of `hi + lo` rounds to
+    /// `hi`, tier 2's result is `hi`.
+    ///
+    /// In units of `u`, tier 1's errors `e` of `D` and `Y` are 8 and 12
+    /// times the permanents, tier 2's 5 and 8 times 128 u, so its relative
+    /// errors are at most 43 u times tier 1's, twice that where a component of
+    /// `Y` is below its error: `E_2 <= 87 u rel + 6 2^-100`. With [`sharp`]'s bounds (53
+    /// u^2 and 108 u^2 times the permanents) `E <= 18 u rel + 2^-99`. `err`
+    /// is more than twice their sum. (Tier 2 accepts: its rule asks for `E_2` below 2^-45.)
+    #[inline(never)]
+    pub fn two_radii(p: &[[F64x2; 3]; 4], rel: F64x2) -> (F64x2, Mask2) {
+        let all = F64x2::all;
+        let (hi, lo) = super::sharp(p);
+        const SLOPE: f64 = 2.842170943040401e-14; // 2^-45
+        const LEAST: f64 = 2.524354896707238e-29; // 2^-95
+        let err = hi * (all(SLOPE) * rel + all(LEAST));
+        let (from, to) = (hi + (lo - err), hi + (lo + err));
+        let rounds = !from.below(to);
+        (hi, rounds)
+    }
+
+    /// The edge of a tetrahedron between two of its vertices, in the order
+    /// 01, 02, 03, 12, 13, 23 (9: no edge). Opposite edges add up to 5.
+    pub const EDGE: [[usize; 4]; 4] = [[9, 0, 1, 2], [0, 9, 3, 4], [1, 3, 9, 5], [2, 4, 5, 9]];
+
+    /// [`triangle_r2`] of two triangles without weights: per lane the squared
+    /// radius, and whether that function returns it.
+    #[inline(never)]
+    pub fn two_triangles(p: &[[F64x2; 3]; 3]) -> (F64x2, Mask2) {
+        let [p0, p1, p2] = p;
+        let t = super::triangle(&sub3(p1, p0), &sub3(p2, p0), &sub3(p2, p1));
+        (
+            t.num / (F64x2::all(4.0) * t.den),
+            plain(t.b[0] + t.b[1]) & certified(t.num, t.num_err, t.den, t.den_err).1,
+        )
+    }
+
+    /// [`edge_r2`] of two edges without weights, as [`two_triangles`].
+    #[inline(always)]
+    pub fn two_edges(p: &[[F64x2; 3]; 2]) -> (F64x2, Mask2) {
+        let v = sub3(&p[1], &p[0]);
+        let length = dot(&v, &v);
+        (F64x2::all(0.25) * length, plain(length))
     }
 
     /// The squared radius of a triangle (within [`R2_RELATIVE_BOUND`]).
@@ -1932,6 +2263,131 @@ mod tests {
                         assert_eq!(sides[i], exact::side(&f, &t[i]), "tetrahedron, {what}");
                     }
                 }
+            }
+        }
+    }
+
+    /// What the kernels for two tetrahedra or triangles decide is what the
+    /// kernels for one return, to the bit; and on points in general position
+    /// they decide nearly everything.
+    #[test]
+    fn two_at_a_time_are_the_single_kernels() {
+        let mut state = 0xD1B5_4A32_D192_ED03u64;
+        let mut unit = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / 9_007_199_254_740_992.0
+        };
+        // Per kind: how many tetrahedra, facets known, angles known (of
+        // four facets), triangles known, radii from the first and the second
+        // tier, edges known.
+        let mut counts = [[0u32; 7]; 9];
+        for _ in 0..400_000 {
+            let kinds = [0, 1].map(|_| (unit() * 9.0) as usize);
+            let four = kinds.map(|kind| {
+                let mut p: [[f64; 3]; 4] = std::array::from_fn(|_| std::array::from_fn(|_| unit()));
+                match kind {
+                    // Scales: well inside the plain range, and outside.
+                    1 => p = p.map(|p| p.map(|x| x * 2f64.powi(-50))),
+                    2 => p = p.map(|p| p.map(|x| x * 2f64.powi(64))),
+                    3 => p = p.map(|p| p.map(|x| x * 2f64.powi(-200))),
+                    // Flat, as flat as the second tier allows, and with a
+                    // very short edge.
+                    4 | 8 => {
+                        let digits = if kind == 4 {
+                            14.0 * unit()
+                        } else {
+                            7.0 + 1.5 * unit()
+                        };
+                        let height = 10f64.powf(-digits);
+                        p[3] = [0, 1, 2].map(|c| p[0][c] + p[1][c] - p[2][c] + height * unit());
+                    }
+                    5 => p[2] = p[1].map(|x| x * (1.0 + 1e-15)),
+                    // A lattice, and three points far closer to each other
+                    // than to the first.
+                    6 => p = p.map(|p| p.map(|x| (x * 4.0).floor())),
+                    7 => {
+                        for k in 1..4 {
+                            p[k] = p[k].map(|x| x * 2f64.powi(-520));
+                        }
+                        p[0] = [1.0, 0.0, 0.0];
+                    }
+                    _ => {}
+                }
+                p.map(|p| wp(p[0], p[1], p[2], 0.0))
+            });
+            let lanes: [[F64x2; 3]; 4] = std::array::from_fn(|k| {
+                std::array::from_fn(|c| F64x2([four[0][k].p[c], four[1][k].p[c]]))
+            });
+            let found = alpha_kernels::two_tetrahedra(&lanes);
+            let radii = alpha_kernels::two_radii(&lanes, found.value);
+            let triangles = alpha_kernels::two_triangles(&[lanes[0], lanes[1], lanes[2]]);
+            let edges = alpha_kernels::two_edges(&[lanes[0], lanes[1]]);
+            for lane in 0..2 {
+                let (p, value, bits) = (&four[lane], found.value.0[lane], found.bits.0[lane]);
+                let has = |bit: u32| bits & u64::from(bit) != 0;
+                let count = &mut counts[kinds[lane]];
+                count[0] += 1;
+                if has(alpha_kernels::FACETS_KNOWN) {
+                    count[1] += 1;
+                    let (r2, sides) = alpha_kernels::tetrahedron::<false>(p);
+                    for k in 0..4 {
+                        assert_eq!(has(1 << k), sides[k] < 0);
+                    }
+                    if has(alpha_kernels::RADIUS_KNOWN) {
+                        count[4] += 1;
+                        assert_eq!(value.to_bits(), r2.to_bits());
+                    } else if radii.1 .0[lane] != 0 {
+                        count[5] += 1;
+                        assert_eq!(radii.0 .0[lane].to_bits(), r2.to_bits());
+                    }
+                }
+                for k in (0..4).filter(|&k| has(alpha_kernels::angles_known(k))) {
+                    count[2] += 1;
+                    let f: Vec<usize> = (0..4).filter(|&j| j != k).collect();
+                    for (l, a, b) in [(0, 1, 2), (1, 0, 2), (2, 0, 1)] {
+                        let side = alpha_kernels::edge_side::<false>(&p[f[a]], &p[f[b]], &p[f[l]]);
+                        assert!(side != 0);
+                        assert_eq!(has(alpha_kernels::angle_bit(k, f[l])), side < 0);
+                    }
+                }
+                if triangles.1 .0[lane] != 0 {
+                    count[3] += 1;
+                    let r2 = alpha_kernels::triangle_r2::<false>(&[p[0], p[1], p[2]]);
+                    assert_eq!(triangles.0 .0[lane].to_bits(), r2.to_bits());
+                }
+                if edges.1 .0[lane] != 0 {
+                    count[6] += 1;
+                    let r2 = alpha_kernels::edge_r2::<false>(&[p[0], p[1]]);
+                    assert_eq!(edges.0 .0[lane].to_bits(), r2.to_bits());
+                }
+            }
+        }
+        for (kind, [all, facets, angles, triangles, first, second, edges]) in
+            counts.into_iter().enumerate()
+        {
+            match kind {
+                // (A short edge of a large tetrahedron is in the range.)
+                2 => assert!(edges * 100 < all, "{counts:?}"),
+                3 => assert_eq!(edges, 0),
+                // (Two points of a lattice may be one.)
+                6 => assert!(edges < all, "{counts:?}"),
+                _ => assert_eq!(edges, all),
+            }
+            let radii = first + second;
+            let known = [facets, angles / 4, triangles, radii];
+            match kind {
+                0 | 1 => assert!(known.iter().all(|&x| x * 100 >= all * 99), "{counts:?}"),
+                2 | 3 | 7 => assert_eq!((facets, triangles), (0, 0)),
+                // Most of the flat ones need the second tier.
+                4 => assert!(first < second && radii * 2 > all, "{counts:?}"),
+                // A few may round either way.
+                8 => {
+                    let open = facets - radii;
+                    assert!(0 < open && open * 100 < second, "{counts:?}");
+                }
+                _ => assert!(known.iter().any(|&x| x * 100 < all * 99), "{counts:?}"),
             }
         }
     }

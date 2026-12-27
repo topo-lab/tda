@@ -45,7 +45,7 @@
 //! [`Error::InvalidInput`].
 
 use super::faces::{faces_from_cells, Cells};
-use super::frame::exact_frame;
+use super::frame::{exact_frame, ExactFrame};
 use super::Filtration;
 use crate::geometry::power_sphere::{
     alpha_kernels, has_orthogonal_sphere, zero_radius, WeightedPoint,
@@ -193,6 +193,11 @@ fn regular_1d_integer(coords: &[f64], axis: usize) -> Vec<u32> {
 /// Validation, affine rank detection and triangulation of `coords`
 /// (`[x, y, z, w]` per point).
 pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
+    alpha_in_frame(coords, checked_frame(coords)?)
+}
+
+/// Validation and affine rank detection.
+pub(super) fn checked_frame(coords: &[f64]) -> Result<ExactFrame, Error> {
     if coords.len() % 4 != 0 || coords.is_empty() {
         return Err(Error::InvalidInput(
             "weighted_alpha_complex_3d: coords must be non-empty [x,y,z,w] per point".into(),
@@ -211,10 +216,16 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
             "weighted_alpha_complex_3d: coordinates and weights must be finite".into(),
         ));
     }
-    alpha_in_frame(coords, exact_frame(coords))
+    Ok(exact_frame(coords))
 }
 
-fn alpha_in_frame(coords: &[f64], frame: super::frame::ExactFrame) -> Result<Cells, Error> {
+/// The regular triangulation of the filtration at full rank.
+pub(super) const IN_SPACE: Options3 = Options3 {
+    require_non_negative_weights: true,
+    deterministic_order: false,
+};
+
+pub(super) fn alpha_in_frame(coords: &[f64], frame: ExactFrame) -> Result<Cells, Error> {
     let n = coords.len() / 4;
     let mut out = Cells {
         rank: frame.rank,
@@ -236,13 +247,7 @@ fn alpha_in_frame(coords: &[f64], frame: super::frame::ExactFrame) -> Result<Cel
     out.hidden = memory_phase::capacity_repeat!(false, n, (n) as u64);
     match frame.rank {
         3 => {
-            let rt = regular_triangulation_3d(
-                coords,
-                Options3 {
-                    require_non_negative_weights: true,
-                    deterministic_order: false,
-                },
-            )?;
+            let rt = regular_triangulation_3d(coords, IN_SPACE)?;
             if rt.tets.is_empty() {
                 // Unreachable for full-rank input; TooLarge becomes an Error in JavaScript.
                 return Err(Error::TooLarge(
@@ -299,7 +304,7 @@ fn alpha_in_frame(coords: &[f64], frame: super::frame::ExactFrame) -> Result<Cel
 
 /// Point `v` of `coords` (`[x, y, z, w]` per point).
 #[inline(always)]
-fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
+pub(super) fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
     let v = v as usize;
     WeightedPoint {
         p: [coords[4 * v], coords[4 * v + 1], coords[4 * v + 2]],
@@ -638,7 +643,7 @@ fn a_spatial_frame_needs_tetrahedra() {
     ];
     let frame = exact_frame(&plane);
     assert_eq!(frame.rank, 2);
-    let spatial = super::frame::ExactFrame { rank: 3, ..frame };
+    let spatial = ExactFrame { rank: 3, ..frame };
     assert_eq!(
         alpha_in_frame(&plane, spatial).err(),
         Some(Error::TooLarge(
