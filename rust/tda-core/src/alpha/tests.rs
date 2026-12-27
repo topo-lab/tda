@@ -9,7 +9,7 @@ use super::weighted::{regular_1d, weighted_alpha_filtration};
 use super::*;
 use crate::complex::Complex;
 use crate::persistence::{persistence_diagram_auto, FlatComplex};
-use crate::sort::radix_sort_by_key;
+use crate::sort::sort_by_words;
 
 fn rng(seed: u64) -> impl FnMut() -> f64 {
     let mut s = seed;
@@ -30,7 +30,7 @@ fn rows(points: &[[f64; 3]], weights: &[f64]) -> Vec<f64> {
 }
 
 #[test]
-fn radix_sort_by_key_is_the_stable_sort_in_every_branch() {
+fn the_sort_in_place_is_the_stable_sort_in_every_branch() {
     let mut u = rng(7);
     for n in [
         0usize, 1, 2, 5, 64, 65, 200, 384, 385, 1000, 4096, 4097, 65_535, 65_536, 70_000,
@@ -39,12 +39,10 @@ fn radix_sort_by_key_is_the_stable_sort_in_every_branch() {
             let keys: Vec<u64> = (0..n)
                 .map(|_| ((u() * 1e18) as u64) % spread.max(1))
                 .collect();
-            let ids: Vec<u32> = (0..n as u32).collect();
-            let mut want: Vec<(u64, u32)> = keys.iter().copied().zip(ids.iter().copied()).collect();
-            want.sort_by_key(|&(k, _)| k);
-            let (mut k2, mut i2) = (keys.clone(), ids.clone());
-            radix_sort_by_key(&mut k2, &mut i2);
-            let got: Vec<(u64, u32)> = k2.into_iter().zip(i2).collect();
+            let mut got: Vec<u32> = (0..n as u32).collect();
+            let mut want = got.clone();
+            want.sort_by_key(|&i| keys[i as usize]);
+            sort_by_words(&mut got, |i| keys[i as usize], 0, &|_, _| 0);
             assert_eq!(got, want, "n={n} spread={spread}");
         }
     }
@@ -620,20 +618,18 @@ fn huge_weights_give_the_simplices_of_a_weight_of_2_to_the_64() {
     }
 }
 
-/// Every branch of
-/// `radix_sort_by_key` (insertion sort to 64 keys, the comparison sort to
-/// 384, 8-bit passes below 2^16 keys, 16-bit passes from 2^16) is the
-/// stable sort by key, keys permuted with their ids. The keys come from this
-/// file's generator (the property holds for any keys).
+/// Every branch of `sort_by_words` (an insertion sort to 32 keys, parts by at
+/// most 8 bits above) puts ids that ascend in the order of the stable sort by
+/// key. The keys come from this file's generator (the property holds for any
+/// keys).
 #[test]
-fn radix_sort_by_key_is_the_stable_sort_at_every_boundary_r1_to_r5() {
+fn the_sort_in_place_is_the_stable_sort_at_every_boundary_r1_to_r5() {
     fn matches_stable_sort(keys: &[u64]) -> bool {
-        let ids: Vec<u32> = (0..keys.len() as u32).collect();
-        let mut want = ids.clone();
+        let mut got: Vec<u32> = (0..keys.len() as u32).collect();
+        let mut want = got.clone();
         want.sort_by_key(|&i| keys[i as usize]);
-        let (mut k, mut got) = (keys.to_vec(), ids);
-        radix_sort_by_key(&mut k, &mut got);
-        got == want && k.iter().zip(&got).all(|(&x, &i)| x == keys[i as usize])
+        sort_by_words(&mut got, |i| keys[i as usize], 0, &|_, _| 0);
+        got == want
     }
     let mut state = 0x9e37_79b9_7f4a_7c15u64;
     let mut next = move || {
@@ -655,8 +651,8 @@ fn radix_sort_by_key_is_the_stable_sort_at_every_boundary_r1_to_r5() {
     assert!(matches_stable_sort(&[3, 3]));
     assert!(matches_stable_sort(&[42; 200]));
     assert!(matches_stable_sort(&vec![42; 70000]));
-    // R1: the insertion sort and its 64-key boundary.
-    for n in [2usize, 3, 17, 63, 64, 65, 66, 128] {
+    // R1: the insertion sort and its 32-key boundary.
+    for n in [2usize, 3, 17, 31, 32, 33, 34, 63, 64, 65, 66, 128] {
         for distinct in [1usize, 2, 5, 1000] {
             assert!(
                 matches_stable_sort(&random_keys(n, !0, distinct)),
@@ -679,7 +675,7 @@ fn radix_sort_by_key_is_the_stable_sort_at_every_boundary_r1_to_r5() {
             );
         }
     }
-    // R3, R4: both widths around 2^16, duplicates across passes.
+    // R3, R4: many keys, duplicates in every part.
     for n in [65535usize, 65536, 65537, 200000] {
         assert!(matches_stable_sort(&random_keys(n, !0, n)), "R3 n={n}");
         assert!(matches_stable_sort(&random_keys(n, !0, 100)), "R4 n={n}");
@@ -944,7 +940,9 @@ fn indirect_value_sort_is_stable_with_signed_zeros_and_sparse_cutoffs() {
     values[5] = f64::INFINITY;
     for rows in [&values[..12], &values[..5000], &values] {
         for cutoff in [-1000., 0., f64::INFINITY] {
-            let ids = super::boundary::value_order(rows, cutoff);
+            let base = super::order::bases([rows.len(), 0, 0, 0]).unwrap();
+            let values = [rows.to_vec()];
+            let ids = super::order::ids_in_order(&base, &values, cutoff, 0, &|_, _| 0).unwrap();
             let mut oracle: Vec<_> = (0..rows.len() as u32)
                 .filter(|&i| rows[i as usize] <= cutoff)
                 .collect();

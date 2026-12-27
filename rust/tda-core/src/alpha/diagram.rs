@@ -41,7 +41,7 @@ use crate::grow;
 use crate::heap::{Entry, MinHeap};
 use crate::lanes::F64x2;
 use crate::persistence::{Diagram, DiagramPair};
-use crate::sort::{radix_sort_by_key, sort_by_words};
+use crate::sort::sort_by_words;
 use crate::triangulation::{Cell, Linked3};
 use crate::{Error, Pair};
 use std::collections::BinaryHeap;
@@ -1094,9 +1094,8 @@ impl Complex {
     /// taken in the order of their names, neighbours in space together.
     fn boundaries<F: Field>(&self, f: &F, triangles: &[u32]) -> Columns<F::E> {
         let mut order: Vec<u32> = memory_phase::capacity_collect!(0..triangles.len() as u32);
-        let mut names: Vec<u64> =
-            memory_phase::capacity_collect!(triangles.iter().map(|&h| h.into()));
-        radix_sort_by_key(&mut names, &mut order);
+        let name = |j: u32| triangles[j as usize].into();
+        sort_by_words(&mut order, name, 0, &|_, _| 0);
         let mut columns = Columns {
             entries: Vec::new(),
             range: memory_phase::capacity_repeat!(0..0, triangles.len(), triangles.len() as u64),

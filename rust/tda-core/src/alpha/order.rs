@@ -3,7 +3,7 @@
 //! is a total order, so the result does not depend on how ties arrive.
 
 use super::{Filtration, FiltrationOrder};
-use crate::sort::{radix_sort_by_key, sort_tied};
+use crate::sort::sorted_by_words;
 use crate::Error;
 
 /// Monotone map from doubles to unsigned keys, with `-0` and `+0` equal.
@@ -52,94 +52,54 @@ pub fn filtration_order(
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
     let base = bases(std::array::from_fn(|d| f.count(d)))?;
-    let total = base[4] as usize;
-    let mut keys: Vec<u64> = memory_phase::capacity_vec!(total, (total) as u64);
-    let mut ids: Vec<u32> = memory_phase::capacity_vec!(total, (total) as u64);
-    let mut nan_count = 0usize;
-    if f.dimension >= 0 {
-        for d in 0..=(f.dimension as usize).min(max_dimension) {
-            for (i, &v) in f.values[d].iter().enumerate() {
-                if v > max_value {
-                    continue;
-                }
-                if v.is_nan() {
-                    nan_count += 1;
-                    continue;
-                }
-                keys.push(order_key(v));
-                ids.push(base[d] + i as u32);
-            }
-        }
-    }
-    if nan_count > 0 {
-        return Err(nan_values(nan_count));
-    }
-    radix_sort_by_key(&mut keys, &mut ids);
-
-    // Equal values: lower dimensions first, then lexicographic order on the
-    // increasing vertex lists. The stable sort above left each run in
-    // (dimension, vertex-tuple lexicographic) order, which is that order, so
-    // the check below finds every run sorted unless a builder lists its
-    // tuples otherwise.
-    let locate = |id: u32| FiltrationOrder::locate_in(&base, id);
-    let documented = |x: u32, y: u32| {
-        let ((dx, ix), (dy, iy)) = (locate(x), locate(y));
-        dx.cmp(&dy).then_with(|| {
-            let a = &f.simplices[dx][ix * (dx + 1)..(ix + 1) * (dx + 1)];
-            let b = &f.simplices[dy][iy * (dy + 1)..(iy + 1) * (dy + 1)];
-            a.cmp(b)
-        })
-    };
-    let mut a = 0;
-    while a < keys.len() {
-        let mut b = a + 1;
-        while b < keys.len() && keys[b] == keys[a] {
-            b += 1;
-        }
-        if b - a > 1 {
-            let sorted = (a + 1..b).all(|r| documented(ids[r - 1], ids[r]).is_lt());
-            if !sorted {
-                sort_tied(&mut ids[a..b], 5, &|id, k| {
-                    let (d, i) = locate(id);
-                    match k {
-                        0 => d as u64,
-                        k if k > d + 1 => 0,
-                        k => f.simplices[d][i * (d + 1) + k - 1].into(),
-                    }
-                });
-            }
-        }
-        a = b;
-    }
-
-    drop(keys);
-    let rank = ranks(total, &ids);
-    Ok(FiltrationOrder {
-        base,
-        order: ids,
-        rank,
-    })
+    let dimensions = (f.dimension + 1) as usize;
+    let values = &f.values[..dimensions.min(max_dimension.saturating_add(1))];
+    let order = ids_in_order(&base, values, max_value, 3, &|id, k| {
+        tuple_word(&base, &f.simplices, id, k)
+    })?;
+    let rank = ranks(base[4] as usize, &order);
+    Ok(FiltrationOrder { base, order, rank })
 }
 
-/// Puts simplices of one dimension that are sorted by value in the order of
-/// their vertex tuples where the values are equal. `tuple` gives a number that
-/// sorts like the tuple.
-pub(super) fn sort_ties(list: &mut [u32], value: impl Fn(u32) -> f64, tuple: impl Fn(u32) -> u128) {
-    for run in list.chunk_by_mut(|&a, &b| value(a) == value(b)) {
-        // Most have one or a few.
-        if run.len() > 32 {
-            sort_tied(run, 2, &|i, k| (tuple(i) >> [64, 0][k]) as u64);
-            continue;
-        }
-        for k in 1..run.len() {
-            let (i, place) = (run[k], tuple(run[k]));
-            let mut at = k;
-            while at > 0 && tuple(run[at - 1]) > place {
-                run[at] = run[at - 1];
-                at -= 1;
-            }
-            run[at] = i;
-        }
+/// The ids of the simplices with the values `values` (by dimension), but those
+/// above `max_value`, by value and, where it is equal, by `words` words and
+/// then by the ids.
+pub(super) fn ids_in_order(
+    base: &[u32; 5],
+    values: &[Vec<f64>],
+    max_value: f64,
+    words: usize,
+    word: &dyn Fn(u32, usize) -> u64,
+) -> Result<Vec<u32>, Error> {
+    let (mut nan, mut count) = (0, 0);
+    for &v in values.iter().flatten() {
+        nan += usize::from(v.is_nan());
+        count += usize::from(!(v > max_value));
+    }
+    if nan > 0 {
+        return Err(nan_values(nan));
+    }
+    let kept = values.iter().zip(base).flat_map(|(values, &first)| {
+        let kept = values.iter().zip(first..);
+        let kept = kept.filter(|&(&v, _)| !(v > max_value));
+        kept.map(|(&v, id)| (id, order_key(v)))
+    });
+    let key = |id: u32| {
+        let (d, i) = FiltrationOrder::locate_in(base, id);
+        order_key(values[d][i])
+    };
+    Ok(sorted_by_words(kept, count, key, words, word))
+}
+
+/// Three words that sort like the dimension of a simplex and then its vertex
+/// tuple, a row of `labels`.
+pub(super) fn tuple_word(base: &[u32; 5], labels: &[Vec<u32>; 4], id: u32, k: usize) -> u64 {
+    let (d, i) = FiltrationOrder::locate_in(base, id);
+    let row = &labels[d][i * (d + 1)..][..d + 1];
+    let vertex = |j: usize| u64::from(row.get(j).copied().unwrap_or(0));
+    match k {
+        0 => d as u64,
+        k => vertex(2 * k - 2) << 32 | vertex(2 * k - 1),
     }
 }
 

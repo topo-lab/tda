@@ -55,14 +55,8 @@ impl AlphaRows {
     ) -> Result<AlphaRows, Error> {
         let base = order::bases(std::array::from_fn(|d| values[d].len()));
         let order = base.and_then(|base| {
-            let tuple = |d: usize, i: u32| {
-                let row = labels[d][i as usize * (d + 1)..].iter().take(d + 1);
-                row.fold(0, |tuple, &v| tuple << 32 | u128::from(v))
-            };
-            let ties = |d: usize, list: &mut [u32]| {
-                order::sort_ties(list, |i| values[d][i as usize], |i| tuple(d, i));
-            };
-            ids_in_order(&base, &values, cutoff, &ties).map(|order| (base, order))
+            let word = |id: u32, k: usize| order::tuple_word(&base, &labels, id, k);
+            order::ids_in_order(&base, &values, cutoff, 3, &word).map(|order| (base, order))
         });
         order.and_then(|(base, order)| {
             let width = |&id: &u32| FiltrationOrder::locate_in(&base, id).0 as u64 + 1;
@@ -232,7 +226,7 @@ pub(super) fn ordered_boundary(
     let base = order::bases(std::array::from_fn(|d| f.count(d)))?;
     free_labels(&mut f, keep_vertex_labels);
     // (Its rows are in lexicographic order.)
-    let order = ids_in_order(&base, &f.values, cutoff, &|_, _| ())?;
+    let order = order::ids_in_order(&base, &f.values, cutoff, 0, &|_, _| 0)?;
     let rank = order::ranks(base[4] as usize, &order);
     Ok(in_place(f, FiltrationOrder { base, order, rank }))
 }
@@ -345,93 +339,6 @@ impl FilteredCells for AlphaBoundary {
         let width = d + 1;
         &self.facets[d][i * width..(i + 1) * width]
     }
-}
-
-/// The ids of the simplices of value `cutoff` and less by value and, where it
-/// is equal, by dimension. In one dimension those of equal value stay in the
-/// order of `values`; `ties` may give the sorted list another.
-fn ids_in_order(
-    base: &[u32; 5],
-    values: &[Vec<f64>; 4],
-    cutoff: f64,
-    ties: &dyn Fn(usize, &mut [u32]),
-) -> Result<Vec<u32>, Error> {
-    let (mut nan, mut count) = (0, 0);
-    for &v in values.iter().flatten() {
-        nan += usize::from(v.is_nan());
-        count += usize::from(v <= cutoff);
-    }
-    if nan != 0 {
-        return Err(order::nan_values(nan));
-    }
-    // (Allocated first, as it stays: what is freed later is in one piece.)
-    let mut ids = memory_phase::capacity_vec!(count, count as u64);
-    let lists: [Vec<u32>; 4] = std::array::from_fn(|d| {
-        let mut list = value_order(&values[d], cutoff);
-        ties(d, &mut list);
-        list
-    });
-    // The next of each list, with the key of its value.
-    let key = |d: usize, at: usize| match lists[d].get(at) {
-        Some(&i) => order::order_key(values[d][i as usize]),
-        None => u64::MAX,
-    };
-    let mut next = [0; 4];
-    let mut keys: [u64; 4] = std::array::from_fn(|d| key(d, 0));
-    for _ in 0..count {
-        let d = (1..4).fold(0, |least, d| if keys[d] < keys[least] { d } else { least });
-        ids.push(base[d] + lists[d][next[d]]);
-        next[d] += 1;
-        keys[d] = key(d, next[d]);
-    }
-    Ok(ids)
-}
-
-/// The places of the values up to `cutoff`, in the order of the values, equal
-/// ones as they come. Sorts only these u32 places; the keys are read from the
-/// value array.
-pub(super) fn value_order(values: &[f64], cutoff: f64) -> Vec<u32> {
-    let places = 0..values.len() as u32;
-    let mut ids = memory_phase::capacity_vec!(values.len(), values.len() as u64);
-    ids.extend(places.filter(|&i| values[i as usize] <= cutoff));
-    if ids.len() <= 4096 {
-        let mut keys: Vec<u64> = memory_phase::capacity_collect!(ids
-            .iter()
-            .map(|&id| order::order_key(values[id as usize])));
-        crate::sort::radix_sort_by_key(&mut keys, &mut ids);
-        return ids;
-    }
-    // Six 11-bit digits cover a binary64 key. Count them in one pass.
-    const RADIX: usize = 2048;
-    const PASSES: usize = 6;
-    let mut counts = memory_phase::capacity_repeat!(0u32, RADIX * PASSES, (RADIX * PASSES) as u64);
-    for &id in &ids {
-        let mut key = order::order_key(values[id as usize]);
-        for buckets in counts.chunks_exact_mut(RADIX) {
-            buckets[(key as usize) & (RADIX - 1)] += 1;
-            key >>= 11;
-        }
-    }
-    let mut scratch = memory_phase::capacity_repeat!(0u32, ids.len(), ids.len() as u64);
-    for (pass, buckets) in counts.chunks_exact_mut(RADIX).enumerate() {
-        if buckets.contains(&(ids.len() as u32)) {
-            continue;
-        }
-        let mut sum = 0;
-        for n in buckets.iter_mut() {
-            let count = *n;
-            *n = sum;
-            sum += count;
-        }
-        for &id in &ids {
-            let key = order::order_key(values[id as usize]);
-            let slot = &mut buckets[((key >> (pass * 11)) as usize) & (RADIX - 1)];
-            scratch[*slot as usize] = id;
-            *slot += 1;
-        }
-        core::mem::swap(&mut ids, &mut scratch);
-    }
-    ids
 }
 
 #[cfg(test)]

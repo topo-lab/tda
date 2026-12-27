@@ -38,7 +38,7 @@ use super::weighted::sort_key;
 use super::Filtration;
 use crate::geometry::cech::{ball_values, BallLevel};
 use crate::geometry::cpp_max;
-use crate::sort::radix_sort_by_key;
+use crate::sort::sort_by_words;
 use crate::triangulation::{
     regular_triangulation_3d, regular_triangulation_coplanar, Options2, Options3,
 };
@@ -136,16 +136,12 @@ fn delaunay_in_frame(coords: &[f64], frame: super::frame::ExactFrame) -> Result<
             }
         }
         _ => {
-            // The points in line order; repeated positions keep the first.
-            // The order is (key of t, index). A stable sort of the keys of the points in index order
-            // (radix_sort_by_key) gives exactly that order: equal keys keep
-            // increasing indices.
+            // The points in line order; repeated positions keep the first:
+            // the order is (key of t, index).
             let t: Vec<f64> =
                 memory_phase::capacity_collect!((0..n).map(|i| coords[4 * i + frame.axes[0]]));
-            let mut keys: Vec<u64> =
-                memory_phase::capacity_collect!(t.iter().map(|&x| sort_key(x)));
             let mut line: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
-            radix_sort_by_key(&mut keys, &mut line);
+            sort_by_words(&mut line, |i| sort_key(t[i as usize]), 0, &|_, _| 0);
             memory_phase::capacity_reserve!(out.cells, 2 * n, 2u64 * (n) as u64, reserve);
             let mut previous: Option<u32> = None;
             for k in 0..n {

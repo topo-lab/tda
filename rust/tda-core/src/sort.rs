@@ -1,4 +1,5 @@
-//! Stable sorts by 64-bit keys, with a payload or by several words.
+//! Sorts by 64-bit keys: a stable one with a payload, and one of ids by several
+//! words.
 
 /// Order-preserving map from a non-NaN `f64` to `u64` for the IEEE total
 /// order: `-0.0` below `+0.0`, otherwise `a < b` as floats iff
@@ -99,141 +100,145 @@ pub(crate) fn radix_sort<T: Copy + Default>(keys: &mut Vec<u64>, vals: &mut Vec<
     }
 }
 
-/// Stable sort of `(keys, ids)` by key: insertion sort up to 64 keys, a
-/// comparison sort of `(key, position)` up to 4,096, else an LSD radix sort, 8 bits per pass
-/// below 2^16 keys and 16 bits above, on the digits that vary (one counting
-/// pass for all of them). Every branch is a stable sort by key, so they all
-/// give the same permutation.
-pub(crate) fn radix_sort_by_key(keys: &mut Vec<u64>, ids: &mut Vec<u32>) {
-    let n = keys.len();
-    if n < 2 {
-        return;
-    }
-    if n <= 64 {
-        for i in 1..n {
-            let (k, id) = (keys[i], ids[i]);
-            let mut j = i;
-            while j > 0 && keys[j - 1] > k {
-                keys[j] = keys[j - 1];
-                ids[j] = ids[j - 1];
-                j -= 1;
-            }
-            keys[j] = k;
-            ids[j] = id;
-        }
-        return;
-    }
-    if n <= 4096 {
-        // (key, position) is a total order: sorting by it is the stable
-        // sort by key. Packed into one u128 it sorts with one comparison.
-        let mut rows: Vec<u128> = memory_phase::capacity_collect!(keys
-            .iter()
-            .enumerate()
-            .map(|(i, &k)| (u128::from(k) << 32) | i as u128));
-        rows.sort_unstable();
-        let ids2: Vec<u32> =
-            memory_phase::capacity_collect!(rows.iter().map(|&r| ids[r as u32 as usize]));
-        for (k, &r) in keys.iter_mut().zip(&rows) {
-            *k = (r >> 32) as u64;
-        }
-        *ids = ids2;
-        return;
-    }
-    let first = keys[0];
-    let varying = keys.iter().fold(0u64, |acc, &k| acc | (k ^ first));
-    if varying == 0 {
-        return;
-    }
-    if n < (1 << 16) {
-        lsd::<256>(keys, ids, varying);
-    } else {
-        lsd::<65536>(keys, ids, varying);
-    }
-}
-
-/// Stable sort of `ids` by `key`, and where it is equal by `words` more words,
-/// the first first.
+/// Sorts distinct `ids` by `key`, where it is equal by `words` more words, the
+/// first first, and then by themselves.
 pub(crate) fn sort_by_words(
-    ids: &mut Vec<u32>,
+    ids: &mut [u32],
     key: impl Fn(u32) -> u64,
     words: usize,
     word: &dyn Fn(u32, usize) -> u64,
 ) {
-    let mut keys: Vec<u64> = memory_phase::capacity_collect!(ids.iter().map(|&x| key(x)));
-    radix_sort_by_key(&mut keys, ids);
-    let mut rest = &mut ids[..];
-    for run in keys.chunk_by(|a, b| a == b) {
-        let (tied, after) = rest.split_at_mut(run.len());
-        rest = after;
-        if tied.len() > 1 {
-            sort_tied(tied, words, word);
-        }
-    }
+    let mut heads: Vec<u32> =
+        memory_phase::capacity_collect!(ids.iter().map(|&x| (key(x) >> 32) as u32));
+    let (key, count) = (&key, ids.len());
+    let mut pairs = memory_phase::capacity_vec!(count, count as u64);
+    Words { key, words, word }.sort(&mut heads, ids, &mut pairs, 0);
 }
 
-/// Stable sort of `ids` by `words` words, the first first: one sort for each,
-/// from the last, as each keeps the order of the one before among equals.
-pub(crate) fn sort_tied(ids: &mut [u32], words: usize, word: &dyn Fn(u32, usize) -> u64) {
-    let mut sorted: Vec<u32> = memory_phase::capacity_collect!(ids.iter().copied());
-    for k in (0..words).rev() {
-        let mut keys = memory_phase::capacity_collect!(sorted.iter().map(|&x| word(x, k)));
-        radix_sort_by_key(&mut keys, &mut sorted);
+/// The `count` ids that `source` gives with their keys, in the order of
+/// [`sort_by_words`]. Each is written into its part, by the leading bits of its
+/// key, and then the parts are sorted one by one.
+pub(crate) fn sorted_by_words(
+    source: impl Iterator<Item = (u32, u64)> + Clone,
+    count: usize,
+    key: impl Fn(u32) -> u64,
+    words: usize,
+    word: &dyn Fn(u32, usize) -> u64,
+) -> Vec<u32> {
+    let mut ids = memory_phase::capacity_repeat!(0, count, count as u64);
+    let mut heads = memory_phase::capacity_repeat!(0, count, count as u64);
+    let head = |key: u64| (key >> 32) as u32;
+    let bits = source.clone().map(|(_, key)| head(key));
+    let [all, any] = bits.fold([!0, 0], |[all, any], head| [all & head, any | head]);
+    let varying = 32 - (all ^ any).leading_zeros().min(32);
+    // (A few to a part, if the bits are spread evenly.)
+    let width = varying.min(count.max(16).ilog2() - 3);
+    let part = |head: u32| (head >> (varying - width)) as usize & ((1 << width) - 1);
+    let parts = (1 << width) + 1;
+    let mut next = memory_phase::capacity_repeat!(0u32, parts, parts as u64);
+    source
+        .clone()
+        .for_each(|(_, key)| next[part(head(key)) + 1] += 1);
+    let longest = next.iter().fold(0, |most, &count| count.max(most)) as usize;
+    for p in 1..parts {
+        next[p] += next[p - 1];
     }
-    ids.copy_from_slice(&sorted);
+    source.for_each(|(id, key)| {
+        let next = &mut next[part(head(key))];
+        (ids[*next as usize], heads[*next as usize]) = (id, head(key));
+        *next += 1;
+    });
+    let key = &key;
+    let words = Words { key, words, word };
+    let room = longest.min(count / 8 + 100);
+    let mut pairs = memory_phase::capacity_vec!(room, room as u64);
+    let mut start = 0;
+    for &end in &next[..parts - 1] {
+        let part = start..end as usize;
+        start = part.end;
+        words.sort(&mut heads[part.clone()], &mut ids[part], &mut pairs, 0);
+    }
+    ids
 }
 
-/// The LSD passes of [`radix_sort_by_key`] with `R` buckets per digit (a
-/// power of two): one counting pass for every digit that varies, then one
-/// stable scatter per digit. `R` is a constant so that the bucket index,
-/// masked to `R - 1`, needs no bounds check.
-fn lsd<const R: usize>(keys: &mut Vec<u64>, ids: &mut Vec<u32>, varying: u64) {
-    let n = keys.len();
-    let bits = R.trailing_zeros();
-    let mask = (R - 1) as u64;
-    let mut shifts = [0u32; 8];
-    let mut passes = 0;
-    let mut s = 0;
-    while s < 64 {
-        if (varying >> s) & mask != 0 {
-            shifts[passes] = s;
-            passes += 1;
-        }
-        s += bits;
-    }
-    let shifts = &shifts[..passes];
-    let mut count = memory_phase::capacity_repeat!(0u32, passes * R, (passes) as u64 * (R) as u64);
-    {
-        let mut tables: Vec<&mut [u32; R]> = memory_phase::capacity_collect!(count
-            .chunks_exact_mut(R)
-            .map(|c| c.try_into().expect("a chunk of R counters")));
-        for &k in keys.iter() {
-            for (c, &s) in tables.iter_mut().zip(shifts) {
-                c[((k >> s) & mask) as usize] += 1;
+/// What ids are sorted by.
+struct Words<'a> {
+    key: &'a dyn Fn(u32) -> u64,
+    words: usize,
+    word: &'a dyn Fn(u32, usize) -> u64,
+}
+
+impl Words<'_> {
+    /// The words in halves, but for the first, and at last the id.
+    fn half(&self, id: u32, k: usize) -> u32 {
+        match k {
+            0 => (self.key)(id) as u32,
+            k if k <= 2 * self.words => {
+                ((self.word)(id, (k - 1) / 2) >> [32, 0][(k - 1) % 2]) as u32
             }
+            _ => id,
         }
     }
-    let mut keys2 = memory_phase::capacity_repeat!(0u64, n, (n) as u64);
-    let mut ids2 = memory_phase::capacity_repeat!(0u32, n, (n) as u64);
-    for (c, &s) in count.chunks_exact_mut(R).zip(shifts) {
-        let c: &mut [u32; R] = c.try_into().expect("a chunk of R counters");
-        let mut sum = 0u32;
-        for b in c.iter_mut() {
-            let t = *b;
-            *b = sum;
-            sum += t;
-        }
-        {
-            let (k2, i2) = (&mut keys2[..n], &mut ids2[..n]);
-            for (&k, &id) in keys.iter().zip(ids.iter()) {
-                let slot = &mut c[((k >> s) & mask) as usize];
-                let at = *slot as usize;
-                *slot += 1;
-                k2[at] = k;
-                i2[at] = id;
+
+    fn is_before(&self, a: u32, b: u32) -> bool {
+        let words = (0..self.words).map(|k| (self.word)(a, k).cmp(&(self.word)(b, k)));
+        let mut order = std::iter::once((self.key)(a).cmp(&(self.key)(b))).chain(words);
+        let order = order.find(|order| order.is_ne());
+        order.unwrap_or(a.cmp(&b)).is_lt()
+    }
+
+    /// Sorts `ids` by `heads`, which move with them, and where these are equal
+    /// by the halves from `next` on. `pairs` is room to work in.
+    fn sort(&self, heads: &mut [u32], ids: &mut [u32], pairs: &mut Vec<u64>, next: usize) {
+        let n = ids.len();
+        if heads.iter().any(|&head| head != heads[0]) {
+            if n > pairs.capacity() {
+                // In place into two parts, by the first bit that differs.
+                let bits = heads.iter().fold(0, |bits, &head| bits | (head ^ heads[0]));
+                let (mut low, mut high) = (0, n);
+                while low < high {
+                    if heads[low] >> bits.ilog2() & 1 == 0 {
+                        low += 1;
+                    } else {
+                        high -= 1;
+                        heads.swap(low, high);
+                        ids.swap(low, high);
+                    }
+                }
+                self.sort(&mut heads[..low], &mut ids[..low], pairs, next);
+                return self.sort(&mut heads[low..], &mut ids[low..], pairs, next);
+            }
+            pairs.clear();
+            let both = heads.iter().zip(&*ids);
+            pairs.extend(both.map(|(&head, &id)| u64::from(head) << 32 | u64::from(id)));
+            pairs.sort_unstable();
+            for ((head, id), &pair) in heads.iter_mut().zip(&mut *ids).zip(&*pairs) {
+                (*head, *id) = ((pair >> 32) as u32, pair as u32);
             }
         }
-        core::mem::swap(keys, &mut keys2);
-        core::mem::swap(ids, &mut ids2);
+        let mut start = 0;
+        for end in 1..=n {
+            if end < n && heads[end] == heads[start] {
+                continue;
+            }
+            let (heads, ids) = (&mut heads[start..end], &mut ids[start..end]);
+            start = end;
+            if ids.len() > 16 {
+                for (head, &id) in heads.iter_mut().zip(&*ids) {
+                    *head = self.half(id, next);
+                }
+                self.sort(heads, ids, pairs, next + 1);
+                continue;
+            }
+            for k in 1..ids.len() {
+                let (id, mut at) = (ids[k], k);
+                while at > 0 && self.is_before(id, ids[at - 1]) {
+                    ids[at] = ids[at - 1];
+                    at -= 1;
+                }
+                ids[at] = id;
+            }
+        }
     }
 }
 
@@ -273,14 +278,21 @@ mod tests {
                 let rows: Vec<[u64; 3]> = (0..n)
                     .map(|_| std::array::from_fn(|_| lcg(&mut s) % spread))
                     .collect();
-                // (Not in order, so that keeping it can be seen.)
                 let start: Vec<u32> = (0..n as u32).rev().collect();
                 for words in 0..3 {
                     let mut expect = start.clone();
-                    expect.sort_by_key(|&i| rows[i as usize][..=words].to_vec());
+                    expect.sort_by_key(|&i| (rows[i as usize][..=words].to_vec(), i));
                     let mut got = start.clone();
                     let word = |i: u32, k: usize| rows[i as usize][k];
                     sort_by_words(&mut got, |i| word(i, 0), words, &|i, k| word(i, k + 1));
+                    assert_eq!(got, expect, "n={n} spread={spread} words={words}");
+                    // (All but some, given with their keys.)
+                    let source = (0..n as u32).filter(|i| i % 7 != 3);
+                    let given = source.map(|i| (i, word(i, 0)));
+                    expect.retain(|i| i % 7 != 3);
+                    let (count, key) = (expect.len(), |i| word(i, 0));
+                    let next = |i: u32, k: usize| word(i, k + 1);
+                    let got = sorted_by_words(given, count, key, words, &next);
                     assert_eq!(got, expect, "n={n} spread={spread} words={words}");
                 }
             }

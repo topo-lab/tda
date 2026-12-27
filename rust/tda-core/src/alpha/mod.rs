@@ -18,17 +18,18 @@
 //!   rule).
 //! * [`order`]: the documented filtration order (value, dimension,
 //!   lexicographic) with a cutoff and a dimension cap.
-//! * `diagram`: the persistence diagram of the weighted alpha filtration of
-//!   points that span space, from the triangulation alone.
+//! * `diagram`: the persistence diagram and the simplices of the weighted
+//!   alpha filtration of points that span space, from the triangulation alone.
 //!
 //! Both builders keep each dimension as one sorted array of vertex tuples
 //! with a facet table ([`Filtration`]); the order ([`FiltrationOrder`]) and
 //! the reducer read them in place ([`Bulk`]).
 //!
 //! Entry points (bindings in `rust/tda-wasm/src/api/alpha.rs`):
-//! [`alpha_bulk`], [`delaunay_cech_bulk`]; the persistence of the alpha
-//! complex in one call, [`alpha_persistence`]. The Delaunay–Čech complex's
-//! persistence in one call is the Čech complex's,
+//! [`alpha_bulk`], [`delaunay_cech_bulk`], with tables of faces; of the alpha
+//! complex the persistence in one call, [`alpha_persistence`], the simplices,
+//! [`alpha_complex`], or both, [`alpha_diagram_and_complex`]. The
+//! Delaunay–Čech complex's persistence in one call is the Čech complex's,
 //! [`crate::geometry::cech::cech_persistence`].
 
 // `!(a > b)` is true for NaN.
@@ -120,15 +121,10 @@ impl FiltrationOrder {
     /// The dimension of `id` and its index in that dimension.
     #[inline]
     pub fn locate_in(base: &[u32; 5], id: u32) -> (usize, usize) {
-        let d = if id < base[1] {
-            0
-        } else if id < base[2] {
-            1
-        } else if id < base[3] {
-            2
-        } else {
-            3
-        };
+        // (Counted without branches: in the order of the values nobody can
+        // predict the dimension.)
+        let d = [1, 2, 3].map(|d| usize::from(id >= base[d]));
+        let d = d[0] + d[1] + d[2];
         (d, (id - base[d]) as usize)
     }
 

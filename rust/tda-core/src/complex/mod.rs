@@ -678,7 +678,7 @@ pub(crate) fn radix_sort_fallible<T: Copy + Default>(
         return Ok(());
     }
     if n <= 384 {
-        // Each key above its place, as in `radix_sort_by_key`.
+        // Each key above its place: distinct numbers, in the stable order.
         let mut rows: Vec<u128> = with_capacity(n)?;
         rows.extend((0..).zip(&*keys).map(|(i, &k)| u128::from(k) << 32 | i));
         rows.sort_unstable();
