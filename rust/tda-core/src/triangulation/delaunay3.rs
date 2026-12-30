@@ -1401,8 +1401,7 @@ mod tests {
         // Sites near the centre, each in conflict with half of its cells.
         hub.extend((0..100).map(|_| [rng.next(), rng.next(), rng.next()].map(|x| 1e-3 * x)));
         // From a cell of a site near by, but in the hub from the far side.
-        // (How often it ends in a conflict, how often at the nearest site.)
-        let mut found = [[0; 2]; 3];
+        let mut found = [0; 3];
         let clouds = [(&cylinder, 4), (&needle, 4), (&hub, 1_000)];
         for ((pts, start), found) in clouds.into_iter().zip(&mut found) {
             let n = pts.len() as u32;
@@ -1426,10 +1425,10 @@ mod tests {
                 if let Near::Conflict(c) = near {
                     t.next_stamp();
                     assert!(t.conflict(c, p));
-                    found[0] += 1;
-                } else if let Near::Far(c) = near {
-                    assert!(t.cells[c as usize].v.contains(&sites[0]));
-                    found[1] += 1;
+                    *found += 1;
+                } else {
+                    let last = |c: u32| t.cells[c as usize].v.contains(&sites[0]);
+                    assert!(matches!(near, Near::Far(c) if last(c)));
                 }
             }
             // The same triangulation as with a scan for every site.
@@ -1445,7 +1444,7 @@ mod tests {
             };
             assert!(tets(None) == tets(Some(0)));
         }
-        assert_eq!(found, [[100, 0], [0, 100], [0, 100]]);
+        assert_eq!(found, [100, 0, 0]);
     }
 
     /// Rows so small that the bound of the plane's error would be no normal
