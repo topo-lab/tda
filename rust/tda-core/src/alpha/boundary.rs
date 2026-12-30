@@ -55,8 +55,8 @@ impl AlphaRows {
     ) -> Result<AlphaRows, Error> {
         let base = order::bases(std::array::from_fn(|d| values[d].len()));
         let order = base.and_then(|base| {
-            let word = |id: u32, k: usize| order::tuple_word(&base, &labels, id, k);
-            order::ids_in_order(&base, &values, cutoff, 3, &word).map(|order| (base, order))
+            let order = order::ids_in_order(&base, &values, cutoff, Some(&labels));
+            order.map(|order| (base, order))
         });
         order.and_then(|(base, order)| {
             let width = |&id: &u32| FiltrationOrder::locate_in(&base, id).0 as u64 + 1;
@@ -226,7 +226,7 @@ pub(super) fn ordered_boundary(
     let base = order::bases(std::array::from_fn(|d| f.count(d)))?;
     free_labels(&mut f, keep_vertex_labels);
     // (Its rows are in lexicographic order.)
-    let order = order::ids_in_order(&base, &f.values, cutoff, 0, &|_, _| 0)?;
+    let order = order::ids_in_order(&base, &f.values, cutoff, None)?;
     let rank = order::ranks(base[4] as usize, &order);
     Ok(in_place(f, FiltrationOrder { base, order, rank }))
 }

@@ -941,7 +941,7 @@ fn indirect_value_sort_is_stable_with_signed_zeros_and_sparse_cutoffs() {
         for cutoff in [-1000., 0., f64::INFINITY] {
             let base = super::order::bases([rows.len(), 0, 0, 0]).unwrap();
             let values = [rows.to_vec()];
-            let ids = super::order::ids_in_order(&base, &values, cutoff, 0, &|_, _| 0).unwrap();
+            let ids = super::order::ids_in_order(&base, &values, cutoff, None).unwrap();
             let mut oracle: Vec<_> = (0..rows.len() as u32)
                 .filter(|&i| rows[i as usize] <= cutoff)
                 .collect();

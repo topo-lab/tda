@@ -54,22 +54,19 @@ pub fn filtration_order(
     let base = bases(std::array::from_fn(|d| f.count(d)))?;
     let dimensions = (f.dimension + 1) as usize;
     let values = &f.values[..dimensions.min(max_dimension.saturating_add(1))];
-    let order = ids_in_order(&base, values, max_value, 3, &|id, k| {
-        tuple_word(&base, &f.simplices, id, k)
-    })?;
+    let order = ids_in_order(&base, values, max_value, Some(&f.simplices))?;
     let rank = ranks(base[4] as usize, &order);
     Ok(FiltrationOrder { base, order, rank })
 }
 
 /// The ids of the simplices with the values `values` (by dimension), but those
-/// above `max_value`, by value and, where it is equal, by `words` words and
-/// then by the ids.
+/// above `max_value`, by value and, where it is equal, by dimension and by the
+/// vertex tuples, the rows of `labels`; without these by the ids.
 pub(super) fn ids_in_order(
     base: &[u32; 5],
     values: &[Vec<f64>],
     max_value: f64,
-    words: usize,
-    word: &dyn Fn(u32, usize) -> u64,
+    labels: Option<&[Vec<u32>; 4]>,
 ) -> Result<Vec<u32>, Error> {
     let (mut nan, mut count) = (0, 0);
     for &v in values.iter().flatten() {
@@ -88,12 +85,17 @@ pub(super) fn ids_in_order(
         let (d, i) = FiltrationOrder::locate_in(base, id);
         order_key(values[d][i])
     };
-    Ok(sorted_by_words(kept, count, key, words, word))
+    // (Rows that ascend as they are listed have their order in the ids.)
+    let ascend = |(rows, width): (&Vec<u32>, usize)| rows.chunks_exact(width).is_sorted();
+    let labels = labels.filter(|labels| !labels.iter().zip(1..).all(ascend));
+    let word = |id: u32, k: usize| labels.map_or(0, |labels| tuple_word(base, labels, id, k));
+    let words = labels.map_or(0, |_| 3);
+    Ok(sorted_by_words(kept, count, key, words, &word))
 }
 
 /// Three words that sort like the dimension of a simplex and then its vertex
 /// tuple, a row of `labels`.
-pub(super) fn tuple_word(base: &[u32; 5], labels: &[Vec<u32>; 4], id: u32, k: usize) -> u64 {
+fn tuple_word(base: &[u32; 5], labels: &[Vec<u32>; 4], id: u32, k: usize) -> u64 {
     let (d, i) = FiltrationOrder::locate_in(base, id);
     let row = &labels[d][i * (d + 1)..][..d + 1];
     let vertex = |j: usize| u64::from(row.get(j).copied().unwrap_or(0));
