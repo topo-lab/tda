@@ -1190,13 +1190,16 @@ fn refused(name: &str, coords: &[f64], k: usize) -> String {
 #[test]
 fn five_cospherical_points_at_k_2() {
     let m = refused("five cospherical", &points(&FIVE_COSPHERICAL), 2);
+    // (Which of the five it names depends on the order of the tetrahedra.)
     assert!(
         m.contains(
-            "degenerate input: the order-1 cell {} + {0,1,2,4} and its neighbour are exactly \
-             cospherical: point 3 lies on the sphere through points {0,1,2,4}"
+            "degenerate input: the order-1 cell {} + {0,1,3,4} and its neighbour are exactly \
+             cospherical: point 2 lies on the sphere through points {0,1,3,4}"
         ),
         "{m}"
     );
+    let p = FIVE_COSPHERICAL.map(|p| p.map(i128::from));
+    assert!(candidate_spheres(&p).iter().any(|s| s.on == 0b1_1111));
 }
 
 /// A collinear triple: the level sweep's triangulations give the definition's
