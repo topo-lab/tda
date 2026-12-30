@@ -17,7 +17,7 @@
 //!   i.e. when p4 has negative power distance to the sphere orthogonal to
 //!   p0..p3: p4 is in conflict with the tetrahedron. The heights are the
 //!   exact `h_i = |p_i|^2 - w_i` of the caller's points and weights: the filter reads them
-//!   relative to p0 (`side4h_filter`), the exact stage as integers.
+//!   relative to p0 (`side4h_terms`), the exact stage as integers.
 //! * Ties (r = 0 exactly) are broken by Simulation of Simplicity on the
 //!   heights. It is a consistent perturbation: the height of the site of
 //!   priority rank k becomes h - eps^(k+1) ([`Tie::Lower`], Geogram's rule)
@@ -42,6 +42,7 @@
 
 use super::expansion::fixed::{diff, mul2, negate, sign, sum};
 use super::grid;
+use crate::lanes::Real;
 
 /// Unit roundoff of a double, 2^-53.
 const U: f64 = 1.1102230246251565e-16;
@@ -50,7 +51,7 @@ const U: f64 = 1.1102230246251565e-16;
 const O3D_ERRBOUND: f64 = (7.0 + 56.0 * U) * U;
 
 /// Bound for the lifted determinant r on the approximate heights: 16 u times
-/// its permanent (13 rounding factors per monomial; see `side4h_filter`).
+/// its permanent (13 rounding factors per monomial; see `side4h_terms`).
 const SIDE4H_ERRBOUND: f64 = 16.0 * U;
 
 /// Below this permanent a relative bound may be broken by underflow; such
@@ -247,7 +248,7 @@ pub struct Lift {
 
 /// What the filter knows about the whole input: the centre `c0` of the
 /// approximate heights it reads, and `eh`, a bound on twice the error of
-/// any of them (see `side4h_filter`).
+/// any of them (see `side4h_terms`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Frame {
     /// A double near the centre of the sites (the centroid rounded to a
@@ -325,30 +326,23 @@ impl Frame {
 /// (1 - gamma_6), inside the margins of both terms.
 /// Delta4 is a 3x3 determinant of rounded differences: Shewchuk's orient3d
 /// bound applies to it.
-#[inline]
-pub(crate) fn side4h_filter(p: [&[f64; 3]; 5], ht: [f64; 5], eh: f64) -> Option<i32> {
-    let p0 = p[0];
-    let mut a = [[0.0f64; 4]; 4];
-    for i in 0..4 {
-        let q = p[i + 1];
-        a[i][0] = q[0] - p0[0];
-        a[i][1] = q[1] - p0[1];
-        a[i][2] = q[2] - p0[2];
-        a[i][3] = ht[0] - ht[i + 1];
-    }
+///
+/// `a` has the rows `(p_i - p_0, ht_0 - ht_i)`, one test per lane of `T`.
+/// Returns Delta4, its permanent, r and its permanent for [`side4h_sign`].
+#[inline(always)]
+pub(crate) fn side4h_terms<T: Real>(a: &[[T; 4]; 4], eh: f64) -> [T; 4] {
     // 2x2 minors of columns (1, 2) for row pairs, and their permanents.
-    #[inline(always)]
-    fn m2(a: &[[f64; 4]; 4], r: usize, s: usize) -> (f64, f64) {
+    let m2 = |r: usize, s: usize| {
         let x = a[r][1] * a[s][2];
         let y = a[r][2] * a[s][1];
         (x - y, x.abs() + y.abs())
-    }
-    let (m01, pm01) = m2(&a, 0, 1);
-    let (m02, pm02) = m2(&a, 0, 2);
-    let (m03, pm03) = m2(&a, 0, 3);
-    let (m12, pm12) = m2(&a, 1, 2);
-    let (m13, pm13) = m2(&a, 1, 3);
-    let (m23, pm23) = m2(&a, 2, 3);
+    };
+    let (m01, pm01) = m2(0, 1);
+    let (m02, pm02) = m2(0, 2);
+    let (m03, pm03) = m2(0, 3);
+    let (m12, pm12) = m2(1, 2);
+    let (m13, pm13) = m2(1, 3);
+    let (m23, pm23) = m2(2, 3);
     // Delta_k: rows other than k-1, expanded along column 0.
     // det[r; s; t] = a_r0 * m_st - a_s0 * m_rt + a_t0 * m_rs.
     let d1 = a[1][0] * m23 - a[2][0] * m13 + a[3][0] * m12;
@@ -360,10 +354,17 @@ pub(crate) fn side4h_filter(p: [&[f64; 3]; 5], ht: [f64; 5], eh: f64) -> Option<
     let pd3 = a[0][0].abs() * pm13 + a[1][0].abs() * pm03 + a[3][0].abs() * pm01;
     let pd4 = a[0][0].abs() * pm12 + a[1][0].abs() * pm02 + a[2][0].abs() * pm01;
     let r = d1 * a[0][3] - d2 * a[1][3] + d3 * a[2][3] - d4 * a[3][3];
+    let eh = T::all(eh);
     let pr = pd1 * (a[0][3].abs() + eh)
         + pd2 * (a[1][3].abs() + eh)
         + pd3 * (a[2][3].abs() + eh)
         + pd4 * (a[3][3].abs() + eh);
+    [d4, pd4, r, pr]
+}
+
+/// The sign of one test of [`side4h_terms`], when certified.
+#[inline(always)]
+pub(crate) fn side4h_sign([d4, pd4, r, pr]: [f64; 4]) -> Option<i32> {
     if !(pr.is_finite() && pd4.is_finite()) || pd4 <= TINY || pr <= TINY {
         return None;
     }
@@ -373,6 +374,21 @@ pub(crate) fn side4h_filter(p: [&[f64; 3]; 5], ht: [f64; 5], eh: f64) -> Option<
         return Some(sgn(d4) * sgn(r));
     }
     None
+}
+
+/// The filter for five sites with their heights.
+#[cfg(test)]
+pub(crate) fn side4h_filter(p: [&[f64; 3]; 5], ht: [f64; 5], eh: f64) -> Option<i32> {
+    let a = std::array::from_fn(|i| {
+        let q = p[i + 1];
+        [
+            q[0] - p[0][0],
+            q[1] - p[0][1],
+            q[2] - p[0][2],
+            ht[0] - ht[i + 1],
+        ]
+    });
+    side4h_sign(side4h_terms(&a, eh))
 }
 
 /// The tie cascade of the perturbation (see the module documentation):

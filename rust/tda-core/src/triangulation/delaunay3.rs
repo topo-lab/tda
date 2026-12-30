@@ -32,7 +32,7 @@
 //! through the cell's four lifted vertices, and almost every test of a
 //! construction is decided by a wide margin. So a cell keeps that hyperplane
 //! ([`plane`]) and a test is one scalar product ([`side`]); only what it
-//! leaves undecided goes to `side4h_filter` and to the exact stages. The
+//! leaves undecided goes to `side4h_terms` and to the exact stages. The
 //! vertex at infinity is a lifted point straight above: a hull cell's
 //! hyperplane is the vertical one through its facet, and the same product
 //! tells on which side of the facet the site is.
@@ -43,15 +43,14 @@
 //! are those of [`Frame`], in doubles. They and the coordinates of each axis
 //! are multiplied by powers of two that bring them to the size of the widest
 //! axis: that changes no sign, and the bound below is as good for a cloud
-//! that is thin along an axis as for a ball. Let `g`
-//! be the largest `|x| + |y| + |z|` and `k` the largest height of a row, and
-//! `eta` a bound on the error of a height difference (`16 u M` in
-//! `side4h_filter`'s notation, here `15 u eh`, 5% more). The cofactor of the
-//! height is a determinant of coordinate differences with at most 8
-//! rounding factors per monomial and a permanent of at most `g^3`; the other
-//! three hold one height each, so their permanents are at most `3 k g^2` and
-//! the heights' errors add at most `3 eta g^2`. The stored vector is `D / E`
-//! in `f32`, with
+//! that is thin along an axis as for a ball. Let `g` be the largest `|x| +
+//! |y| + |z|` and `k` the largest height of a row, and `eta` a bound on the
+//! error of a height difference (`16 u M` in `side4h_terms`'s notation, here
+//! `15 u eh`, 5% more). The cofactor of the height is a determinant of
+//! coordinate differences with at most 8 rounding factors per monomial and a
+//! permanent of at most `g^3`; the other three hold one height each, so their
+//! permanents are at most `3 k g^2` and the heights' errors add at most
+//! `3 eta g^2`. The stored vector is `D / E` in `f32`, with
 //!
 //! `E = 2^-23 max |D_i| + g^2 (25 u k + 4 eta + 9 u g)`.
 //!
@@ -69,7 +68,8 @@
 
 use super::glue::FacePairs;
 use super::predicates::{
-    collinear3d, orient3d, side4h_exact, side4h_filter, Frame, Lift, PredicateStats, Tie,
+    collinear3d, orient3d, side4h_exact, side4h_sign, side4h_terms, Frame, Lift, PredicateStats,
+    Tie,
 };
 use super::subset::SubsetSites;
 use crate::lanes::{F64x2, Real};
@@ -661,8 +661,45 @@ impl<'a> Tds<'a> {
 
     /// Is cell `t` in conflict with site `p`? Exact, ties included.
     fn conflict(&mut self, t: u32, p: u32) -> bool {
+        if self.subsets.is_none() && self.hull_face(t).is_none() {
+            self.stats.predicates.side4h_calls += 1;
+            if let Some(s) = side4h_sign(self.terms([t; 2], p).map(|x| x.0[0])) {
+                return s < 0;
+            }
+        }
+        self.conflict_exact(t, p)
+    }
+
+    /// The filter's terms for the conflict tests of two finite cells with site
+    /// `p`. (Out of line: written to memory, they are computed two at a time.)
+    #[inline(never)]
+    fn terms(&self, t: [u32; 2], p: u32) -> [F64x2; 4] {
+        let site = |v: u32| &self.site[v as usize].0;
+        let v = t.map(|t| self.cells[t as usize].v);
+        let (a, b) = (site(v[0][0]), site(v[1][0]));
+        let row = |v: u32, w: u32| {
+            let (s, t) = (site(v), site(w));
+            [
+                F64x2([s[0], t[0]]) - F64x2([a[0], b[0]]),
+                F64x2([s[1], t[1]]) - F64x2([a[1], b[1]]),
+                F64x2([s[2], t[2]]) - F64x2([a[2], b[2]]),
+                F64x2([a[3], b[3]]) - F64x2([s[3], t[3]]),
+            ]
+        };
+        let rows = [
+            row(v[0][1], v[1][1]),
+            row(v[0][2], v[1][2]),
+            row(v[0][3], v[1][3]),
+            row(p, p),
+        ];
+        side4h_terms(&rows, self.eh)
+    }
+
+    /// [`Tds::conflict`] where the filter in doubles does not decide.
+    fn conflict_exact(&mut self, t: u32, p: u32) -> bool {
+        let v = self.cells[t as usize].v;
         if let Some(f) = self.hull_face(t) {
-            let mut v = self.cells[t as usize].v;
+            let mut v = v;
             v[f] = p;
             let o = self.orient(v);
             if o != 0 {
@@ -680,25 +717,14 @@ impl<'a> Tds<'a> {
             }
             return self.conflict(behind, p);
         }
-        let v = self.cells[t as usize].v;
-        let v = [v[0], v[1], v[2], v[3], p];
-        let ids = self.ids(v);
+        let ids = self.ids([v[0], v[1], v[2], v[3], p]);
         if let Some(s) = self.subsets {
             return s.side(ids) < 0;
         }
-        self.stats.predicates.side4h_calls += 1;
-        let p5 = v.map(|v| self.site[v as usize].0);
-        let p5 = p5
-            .each_ref()
-            .map(|s| s.first_chunk::<3>().expect("three of four"));
-        let height = v.map(|v| self.site[v as usize].0[3]);
-        if let Some(s) = side4h_filter(p5, height, self.eh) {
-            return s < 0;
-        }
         // The exact heights are those of the caller's coordinates.
-        let p5 = ids.map(|i| &self.pts[i as usize]);
+        let points = ids.map(|i| &self.pts[i as usize]);
         let w = ids.map(|i| self.w[i as usize]);
-        side4h_exact(p5, &w, &ids, self.lift, &mut self.stats.predicates) < 0
+        side4h_exact(points, &w, &ids, self.lift, &mut self.stats.predicates) < 0
     }
 
     /// The first tetrahedron and the four hull cells around it: `None` if
@@ -828,22 +854,72 @@ impl<'a> Tds<'a> {
             while head < self.dead.len() {
                 head = self.look(q, head, 1);
             }
-            // The exact stages, for one face at a time.
-            let Some(face) = self.undecided.pop() else {
+            if self.undecided.is_empty() {
                 return;
-            };
-            let link = self.cells[(face >> 2) as usize].n[(face & 3) as usize];
-            let test = self.test[(link >> 2) as usize];
-            if test.mark == stamp {
-                continue;
             }
-            if test.mark != stamp + 1 && self.conflict(link >> 2, p) {
-                self.test[(link >> 2) as usize].mark = stamp;
-                self.dead.push(link);
+            self.settle(p);
+        }
+    }
+
+    /// Settles the faces that the stored planes leave undecided: two at a time
+    /// by the filter in doubles, whose bound follows every product, and what
+    /// it leaves by the exact stages.
+    #[inline(never)]
+    fn settle(&mut self, p: u32) {
+        let faces = std::mem::take(&mut self.undecided);
+        let mut waiting = None;
+        for &face in &faces {
+            let t = self.behind(face) >> 2;
+            // (Even stamps: also true for the mark `stamp + 1`.)
+            let known = self.test[t as usize].mark & !1 == self.stamp;
+            if known || self.subsets.is_some() || self.hull_face(t).is_some() {
+                self.place(face, p, None);
+            } else if let Some((other, u)) = waiting.take() {
+                self.stats.predicates.side4h_calls += 2;
+                let terms = self.terms([u, t], p);
+                self.place(other, p, side4h_sign(terms.map(|x| x.0[0])));
+                self.place(face, p, side4h_sign(terms.map(|x| x.0[1])));
             } else {
-                self.test[(link >> 2) as usize].mark = stamp + 1;
-                self.rim.push(face);
+                waiting = Some((face, t));
             }
+        }
+        if let Some((face, t)) = waiting {
+            self.stats.predicates.side4h_calls += 1;
+            let terms = self.terms([t; 2], p);
+            self.place(face, p, side4h_sign(terms.map(|x| x.0[0])));
+        }
+        self.undecided = faces;
+        self.undecided.clear();
+    }
+
+    /// The link through a face `cell << 2 | face`.
+    #[inline(always)]
+    fn behind(&self, face: u32) -> u32 {
+        self.cells[(face >> 2) as usize].n[(face & 3) as usize]
+    }
+
+    /// Puts the cell behind a face of the cavity into it, or the face into the
+    /// rim: as the cell is marked, else by the sign of its test with site `p`,
+    /// or exactly if there is none.
+    #[inline(always)]
+    fn place(&mut self, face: u32, p: u32, sign: Option<i32>) {
+        let link = self.behind(face);
+        let t = link >> 2;
+        let mark = self.test[t as usize].mark;
+        if mark == self.stamp {
+            return;
+        }
+        let conflict = mark != self.stamp + 1
+            && match sign {
+                Some(s) => s < 0,
+                None => self.conflict_exact(t, p),
+            };
+        if conflict {
+            self.test[t as usize].mark = self.stamp;
+            self.dead.push(link);
+        } else {
+            self.test[t as usize].mark = self.stamp + 1;
+            self.rim.push(face);
         }
     }
 
@@ -1282,9 +1358,15 @@ mod tests {
         for p in 5..=10 {
             hint = t.insert(p, hint).unwrap();
         }
-        let unused = t.cells.iter().position(|c| c.v[0] == INF).unwrap() as u32;
+        // The last site to the middle of the last finite cell.
+        let unused = t.cells.iter().position(|c| c.v[0] == INF).unwrap();
+        let last = t.cells.iter().rposition(|c| c.hull_face().is_none());
+        let last = last.unwrap();
+        assert!(unused < last);
+        let corners = t.cells[last].v.map(|v| t.site[v as usize].0);
+        t.site[11] = Site([0, 1, 2, 3].map(|d| corners.iter().map(|c| c[d]).sum::<f64>() / 4.0));
         let place = t.locate_by_scan(11);
-        assert!((unused..t.cells.len() as u32).any(|c| place == Place::In(c, false)));
+        assert_eq!(place, Place::In(last as u32, false));
         t.walk_limit = None;
         let near = t.finite(hint);
         assert_eq!(t.locate(11, near), place);
