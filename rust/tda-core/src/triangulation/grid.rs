@@ -4,14 +4,17 @@
 //! points are below 1 and have no bits below 2^-61, they are integers of one
 //! digit of 64 bits times that unit, and so are their differences. The size
 //! of a polynomial in them is known in advance, so its exact value needs no
-//! allocation and a few hundred instructions ([`Wide`]). A coordinate far
-//! smaller than the largest one, such as the cosine of a right angle, needs
-//! a finer grid of 2^-125 and differences of two digits.
+//! allocation and a few hundred instructions ([`Wide`]). The points of a
+//! lattice differ by a few times a power of two: in that unit, everything is
+//! an integer of one digit ([`Grid::coarser`]).
 //!
-//! Points that are not on the finer grid either go to integers of any size
-//! ([`crate::geometry::exact_int`]), which are slower. The points of a lattice
-//! differ by a few times a power of two: in that unit, everything is an
-//! integer of one digit ([`Grid::coarser`]).
+//! A coordinate far smaller than the largest one, such as the cosine of a
+//! right angle, is not on that grid. The lifted test in space, of which a
+//! triangulation has the most, then tries a finer one of 2^-125 with
+//! differences of two digits. All other points go to integers of any size
+//! ([`integers`]), which take a few times longer. Every number is compared
+//! with its integer times the unit, so a number that a grid would round is
+//! never taken for a point of it.
 //!
 //! In units of the grid with differences of `A` digits, a coordinate is below
 //! 2^(64 A - 3), so a difference `a` is below 2^(64 A - 2); a weight is below
@@ -20,7 +23,7 @@
 //! of digits doubles with `A`, and so do their logarithms, but for the
 //! constant factors.
 
-use crate::geometry::exact_int::{low_exponent, Int};
+use super::integers;
 use crate::geometry::power_sphere::WeightedPoint;
 
 /// A signed integer of `N` digits of 64 bits in two's complement, the least
@@ -118,7 +121,7 @@ fn add<const N: usize>(a: &mut [u64; N], b: &[u64; N], flip: u64) {
 
 /// `x y + z + carry` as its two digits.
 #[inline(always)]
-fn product(x: u64, y: u64, z: u64, carry: u64) -> (u64, u64) {
+pub(crate) fn product(x: u64, y: u64, z: u64, carry: u64) -> (u64, u64) {
     #[cfg(target_arch = "wasm32")]
     return product_by_halves(x, y, z, carry);
     #[cfg(not(target_arch = "wasm32"))]
@@ -212,15 +215,16 @@ fn cross<const A: usize, const B: usize, const N: usize>(
 
 /// The grid with differences of `A` digits for points of some size.
 struct Grid<const A: usize> {
-    /// One over the grid's unit.
+    /// The grid's unit, a power of two, and one over it.
+    unit: f64,
     scale: f64,
     /// Every number so far was on the grid.
     exact: bool,
 }
 
 /// The least `e` such that the coordinates are below 2^(e + 1) and the
-/// weights below 2^(2 e + 3). (Between bounds that keep the scale and its
-/// square from rounding any double.)
+/// weights below 2^(2 e + 3). (Between bounds that keep the units and one over
+/// them normal doubles.)
 #[inline(always)]
 fn size<'a>(
     coordinates: impl Iterator<Item = &'a f64>,
@@ -229,32 +233,40 @@ fn size<'a>(
     let largest = |bits: u64, x: &f64| bits.max(x.to_bits() << 1);
     let exponent = |bits: u64| (bits >> 53) as i32 - 1023;
     let (x, w) = (coordinates.fold(0, largest), weights.fold(0, largest));
-    exponent(x).max((exponent(w) - 1) >> 1).clamp(-400, 60)
+    exponent(x).max((exponent(w) - 1) >> 1).clamp(-400, 400)
 }
 
 impl<const A: usize> Grid<A> {
     #[inline(always)]
     fn new(size: i32) -> Self {
         let scale = 64 * A as i32 - 4 - size;
+        let power = |e: i32| f64::from_bits(((1023 + e) as u64) << 52);
         Grid {
-            scale: f64::from_bits(((1023 + scale) as u64) << 52),
+            unit: power(-scale),
+            scale: power(scale),
             exact: true,
         }
     }
 
-    /// `y` if it is an integer below 2^`bits`.
+    /// `x` over the unit to the power `DEGREE` if that is an integer below
+    /// 2^`bits`.
     #[inline(always)]
-    fn integer<const N: usize>(&mut self, y: f64, bits: usize) -> Wide<N> {
+    fn integer<const N: usize, const DEGREE: usize>(&mut self, x: f64, bits: usize) -> Wide<N> {
+        let y = (0..DEGREE).fold(x, |y, _| y * self.scale);
         let below = y.abs() < f64::from_bits((1023 + bits as u64) << 52);
         // (Every double of that size is an integer.)
-        self.exact &= below & ((y as i64 as f64 == y) | (y.abs() >= TWO_62));
+        let integer = (y as i64 as f64 == y) | (y.abs() >= TWO_62);
+        // A product below the least double is rounded, to 0 at last, which is
+        // an integer but not `x`.
+        let whole = (0..DEGREE).fold(y, |y, _| y * self.unit) == x;
+        self.exact &= below & integer & whole;
         Wide::of(y)
     }
 
     /// `p - origin`.
     #[inline(always)]
     fn row<const C: usize>(&mut self, p: &[f64; C], origin: &[Wide<A>; C]) -> [Wide<A>; C] {
-        std::array::from_fn(|c| self.integer(p[c] * self.scale, 64 * A - 3).sub(origin[c]))
+        std::array::from_fn(|c| self.integer::<A, 1>(p[c], 64 * A - 3).sub(origin[c]))
     }
 
     /// The rows `a` of the points after the first about it.
@@ -279,8 +291,8 @@ impl<const A: usize> Grid<A> {
     ) -> [Wide<L>; N] {
         let mut l = a.map(|a| dot(&a, &a));
         if let Some((w0, w)) = w {
-            let mut weight = |w: f64| self.integer(w * self.scale * self.scale, bits);
-            let w0: Wide<L> = weight(w0);
+            let mut weight = |w: f64| self.integer::<L, 2>(w, bits);
+            let w0 = weight(w0);
             for (l, w) in l.iter_mut().zip(w) {
                 *l = l.sub(weight(w).sub(w0));
             }
@@ -304,8 +316,10 @@ impl<const A: usize> Grid<A> {
             size |= x.0[0] ^ (x.0[0] as i64 >> 63) as u64;
         }
         let z = any.trailing_zeros() % 64;
+        let power = f64::from_bits(u64::from(1023 + z) << 52);
         let coarser = || Grid {
-            scale: self.scale * f64::from_bits(u64::from(1023 - z) << 52),
+            unit: self.unit * power,
+            scale: self.scale / power,
             exact: self.exact,
         };
         (A == 1 && size >> z >> bits == 0).then(|| (coarser(), z))
@@ -335,7 +349,7 @@ pub(crate) struct Lifted<const K: usize> {
 
 impl<const K: usize> Lifted<K> {
     /// From the signs of `r`, of `-dr/dh_0` and of the cofactors.
-    fn new(r: i32, first: i32, d: [i32; K]) -> Self {
+    pub fn new(r: i32, first: i32, d: [i32; K]) -> Self {
         Lifted {
             r,
             minus_dr: std::array::from_fn(|k| match k {
@@ -346,105 +360,38 @@ impl<const K: usize> Lifted<K> {
             oriented: d[K - 1],
         }
     }
-
-    /// For all doubles, from the coordinates `p` in which the simplex is full
-    /// and the points `q` (`[x, y, z, w]`).
-    fn of_any(p: &[&[f64]], q: &[&[f64; 4]]) -> Self {
-        let mut d = [0; K];
-        let (r, first) = any(p, q, &mut d);
-        Lifted::new(r, first, d)
-    }
 }
 
-/// The signs for [`Lifted::new`] in integers of any size, those of the
-/// cofactors in `signs`.
-fn any(p: &[&[f64]], q: &[&[f64; 4]], signs: &mut [i32]) -> (i32, i32) {
-    // Every coordinate is a multiple of 2^e, every weight of 2^(2 e).
-    let exponent = |(k, &x): (usize, &f64)| match k {
-        3 => low_exponent(x).div_euclid(2),
-        _ => low_exponent(x),
-    };
-    let e = q.iter().flat_map(|q| q.iter().enumerate().map(exponent));
-    let e = e.min().unwrap_or(0);
-    let row = |p: &[f64], first: &[f64]| -> Vec<Int> {
-        let difference = |(&x, &y)| Int::from_f64_at(x, e).sub(&Int::from_f64_at(y, e));
-        memory_phase::capacity_collect!(p.iter().zip(first).map(difference))
-    };
-    let rows: Vec<Vec<Int>> = memory_phase::capacity_collect!(p[1..].iter().map(|x| row(x, p[0])));
-    let (mut r, mut first) = (Int::zero(), Int::zero());
-    for (k, sign) in signs.iter_mut().enumerate() {
-        let others = rows.iter().enumerate().filter(|x| x.0 != k);
-        let others: Vec<&[Int]> = memory_phase::capacity_collect!(others.map(|x| &x.1[..]));
-        let d = det(&others);
-        let square = row(&q[k + 1][..3], &q[0][..3])
-            .iter()
-            .fold(Int::zero(), |sum, x| sum.add(&x.mul(x)));
-        let [w, w0] = [q[k + 1], q[0]].map(|q| Int::from_f64_at(q[3], 2 * e));
-        let term = d.mul(&square.sub(&w.sub(&w0)));
-        *sign = d.signum();
-        (r, first) = if k % 2 == 0 {
-            (r.sub(&term), first.sub(&d))
-        } else {
-            (r.add(&term), first.add(&d))
-        };
-    }
-    (r.signum(), first.signum())
-}
-
-/// By the first column.
-fn det(rows: &[&[Int]]) -> Int {
-    if let [row] = rows {
-        return row[0].clone();
-    }
-    let mut sum = Int::zero();
-    for (k, row) in rows.iter().enumerate() {
-        let others = rows.iter().enumerate().filter(|x| x.0 != k);
-        let others: Vec<&[Int]> = memory_phase::capacity_collect!(others.map(|x| &x.1[1..]));
-        let term = row[0].mul(&det(&others));
-        sum = if k % 2 == 0 {
-            sum.add(&term)
-        } else {
-            sum.sub(&term)
-        };
-    }
-    sum
-}
-
-/// The sign of `det [p_k - p_0]`, `k` = 1..3; `None` for points on neither
-/// grid.
+/// The sign of `det [p_k - p_0]`, `k` = 1..3; `None` for points that are not
+/// on the coarse grid.
 pub(crate) fn orient3(p: [&[f64; 3]; 4]) -> Option<i32> {
-    #[inline(always)]
-    fn on<const A: usize, const M: usize, const D: usize>(
-        p: [&[f64; 3]; 4],
-        size: i32,
-    ) -> Option<i32> {
-        let mut g = Grid::<A>::new(size);
-        let a = g.rows(p[0], [p[1], p[2], p[3]]);
-        let normal: [Wide<M>; 3] = cross(&a[1], &a[2]);
-        g.exact.then(|| dot::<A, M, D>(&a[0], &normal).signum())
-    }
-    let size = size(p.into_iter().flatten(), [].iter());
-    // |det| < 6 2^186.
-    on::<1, 2, 3>(p, size).or_else(|| on::<2, 4, 6>(p, size))
+    let mut g = Grid::<1>::new(size(p.into_iter().flatten(), [].iter()));
+    let a = g.rows(p[0], [p[1], p[2], p[3]]);
+    let normal: [Wide<2>; 3] = cross(&a[1], &a[2]);
+    // Below 6 2^186.
+    g.exact.then(|| dot::<1, 2, 3>(&a[0], &normal).signum())
 }
 
-/// The lifted test in space; `w` are the weights if they matter.
-pub(crate) fn lifted3(p: [&[f64; 3]; 5], w: Option<&[f64; 5]>) -> Lifted<4> {
+/// The lifted test in space, on the coarse grid; `w` are the weights if they
+/// matter. `None` for points that are not on it.
+pub(crate) fn lifted3_coarse(p: [&[f64; 3]; 5], w: Option<&[f64; 5]>) -> Option<Lifted<4>> {
     let size = size(p.into_iter().flatten(), w.into_iter().flatten());
     // |r| < 4 (6 2^186) 2^126.
     lifted3_on::<1, 2, 3, 2, 5>(p, w, size)
-        .or_else(|| lifted3_on::<2, 4, 6, 4, 10>(p, w, size))
-        .unwrap_or_else(|| lifted3_any(p, w))
 }
 
-fn lifted3_any(p: [&[f64; 3]; 5], w: Option<&[f64; 5]>) -> Lifted<4> {
-    let w = w.unwrap_or(&[0.0; 5]);
-    let q: [[f64; 4]; 5] = std::array::from_fn(|k| [p[k][0], p[k][1], p[k][2], w[k]]);
-    Lifted::of_any(&p.map(|p| &p[..]), &q.each_ref())
+/// The same for all other points.
+pub(crate) fn lifted3(p: [&[f64; 3]; 5], w: Option<&[f64; 5]>) -> Lifted<4> {
+    let size = size(p.into_iter().flatten(), w.into_iter().flatten());
+    lifted3_on::<2, 4, 6, 4, 10>(p, w, size).unwrap_or_else(|| {
+        let w = w.unwrap_or(&[0.0; 5]);
+        let q: [[f64; 4]; 5] = std::array::from_fn(|k| [p[k][0], p[k][1], p[k][2], w[k]]);
+        integers::lifted(&p.map(|p| &p[..]), &q.each_ref())
+    })
 }
 
-/// With `M`, `D`, `L` and `R` digits for the minors, the cofactors of the
-/// heights, `l` and `r`.
+/// With differences of `A` digits, and `M`, `D`, `L` and `R` digits for the
+/// minors, the cofactors of the heights, `l` and `r`.
 fn lifted3_on<const A: usize, const M: usize, const D: usize, const L: usize, const R: usize>(
     p: [&[f64; 3]; 5],
     w: Option<&[f64; 5]>,
@@ -452,6 +399,9 @@ fn lifted3_on<const A: usize, const M: usize, const D: usize, const L: usize, co
 ) -> Option<Lifted<4>> {
     let mut g = Grid::<A>::new(size);
     let a = g.rows(p[0], [p[1], p[2], p[3], p[4]]);
+    if !g.exact {
+        return None;
+    }
     let w = w.map(|w| (w[0], [w[1], w[2], w[3], w[4]]));
     // |r| < 4 (6 2^33) (5 2^22).
     if let Some((mut g, z)) = g.coarser(&a, 11) {
@@ -493,22 +443,13 @@ fn signs3<const A: usize, const M: usize, const D: usize, const L: usize, const 
 /// The lifted test in a plane, of points `q` of a plane in space (`[x, y, z,
 /// w]`) with two of their coordinates in `p`.
 pub(crate) fn lifted2(p: [&[f64; 2]; 4], q: [&[f64; 4]; 4], weighted: bool) -> Lifted<3> {
-    let weights = q.iter().filter(|_| weighted).map(|q| &q[3]);
-    let size = size(q.iter().flat_map(|q| &q[..3]), weights);
-    // |r| < 3 (2 2^124) 2^126.
-    lifted2_on::<1, 2, 4>(p, q, weighted, size)
-        .or_else(|| lifted2_on::<2, 4, 8>(p, q, weighted, size))
-        .unwrap_or_else(|| Lifted::of_any(&p.map(|p| &p[..]), &q))
+    lifted2_coarse(p, q, weighted).unwrap_or_else(|| integers::lifted(&p.map(|p| &p[..]), &q))
 }
 
-/// With `D` digits for `l` and the cofactors of the heights, `R` for `r`.
-fn lifted2_on<const A: usize, const D: usize, const R: usize>(
-    p: [&[f64; 2]; 4],
-    q: [&[f64; 4]; 4],
-    weighted: bool,
-    size: i32,
-) -> Option<Lifted<3>> {
-    let mut g = Grid::<A>::new(size);
+/// `None` for points that are not on the coarse grid.
+fn lifted2_coarse(p: [&[f64; 2]; 4], q: [&[f64; 4]; 4], weighted: bool) -> Option<Lifted<3>> {
+    let weights = q.iter().filter(|_| weighted).map(|q| &q[3]);
+    let mut g = Grid::<1>::new(size(q.iter().flat_map(|q| &q[..3]), weights));
     let [q0, q1, q2, q3] = q.map(|q| q.first_chunk().expect("three of four"));
     let (b, a) = (g.rows(q0, [q1, q2, q3]), g.rows(p[0], [p[1], p[2], p[3]]));
     let w = weighted.then(|| (q[0][3], [q[1][3], q[2][3], q[3][3]]));
@@ -516,18 +457,17 @@ fn lifted2_on<const A: usize, const D: usize, const R: usize>(
     if let Some((mut g, z)) = g.coarser(&b, 14) {
         let l = g.heights(&over(&b, z), w, 28);
         if g.exact {
-            return Some(signs2::<1, 1, 1>(&over(&a, z), &l));
+            return Some(signs2::<1, 1>(&over(&a, z), &l));
         }
     }
-    let l = g.heights(&b, w, 128 * A - 5);
-    g.exact.then(|| signs2::<A, D, R>(&a, &l))
+    // |r| < 3 (2 2^124) 2^126.
+    let l = g.heights(&b, w, 123);
+    g.exact.then(|| signs2::<2, 4>(&a, &l))
 }
 
+/// With `D` digits for `l` and the cofactors of the heights, `R` for `r`.
 #[inline(always)]
-fn signs2<const A: usize, const D: usize, const R: usize>(
-    a: &[[Wide<A>; 2]; 3],
-    l: &[Wide<D>; 3],
-) -> Lifted<3> {
+fn signs2<const D: usize, const R: usize>(a: &[[Wide<1>; 2]; 3], l: &[Wide<D>; 3]) -> Lifted<3> {
     let det = |r: usize, s: usize| -> Wide<D> { minor(&a[r][0], &a[s][1], &a[r][1], &a[s][0]) };
     let d = [det(1, 2), det(0, 2), det(0, 1)];
     let term = |k: usize| -> Wide<R> { mul(&d[k], &l[k]) };
@@ -537,26 +477,18 @@ fn signs2<const A: usize, const D: usize, const R: usize>(
 }
 
 /// The sign of the power distance of `q` to the smallest sphere orthogonal to
-/// the points `facet`. `None` for points on neither grid, for more than
-/// three and for dependent ones.
+/// the points `facet`. `None` for more than three points and for dependent
+/// ones.
 pub(crate) fn power_side(facet: &[WeightedPoint], q: &WeightedPoint) -> Option<i32> {
-    let all = || facet.iter().chain([q]);
-    let size = size(all().flat_map(|p| &p.p), all().map(|p| &p.w));
-    // |r| < 9 2^376 with three points.
-    power_side_on::<1, 2, 3, 4, 6>(facet, q, size)
-        .or_else(|| power_side_on::<2, 4, 6, 8, 12>(facet, q, size))
+    power_side_coarse(facet, q).or_else(|| integers::power_side(facet, q))
 }
 
-/// With `L`, `T`, `Q` and `R` digits for `l` and the normal, the vectors of
-/// the last product, the square of the normal and the result.
-fn power_side_on<const A: usize, const L: usize, const T: usize, const Q: usize, const R: usize>(
-    facet: &[WeightedPoint],
-    q: &WeightedPoint,
-    size: i32,
-) -> Option<i32> {
+/// `None` also for points that are not on the coarse grid.
+fn power_side_coarse(facet: &[WeightedPoint], q: &WeightedPoint) -> Option<i32> {
     // The rows of the facet, then that of `q`; with fewer points it repeats.
     let point = |k: usize| facet.get(k).unwrap_or(q);
-    let mut g = Grid::<A>::new(size);
+    let all = || facet.iter().chain([q]);
+    let mut g = Grid::<1>::new(size(all().flat_map(|p| &p.p), all().map(|p| &p.w)));
     let v = g.rows(&point(0).p, [1, 2, 3].map(|k| &point(k).p));
     let w = Some((point(0).w, [1, 2, 3].map(|k| point(k).w)));
     // |r| < 180 2^54 with three points.
@@ -564,21 +496,24 @@ fn power_side_on<const A: usize, const L: usize, const T: usize, const Q: usize,
         let v = over(&v, z);
         let l = g.heights(&v, w, 18);
         if g.exact {
-            return power_sign::<1, 1, 1, 1, 1>(facet.len(), &v, &l);
+            return power_sign::<1, 1, 1, 1>(facet.len(), &v, &l);
         }
     }
-    let l = g.heights(&v, w, 128 * A - 5);
+    // |r| < 9 2^376 with three points.
+    let l = g.heights(&v, w, 123);
     if !g.exact {
         return None;
     }
-    power_sign::<A, L, T, Q, R>(facet.len(), &v, &l)
+    power_sign::<2, 3, 4, 6>(facet.len(), &v, &l)
 }
 
-/// From the rows and `l`, for a facet of `len` points.
+/// From the rows and `l`, for a facet of `len` points. With `L`, `T`, `Q` and
+/// `R` digits for `l` and the normal, the vectors of the last product, the
+/// square of the normal and the result.
 #[inline(always)]
-fn power_sign<const A: usize, const L: usize, const T: usize, const Q: usize, const R: usize>(
+fn power_sign<const L: usize, const T: usize, const Q: usize, const R: usize>(
     len: usize,
-    v: &[[Wide<A>; 3]; 3],
+    v: &[[Wide<1>; 3]; 3],
     l: &[Wide<L>; 3],
 ) -> Option<i32> {
     let (square, r) = match len {
@@ -606,6 +541,7 @@ fn power_sign<const A: usize, const L: usize, const T: usize, const Q: usize, co
 #[cfg(test)]
 mod tests {
     use super::super::expansion::Expansion;
+    use super::super::integers::reference;
     use super::super::{predicates, predicates2};
     use super::*;
 
@@ -713,26 +649,31 @@ mod tests {
     #[test]
     fn signs_are_those_of_the_definition() {
         let mut rng = Rng(77);
-        let (mut ties, mut fine) = (0, 0);
+        let (mut ties, mut fine, mut coarse) = (0, 0, 0);
         for i in 0..40_000 {
             let kind = i % KINDS;
             let p: [[f64; 3]; 5] = rng.rows(kind);
             let w: Option<[f64; 5]> = (i / KINDS % 2 == 1).then(|| rng.weights(kind));
             // (Another size changes nothing.)
-            let size = [0, 7, -200][i / 2 % 3];
+            let size = [0, 7, -200, 300][i / 2 % 4];
             let r = p.map(|p| p.map(|x| x * 2f64.powi(size)));
             let s = w.map(|w| w.map(|x| x * 2f64.powi(2 * size)));
             let corner = [&p[0], &p[1], &p[2], &p[3]];
             let want = predicates::reference::orient3d(corner[0], corner[1], corner[2], corner[3]);
-            assert_eq!(orient3([&r[0], &r[1], &r[2], &r[3]]), Some(want), "{p:?}");
+            let sign = orient3([&r[0], &r[1], &r[2], &r[3]]);
+            assert_eq!(sign.unwrap_or(want), want, "{p:?}");
+            coarse += usize::from(sign.is_some());
             let (d, det) = predicates::reference::side4h_terms(p.each_ref(), w.unwrap_or([0.0; 5]));
             let want = signs(&d, &det);
             assert_eq!(lifted3(r.each_ref(), s.as_ref()), want, "{p:?} {w:?}");
-            assert_eq!(lifted3_any(r.each_ref(), s.as_ref()), want, "{p:?} {w:?}");
+            let on_grid = lifted3_coarse(r.each_ref(), s.as_ref());
+            assert_eq!(on_grid.unwrap_or(want), want, "{p:?} {w:?}");
+            fine += usize::from(on_grid.is_none());
+            let (sites, corners) = (weighted(&r, s), r.each_ref().map(|p| &p[..]));
+            let got = integers::lifted(&corners, &sites.each_ref());
+            assert_eq!(got, want, "{p:?} {w:?}");
+            assert_eq!(reference::lifted(&corners, &sites.each_ref()), want);
             ties += usize::from(want.r == 0 && want.oriented != 0);
-            let size = super::size(r.iter().flatten(), s.iter().flatten());
-            fine +=
-                usize::from(lifted3_on::<1, 2, 3, 2, 5>(r.each_ref(), s.as_ref(), size).is_none());
 
             // In one of the planes z = 0, z = x and z = -y.
             let sites = |p: &[[f64; 3]; 5], w: Option<[f64; 5]>| -> [[f64; 4]; 4] {
@@ -748,13 +689,21 @@ mod tests {
             let (p, want) = (plane(&q), signs(&d, &det));
             let got = lifted2(p.each_ref(), q.each_ref(), w.is_some());
             assert_eq!(got, want, "{q:?}");
-            let got = Lifted::of_any(&p.each_ref().map(|p| &p[..]), &q.each_ref());
-            assert_eq!(got, want, "{q:?}");
+            let on_grid = lifted2_coarse(p.each_ref(), q.each_ref(), w.is_some());
+            assert_eq!(on_grid.unwrap_or(want), want, "{q:?}");
+            let corners = p.each_ref().map(|p| &p[..]);
+            assert_eq!(integers::lifted(&corners, &q.each_ref()), want, "{q:?}");
+            assert_eq!(reference::lifted(&corners, &q.each_ref()), want);
         }
         assert!(
-            ties > 200 && fine > 2_000,
-            "{ties} ties, {fine} on the finer grid"
+            ties > 200 && fine > 2_000 && coarse > 20_000,
+            "{ties} ties, {fine} off the coarse grid, {coarse} on it"
         );
+    }
+
+    /// The points as `[x, y, z, w]`.
+    fn weighted(p: &[[f64; 3]; 5], w: Option<[f64; 5]>) -> [[f64; 4]; 5] {
+        std::array::from_fn(|k| [p[k][0], p[k][1], p[k][2], w.map_or(0.0, |w| w[k])])
     }
 
     /// Differences of up to `BITS` bits of some unit, the largest and the
@@ -821,23 +770,69 @@ mod tests {
         );
     }
 
+    /// Coordinates that are small integers times one power of two, whatever it
+    /// is, some of them times another one, and weights of their squares' size
+    /// or of any other, down to the smallest double: a number that a grid
+    /// would round or lose must not be taken for one of its integers.
+    #[test]
+    fn signs_are_exact_over_the_whole_range_of_the_doubles() {
+        let mut rng = Rng(1074);
+        let mut lost = 0;
+        for i in 0..200_000 {
+            let mut power = |low: i32, high: i32| low + (rng.bits() % (high - low) as u64) as i32;
+            // (A sum of squares of such coordinates is finite.)
+            let unit = [power(-1074, 500), power(-70, 70)][i % 2];
+            let other = [power(-1074, 500), unit][usize::from(i % 5 > 0)];
+            let weight = [power(-1074, 1000), 2 * unit, -1074][i / 2 % 3].max(-1074);
+            let pow2 = |e: i32| crate::triangulation::times_pow2(1.0, e);
+            let mut small = |of: u64| (rng.bits() % of) as f64;
+            let p: [[f64; 3]; 5] = [(); 5].map(|()| {
+                [(); 3]
+                    .map(|()| (small(4) - 1.0) * pow2(if small(8) == 0.0 { other } else { unit }))
+            });
+            let square = 4.0 * pow2(2 * unit);
+            let w = [(); 5].map(|()| match small(4) as u32 {
+                0 => 0.0,
+                1 => small(4) * pow2(weight),
+                _ => small(4) * square,
+            });
+            let q = weighted(&p, Some(w));
+            let want = reference::lifted(&p.each_ref().map(|p| &p[..]), &q.each_ref());
+            assert_eq!(lifted3(p.each_ref(), Some(&w)), want, "{p:?} {w:?}");
+            let on_grid = lifted3_coarse(p.each_ref(), Some(&w));
+            assert_eq!(on_grid.unwrap_or(want), want, "{p:?} {w:?}");
+            // In one of the planes z = 0, z = x and z = -y.
+            let q: [[f64; 4]; 4] = std::array::from_fn(|k| {
+                let [x, y, _, w] = q[k];
+                [x, y, [0.0, x, -y][i % 3], w]
+            });
+            let p = q.map(|q| [q[0], q[1]]);
+            let want = reference::lifted(&p.each_ref().map(|p| &p[..]), &q.each_ref());
+            assert_eq!(lifted2(p.each_ref(), q.each_ref(), true), want, "{q:?}");
+            lost += usize::from(w.iter().any(|&w| w != 0.0 && w * pow2(-2 * unit) == 0.0));
+        }
+        assert!(lost > 1_000, "{lost}");
+    }
+
     #[test]
     fn points_off_the_grids_are_refused() {
         let unit = [[0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
         let mut p = [unit[0], unit[1], unit[2], unit[3], [1.0, 1.0, 1.0]];
-        // The last bit on the finer grid for points below 2, and the next.
-        let bit = 2f64.powi(-124);
-        for (bit, on) in [(bit, true), (bit / 2.0, false), (f64::from_bits(1), false)] {
+        // The last bits on the grids for points below 2, and the next ones.
+        let (coarse, fine) = (2f64.powi(-60), 2f64.powi(-124));
+        for bit in [coarse, coarse / 2.0, fine, fine / 2.0, f64::from_bits(1)] {
             p[4][0] = bit;
-            assert_eq!(lifted3_fine(&p, None).is_some(), on);
-            assert_eq!(orient3([&p[4], &p[1], &p[2], &p[3]]).is_some(), on);
+            assert_eq!(lifted3_fine(&p, None).is_some(), bit >= fine);
+            assert_eq!(lifted3_coarse(p.each_ref(), None).is_some(), bit >= coarse);
+            assert_eq!(
+                orient3([&p[4], &p[1], &p[2], &p[3]]).is_some(),
+                bit >= coarse
+            );
             let q = p.map(|p| [p[0], p[1], p[2], 0.0]);
             let q = [&q[4], &q[1], &q[2], &q[3]];
             let p = q.map(|q| [q[0], q[1]]);
-            assert_eq!(
-                lifted2_on::<2, 4, 8>(p.each_ref(), q, false, 0).is_some(),
-                on
-            );
+            let plane = lifted2_coarse(p.each_ref(), q, false);
+            assert_eq!(plane.is_some(), bit >= coarse);
         }
         // Weights need a grid as coarse as their size.
         p[4][0] = 1.0;
@@ -854,29 +849,31 @@ mod tests {
         lifted3_on::<2, 4, 6, 4, 10>(p.each_ref(), w, size)
     }
 
+    /// Three coordinates in four are small integers times a unit that no grid
+    /// holds next to the others.
     #[test]
     fn points_off_the_grids_go_to_integers_of_any_size() {
         let mut rng = Rng(13);
         let (mut off, mut ties) = (0, 0);
         for i in 0..20_000 {
-            // Three coordinates in four are small integers times a unit that
-            // no grid holds next to the others.
-            let unit = 2f64.powi(-130 - (i % 40));
+            let unit = 2f64.powi([-130, -340][i as usize / 2 % 2] - (i % 40));
             let mut x =
                 || (rng.bits() % 3) as f64 * [unit, unit, unit, 1.0][rng.bits() as usize % 4];
             let p: [[f64; 3]; 5] = [[(); 3]; 5].map(|p| p.map(|()| x()));
             let w = (i % 2 == 1).then(|| [(); 5].map(|()| x() * unit));
-            let (d, det) = predicates::reference::side4h_terms(p.each_ref(), w.unwrap_or([0.0; 5]));
-            let want = signs(&d, &det);
+            let q = weighted(&p, w);
+            let want = reference::lifted(&p.each_ref().map(|p| &p[..]), &q.each_ref());
             assert_eq!(lifted3(p.each_ref(), w.as_ref()), want, "{p:?} {w:?}");
             off += usize::from(lifted3_fine(&p, w.as_ref()).is_none());
             ties += usize::from(want.r == 0 && want.oriented != 0);
-            let q: [[f64; 4]; 4] =
-                std::array::from_fn(|k| [p[k][0], p[k][1], 0.0, w.map_or(0.0, |w| w[k])]);
+            let q: [[f64; 4]; 4] = std::array::from_fn(|k| [q[k][0], q[k][1], 0.0, q[k][3]]);
             let p = q.map(|q| [q[0], q[1]]);
-            let (d, det) = predicates2::reference::side3h_terms(p.each_ref(), q.each_ref());
-            let got = lifted2(p.each_ref(), q.each_ref(), w.is_some());
-            assert_eq!(got, signs(&d, &det), "{q:?}");
+            let want = reference::lifted(&p.each_ref().map(|p| &p[..]), &q.each_ref());
+            assert_eq!(
+                lifted2(p.each_ref(), q.each_ref(), w.is_some()),
+                want,
+                "{q:?}"
+            );
         }
         assert!(
             off > 10_000 && ties > 20,

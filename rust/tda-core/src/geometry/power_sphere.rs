@@ -56,9 +56,8 @@
 //! of the squared radii the alpha builder computed (0.8%) and tier 3 never.
 //! The power distance's sign is filtered
 //! in double from tier 1's centre and `|x|^2` with their bounds. When the
-//! filter cannot decide, it is computed exactly, in integers of a fixed size
-//! ([`crate::triangulation::grid`]) or, for points that do not fit them, of
-//! any size (tier 3).
+//! filter cannot decide, it is computed exactly, in integers
+//! ([`crate::triangulation::grid`]), for dependent points by tier 3.
 
 use super::exact_int::{low_exponent, round_quotient, Int};
 use crate::lanes::{F64x2, Mask2, Real};
@@ -2162,7 +2161,7 @@ mod tests {
     }
 
     #[test]
-    fn integers_of_a_fixed_size_give_the_exact_signs_or_none() {
+    fn integers_give_the_exact_signs() {
         use crate::triangulation::grid;
         let mut state = 0xA076_1D64_78BD_642Fu64;
         let mut bits = || {
@@ -2173,8 +2172,8 @@ mod tests {
         };
         let mut found = [[0; 3]; 3];
         for trial in 0..40_000 {
-            // One coordinate in four is this far below the others; at 2^-110
-            // its last bits are on no grid.
+            // One coordinate in four is this far below the others: from 2^-40
+            // on, its last bits are not on the grid.
             let small = [1.0, 2f64.powi(-40), 2f64.powi(-110)][trial % 3];
             // The largest integers that one digit is enough for, and the
             // next power of two.
@@ -2210,7 +2209,7 @@ mod tests {
                 assert_eq!(sign, want, "{facet:?} {q:?}");
                 found[k - 1][(sign + 1) as usize] += 1;
             } else {
-                assert!(small < 1e-20 || !independent(&facet));
+                assert!(!independent(&facet));
             }
         }
         assert!(found.iter().flatten().all(|&n| n > 100), "{found:?}");
@@ -2218,6 +2217,48 @@ mod tests {
             grid::power_side(&[wp(0.0, 0.0, 0.0, 0.0); 4], &wp(1.0, 0.0, 0.0, 0.0)),
             None
         );
+    }
+
+    /// Coordinates that are small integers times one power of two, whatever it
+    /// is, some of them times another one, and weights of their squares' size
+    /// or of any other, down to the smallest double.
+    #[test]
+    fn integers_give_the_exact_signs_over_the_whole_range_of_the_doubles() {
+        let mut state = 0xD1B5_4A32_D192_ED03u64;
+        let mut below = |n: i32| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as i32 % n
+        };
+        let pow2 = |e: i32| crate::triangulation::times_pow2(1.0, e);
+        let mut found = [[0; 3]; 3];
+        for trial in 0..60_000 {
+            let unit = [below(1574) - 1074, below(140) - 70][trial % 2];
+            let other = [below(1574) - 1074, unit][usize::from(trial % 5 > 0)];
+            let weight = [below(2074) - 1074, 2 * unit, -1074][trial / 2 % 3].max(-1074);
+            let mut point = |weighted: bool| {
+                let x = [0; 3].map(|_| {
+                    let unit = [unit, other][usize::from(below(8) == 0)];
+                    (below(4) - 1) as f64 * pow2(unit)
+                });
+                let w = match below(4) {
+                    _ if !weighted => 0.0,
+                    0 => 0.0,
+                    1 => below(4) as f64 * pow2(weight),
+                    _ => below(4) as f64 * 4.0 * pow2(2 * unit),
+                };
+                wp(x[0], x[1], x[2], w)
+            };
+            let (k, weighted) = (1 + trial / 6 % 3, trial / 18 % 4 > 0);
+            let facet: Vec<WeightedPoint> = (0..k).map(|_| point(weighted)).collect();
+            let q = point(weighted);
+            let want = exact::side(&facet, &q);
+            assert_eq!(power_side_exact(&facet, &q), want, "{facet:?} {q:?}");
+            assert_eq!(power_side(&facet, &q), want, "{facet:?} {q:?}");
+            found[k - 1][(want + 1) as usize] += 1;
+        }
+        assert!(found.iter().flatten().all(|&n| n > 500), "{found:?}");
     }
 
     /// Whether the points are affinely independent.

@@ -2,7 +2,7 @@
 //! proven error bound and, when the filter cannot certify the sign, integers
 //! of a fixed size (`grid.rs`), which hold the points of ordinary inputs, or
 //! an exact fallback for all: expansion arithmetic (`expansion.rs`) for the
-//! orientation, integers of any size for the lifted test.
+//! orientation, integers of any size (`integers.rs`) for the lifted test.
 //!
 //! Conventions follow Geogram's PCK (Bruno Levy, Inria, BSD-3-Clause; see
 //! THIRD_PARTY_LICENSES.md):
@@ -16,8 +16,10 @@
 //!   (p4, h4) lies below the hyperplane through the lifted (p0..p3, h0..h3),
 //!   i.e. when p4 has negative power distance to the sphere orthogonal to
 //!   p0..p3: p4 is in conflict with the tetrahedron. The heights are the
-//!   exact `h_i = |p_i|^2 - w_i` of the caller's points and weights: the filter reads them
-//!   relative to p0 (`side4h_terms`), the exact stage as integers.
+//!   exact `h_i = |p_i|^2 - w_i` of the caller's points and weights: the
+//!   filter reads them about a centre of the whole input (`side4h_terms`),
+//!   the exact stage as integers and, for points that need long ones, first
+//!   in doubles about p0 (`side4h_near`).
 //! * Ties (r = 0 exactly) are broken by Simulation of Simplicity on the
 //!   heights. It is a consistent perturbation: the height of the site of
 //!   priority rank k becomes h - eps^(k+1) ([`Tie::Lower`], Geogram's rule)
@@ -53,6 +55,9 @@ const O3D_ERRBOUND: f64 = (7.0 + 56.0 * U) * U;
 /// Bound for the lifted determinant r on the approximate heights: 16 u times
 /// its permanent (13 rounding factors per monomial; see `side4h_terms`).
 const SIDE4H_ERRBOUND: f64 = 16.0 * U;
+
+/// The same on heights about p0: 18 rounding factors ([`side4h_near`]).
+const NEAR_ERRBOUND: f64 = 20.0 * U;
 
 /// Below this permanent a relative bound may be broken by underflow; such
 /// cases go to the exact path.
@@ -299,7 +304,8 @@ impl Frame {
     }
 }
 
-/// The filter of [`side4h_sos`]: `Some(sign)` when certified.
+/// The filter of [`side4h_sos`]: Delta4, its permanent, r and its permanent
+/// for [`side4h_sign`], one test per lane of `T`.
 ///
 /// It reads the approximate heights `ht` of [`Frame::height`] about the
 /// centre c0. With H_i = |p_i - c0|^2 - w_i the exact heights about c0,
@@ -327,10 +333,9 @@ impl Frame {
 /// Delta4 is a 3x3 determinant of rounded differences: Shewchuk's orient3d
 /// bound applies to it.
 ///
-/// `a` has the rows `(p_i - p_0, ht_0 - ht_i)`, one test per lane of `T`.
-/// Returns Delta4, its permanent, r and its permanent for [`side4h_sign`].
+/// `a` has the rows `(p_i - p_0, ht_0 - ht_i)`, `size` the `|a_i4| + eh`.
 #[inline(always)]
-pub(crate) fn side4h_terms<T: Real>(a: &[[T; 4]; 4], eh: f64) -> [T; 4] {
+pub(crate) fn side4h_terms<T: Real>(a: &[[T; 4]; 4], size: &[T; 4]) -> [T; 4] {
     // 2x2 minors of columns (1, 2) for row pairs, and their permanents.
     let m2 = |r: usize, s: usize| {
         let x = a[r][1] * a[s][2];
@@ -354,32 +359,63 @@ pub(crate) fn side4h_terms<T: Real>(a: &[[T; 4]; 4], eh: f64) -> [T; 4] {
     let pd3 = a[0][0].abs() * pm13 + a[1][0].abs() * pm03 + a[3][0].abs() * pm01;
     let pd4 = a[0][0].abs() * pm12 + a[1][0].abs() * pm02 + a[2][0].abs() * pm01;
     let r = d1 * a[0][3] - d2 * a[1][3] + d3 * a[2][3] - d4 * a[3][3];
-    let eh = T::all(eh);
-    let pr = pd1 * (a[0][3].abs() + eh)
-        + pd2 * (a[1][3].abs() + eh)
-        + pd3 * (a[2][3].abs() + eh)
-        + pd4 * (a[3][3].abs() + eh);
+    let pr = pd1 * size[0] + pd2 * size[1] + pd3 * size[2] + pd4 * size[3];
     [d4, pd4, r, pr]
 }
 
 /// The sign of one test of [`side4h_terms`], when certified.
 #[inline(always)]
-pub(crate) fn side4h_sign([d4, pd4, r, pr]: [f64; 4]) -> Option<i32> {
+pub(crate) fn side4h_sign(terms: [f64; 4]) -> Option<i32> {
+    certified(terms, SIDE4H_ERRBOUND)
+}
+
+/// The sign of Delta4 r, for an error of r of at most `bound` times its
+/// permanent.
+#[inline(always)]
+fn certified([d4, pd4, r, pr]: [f64; 4], bound: f64) -> Option<i32> {
     if !(pr.is_finite() && pd4.is_finite()) || pd4 <= TINY || pr <= TINY {
         return None;
     }
     let b4 = O3D_ERRBOUND * pd4;
-    let br = SIDE4H_ERRBOUND * pr;
+    let br = bound * pr;
     if (d4 > b4 || -d4 > b4) && (r > br || -r > br) {
         return Some(sgn(d4) * sgn(r));
     }
     None
 }
 
+/// The filter again, with heights about p0. Those about the centre of the
+/// whole input have one error for all, which hides what points say that are
+/// close together in a large cloud; these have an error that follows their
+/// own size.
+///
+/// With `b_i = p_i - p0`, `h_0 - h_i = (w_i - w_0) - |b_i|^2 - 2 p0 . b_i`,
+/// and the last term is a linear function of `b_i`: it does not change r. A
+/// computed `|b_i|^2 - (w_i - w_0)` carries at most six rounding factors (two
+/// from its entry, the square, two additions, the weights' difference), so a
+/// monomial of r carries 18 instead of the 13 of [`side4h_terms`], and
+/// 20 u times the permanent of the computed `|b_i|^2 + |w_i - w_0|` bounds the
+/// error with margin. Bits that products lose below 2^-1074 add less than
+/// 2^-1060 times the largest of these (or 1): nothing next to a permanent
+/// above `TINY` times it.
+fn side4h_near(p: [&[f64; 3]; 5], w: Option<&[f64; 5]>) -> Option<i32> {
+    let mut size = [0.0; 4];
+    let a = std::array::from_fn(|i| {
+        let b: [f64; 3] = std::array::from_fn(|d| p[i + 1][d] - p[0][d]);
+        let square = (b[0] * b[0] + b[1] * b[1]) + b[2] * b[2];
+        let weight = w.map_or(0.0, |w| w[i + 1] - w[0]);
+        size[i] = square + weight.abs();
+        [b[0], b[1], b[2], weight - square]
+    });
+    let terms = side4h_terms(&a, &size);
+    let largest = size.into_iter().fold(1.0, f64::max);
+    certified(terms, NEAR_ERRBOUND).filter(|_| terms[3] > TINY * largest)
+}
+
 /// The filter for five sites with their heights.
 #[cfg(test)]
 pub(crate) fn side4h_filter(p: [&[f64; 3]; 5], ht: [f64; 5], eh: f64) -> Option<i32> {
-    let a = std::array::from_fn(|i| {
+    let a: [[f64; 4]; 4] = std::array::from_fn(|i| {
         let q = p[i + 1];
         [
             q[0] - p[0][0],
@@ -388,7 +424,7 @@ pub(crate) fn side4h_filter(p: [&[f64; 3]; 5], ht: [f64; 5], eh: f64) -> Option<
             ht[0] - ht[i + 1],
         ]
     });
-    side4h_sign(side4h_terms(&a, eh))
+    side4h_sign(side4h_terms(&a, &a.map(|a| a[3].abs() + eh)))
 }
 
 /// The tie cascade of the perturbation (see the module documentation):
@@ -452,7 +488,15 @@ pub(crate) fn side4h_exact(
     stats: &mut PredicateStats,
 ) -> i32 {
     stats.side4h_exact += 1;
-    let s = grid::lifted3(p, lift.weighted.then_some(w));
+    let w = lift.weighted.then_some(w);
+    let s = match grid::lifted3_coarse(p, w) {
+        Some(s) => s,
+        // Longer integers cost ten times the filter.
+        None => match side4h_near(p, w) {
+            Some(s) => return s,
+            None => grid::lifted3(p, w),
+        },
+    };
     // Geogram asserts that the tetrahedron is not flat. The triangulation
     // never tests a flat one (its cells are positively oriented in exact
     // arithmetic on the input), so this is a guard: answer "no conflict"
@@ -737,6 +781,66 @@ mod tests {
         }
         assert!(certified > 1000);
         assert!(stats.side4h_exact > 1000, "{stats:?}");
+    }
+
+    /// Heights about p0 certify no wrong sign, and nearly all signs of points
+    /// in general position, whatever the scales. Kinds: every coordinate over
+    /// 30 powers of ten; close to a small sphere around the origin, or around
+    /// a point as far as the doubles tell the points on it apart.
+    #[test]
+    fn heights_about_a_point_agree_with_exact_at_every_scale() {
+        let mut rng = Rng(20_261_228);
+        let mut certified = [0; 3];
+        for i in 0..60_000 {
+            let kind = i % 3;
+            let radius = 10f64.powi(-((i / 3 % 6) as i32) * [0, 5, 2][kind]);
+            let centre = [0; 3].map(|_| [0.0, 0.0, rng.next()][kind]);
+            let p: [[f64; 3]; 5] = std::array::from_fn(|_| {
+                let v = [0; 3].map(|_| 2.0 * rng.next() - 1.0);
+                if kind == 0 {
+                    return v.map(|x| x.signum() * 10f64.powf(-30.0 * x.abs()));
+                }
+                let s = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(0.1);
+                // (Off the sphere by a few units in the last place, or more.)
+                let s = s * (1.0 + [0.0, 1e-15, 1e-12][i / 18 % 3] * rng.next());
+                std::array::from_fn(|d| centre[d] + radius * v[d] / s)
+            });
+            let heavy = [1e-3 * radius * radius, 1.0, 1e270][i / 54 % 3];
+            let w = [0; 5].map(|_| heavy * rng.next());
+            let w = [None, Some(&w)][i / 9 % 2];
+            let r = p.each_ref();
+            if let Some(s) = side4h_near(r, w) {
+                certified[kind] += 1;
+                let want = reference::side4h(r, w.copied().unwrap_or([0.0; 5]));
+                assert_eq!(s, want, "{p:?} {w:?}");
+            }
+        }
+        assert!(certified[0] > 19_000, "{certified:?}");
+        assert!(certified[1].min(certified[2]) > 10_000, "{certified:?}");
+        assert!(certified[1].max(certified[2]) < 19_000, "{certified:?}");
+    }
+
+    /// A product of the points' tiny differences is lost in doubles, but a
+    /// large weight would make it count.
+    #[test]
+    fn heights_about_a_point_leave_lost_products_to_integers() {
+        let tiny = 2f64.powi(-1000);
+        let p = [
+            [0.0; 3],
+            [0.0, 0.0, 1.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [1.0, 0.5, tiny],
+        ];
+        let r = p.each_ref();
+        let mut w = [0.0; 5];
+        assert_eq!(side4h_near(r, Some(&w)), Some(reference::side4h(r, w)));
+        w[1] = 2f64.powi(900);
+        assert_eq!(side4h_near(r, Some(&w)), None);
+        let (idx, l) = ([0, 1, 2, 3, 4], lift(true, Tie::Lower));
+        let mut stats = PredicateStats::default();
+        let got = side4h_exact(r, &w, &idx, l, &mut stats);
+        assert_eq!(got, reference::side4h(r, w));
     }
 
     #[test]

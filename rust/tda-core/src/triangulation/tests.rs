@@ -198,6 +198,38 @@ fn random_unweighted_and_weighted_are_regular() {
     assert!(hidden_seen > 0, "the weighted cases hide sites");
 }
 
+/// Clouds near a plane and near a line, along the axes and across them;
+/// every coordinate over 30 powers of ten; lattices with tiny numbers in place
+/// of zeros. In some, half of the sites have weights.
+#[test]
+fn thin_clouds_and_clouds_of_many_scales_are_regular() {
+    let mut rng = Rng(436);
+    for case in 0..180 {
+        let (kind, e) = (case % 6, 10f64.powi(-[4, 7, 10, 13][case / 6 % 4]));
+        let pts: Vec<[f64; 3]> = (0..60)
+            .map(|i| {
+                let [a, b, c] = [0; 3].map(|_| rng.next());
+                match kind {
+                    0 => [a, b, e * c],
+                    1 => [a, b, a - 2.0 * b + e * c],
+                    2 => [a, e * b, e * c],
+                    3 => [a, a + e * b, e * c - a],
+                    4 => [a, b, c].map(|x| 10f64.powf(30.0 * (x - 1.0)) * [1.0, -1.0][i % 2]),
+                    _ => [i % 4, i / 4 % 4, i / 16].map(|k| if k == 0 { e * e } else { k as f64 }),
+                }
+            })
+            .collect();
+        let n = pts.len();
+        let w: Vec<f64> = (0..n)
+            .map(|i| rng.next() * [0.0, 0.0, 1e-3][case / 24 % 3] * [1.0, 0.0][i % 2])
+            .collect();
+        let t = rt3(&pts, &w, &shuffled(n, &mut rng)).unwrap();
+        certify(&pts, &w, &t.tets);
+        let again = rt3(&pts, &w, &shuffled(n, &mut rng)).unwrap();
+        assert_eq!(tet_set(&t.tets), tet_set(&again.tets), "case {case}");
+    }
+}
+
 #[test]
 fn grids_are_regular_and_independent_of_insertion_order() {
     let mut rng = Rng(5);

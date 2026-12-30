@@ -692,7 +692,7 @@ impl<'a> Tds<'a> {
             row(v[0][3], v[1][3]),
             row(p, p),
         ];
-        side4h_terms(&rows, self.eh)
+        side4h_terms(&rows, &rows.map(|a| a[3].abs() + F64x2::all(self.eh)))
     }
 
     /// [`Tds::conflict`] where the filter in doubles does not decide.

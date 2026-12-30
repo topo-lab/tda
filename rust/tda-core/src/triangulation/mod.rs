@@ -63,6 +63,7 @@ mod delaunay2;
 mod delaunay3;
 mod glue;
 pub(crate) mod grid;
+pub(crate) mod integers;
 mod order;
 mod predicates2;
 

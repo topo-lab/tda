@@ -12,6 +12,9 @@
 //! each through the three option sets the builders use. The generators use
 //! integer arithmetic, `+ - * /` and `sqrt` only, so every platform gets
 //! the same bits.
+//!
+//! One test takes small clouds whose coordinates and weights have exponents
+//! from the whole range of the doubles.
 
 mod exact_reference;
 
@@ -290,4 +293,78 @@ fn triangulations_2d_are_regular_on_degenerate_input() {
         irregular.len(),
         irregular.join("\n")
     );
+}
+
+/// `2^e`.
+fn pow2(e: i32) -> f64 {
+    2f64.powi(e / 2) * 2f64.powi(e - e / 2)
+}
+
+/// 4 to 12 points with coordinates that are small integers times one power
+/// of two, whatever it is, some of them times another one, or the corners of a
+/// cube, all orthogonal to one sphere but for the weight of the first. The
+/// weights are of the squares' size or of any other, down to the smallest
+/// double.
+fn any_scale(r: &mut Rng, dim: usize) -> Vec<f64> {
+    // (Squares of the coordinates are finite.)
+    let unit = [r.below(1574) as i32 - 1074, r.below(1040) as i32 - 540][r.below(2)];
+    let other = r.below(1574) as i32 - 1074;
+    let weight = [r.below(2074) as i32 - 1074, 2 * unit - r.below(300) as i32][r.below(2)];
+    let (weight, square) = (pow2(weight.max(-1074)), pow2(2 * unit));
+    let corners = r.below(2) == 0;
+    let mut rows = Vec::new();
+    for i in 0..4 + r.below(9) {
+        for d in 0..dim {
+            rows.push(match i >> d & 1 {
+                1 if corners => -pow2(unit),
+                _ if corners => pow2(unit),
+                _ => {
+                    let unit = [unit, other][usize::from(r.below(8) == 0)];
+                    (r.below(4) as f64 - 1.0) * pow2(unit)
+                }
+            });
+        }
+        let up = (i % (1 << dim)).count_ones() as f64;
+        rows.push(match r.below(3) {
+            _ if corners => 4.0 * square * up + if i == 0 { weight } else { 0.0 },
+            0 => r.below(4) as f64 * weight,
+            1 => r.below(4) as f64 * square,
+            _ => 0.0,
+        });
+    }
+    rows
+}
+
+#[test]
+fn triangulations_at_every_scale_are_regular() {
+    let mut r = Rng(0x5eed_1074);
+    let mut checked = [0; 4];
+    for i in 0..6_000 {
+        let rows = any_scale(&mut r, 2 + i % 2);
+        let (cells, hidden) = if i % 2 == 0 {
+            let deterministic_order = i / 2 % 2 == 1;
+            let options = Options2 {
+                deterministic_order,
+            };
+            match regular_triangulation_2d(&rows, options) {
+                Ok(t) => (t.tris.into_flattened(), t.hidden),
+                Err(_) => continue,
+            }
+        } else {
+            match regular_triangulation_3d(&rows, OPTIONS_3D[i / 2 % 2].1) {
+                Ok(t) => (t.tets.into_flattened(), t.hidden),
+                Err(_) => continue,
+            }
+        };
+        if cells.is_empty() {
+            // Points of a lower rank.
+            assert!(hidden.iter().all(|&h| h), "#{i} {rows:?}");
+            continue;
+        }
+        if let Err(e) = exact_reference::check_regular(&rows, 2 + i % 2, &cells, &hidden) {
+            panic!("#{i} {rows:?}: {e}");
+        }
+        checked[i % 4] += 1;
+    }
+    assert!(checked.iter().all(|&n| n > 500), "{checked:?}");
 }

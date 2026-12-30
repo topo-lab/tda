@@ -44,6 +44,43 @@ fn refuse_unrepresentable_endpoints() {
     }
 }
 
+/// The corners of a square and of a cube, of side 2 s, weighted so that one
+/// sphere is orthogonal to all but the first, whose weight of 2^-74 is 2^-1074
+/// of the squares: it alone decides the triangulation, by which every other
+/// simplex has the first corner's value.
+#[test]
+fn a_weight_far_below_the_squares_counts() {
+    let s = 2f64.powi(500);
+    let least = 2f64.powi(-74);
+    for dimension in [2, 3] {
+        let corners = 1 << dimension;
+        let rows: Vec<f64> = (0..corners)
+            .flat_map(|i: u32| {
+                let side = |d: u32| match d < dimension {
+                    true => [s, -s][(i >> d & 1) as usize],
+                    false => 0.0,
+                };
+                let weight = 4.0 * s * s * f64::from(i.count_ones());
+                [
+                    side(0),
+                    side(1),
+                    side(2),
+                    if i == 0 { least } else { weight },
+                ]
+            })
+            .collect();
+        let (diagram, _) = alpha_persistence(&rows, 0., None, 2).unwrap();
+        let pairs: Vec<_> = diagram.iter().map(|p| (p.dim, p.birth, p.death)).collect();
+        // The heaviest corner, and nothing else that lasts.
+        let heaviest = -4.0 * s * s * f64::from(dimension);
+        assert_eq!(pairs, [(0, heaviest, f64::INFINITY)]);
+        let values = alpha_bulk(&rows, 0.).unwrap().filtration.values;
+        let top = &values[dimension as usize];
+        assert_eq!(top.len(), [2, 6][dimension as usize - 2]);
+        assert!(top.iter().all(|&v| v == -least), "{top:?}");
+    }
+}
+
 #[test]
 fn weighted_zero_and_both_signs_of_underflow() {
     // Equal weights of one least subnormal. The exact edge value, in
