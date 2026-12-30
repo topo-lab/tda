@@ -297,7 +297,8 @@ impl Words<'_> {
             start = end;
             if run.len() > 1 {
                 let (heads, ids) = (&mut heads[run.clone()], &mut ids[run]);
-                if ids.len() > SHORT {
+                // (Two are compared but once.)
+                if ids.len() > 2 {
                     for (head, &id) in heads.iter_mut().zip(&*ids) {
                         *head = self.half(id, next);
                     }
