@@ -271,3 +271,67 @@ fn balls_do_not_depend_on_the_numbering() {
         }
     }
 }
+
+/// The ball of a triangle found from the squares of its edges' lengths is the
+/// ball that the rule finds from the balls of its edges, bit for bit.
+#[test]
+fn a_triangle_has_the_ball_of_the_rule() {
+    fn check<const D: usize>(seed: u64) {
+        let mut rng = Rng(seed);
+        // Left to the rule; the ball of an edge; the circumscribed ball.
+        let mut kinds = [0; 3];
+        for trial in 0..100_000 {
+            let mut p: Vec<f64> = (0..3 * D).map(|_| rng.unit()).collect();
+            let near = f64::powi(2.0, -((rng.next() % 60) as i32));
+            match trial % 8 {
+                // Right angles, equal edges, repeated points.
+                1 => p.iter_mut().for_each(|x| *x = (*x * 4.0).floor()),
+                2 => p.iter_mut().for_each(|x| *x = 0.1 * (*x * 4.0).floor()),
+                // Two points near each other, and three far from the origin.
+                3 => (0..D).for_each(|c| p[c] = p[D + c] + near * p[c]),
+                4 => p.iter_mut().for_each(|x| *x = 1.0 + near * *x),
+                // The third point near the sphere of the other two.
+                5 | 6 => {
+                    let centre: Vec<f64> = (0..D).map(|c| 0.5 * (p[c] + p[D + c])).collect();
+                    let far = |a: &[f64]| (0..D).map(|c| (a[c] - centre[c]).powi(2)).sum::<f64>();
+                    let scale = (far(&p[..D]) / far(&p[2 * D..])).sqrt();
+                    for c in 0..D {
+                        let x = centre[c] + scale * (p[2 * D + c] - centre[c]);
+                        p[2 * D + c] = x + near * (rng.unit() - 0.5);
+                    }
+                }
+                _ => {}
+            }
+            // Squares of about 1, near both ends of the range and beyond them.
+            let scale = match rng.next() % 4 {
+                0 => -480 - (rng.next() % 60) as i32,
+                1 => 490 + (rng.next() % 20) as i32,
+                _ => 0,
+            };
+            p.iter_mut().for_each(|x| *x *= f64::powi(2.0, scale));
+            // Every numbering.
+            let mut s = [0, 1, 2];
+            s.swap(0, (rng.next() % 3) as usize);
+            s.swap(1, 1 + (rng.next() % 2) as usize);
+            let want = simplex_ball::<D>(&p, &s, |j| match j {
+                0 => edge_ball(&p, s[1], s[2]),
+                1 => edge_ball(&p, s[0], s[2]),
+                _ => edge_ball(&p, s[0], s[1]),
+            });
+            let ball = triangle_ball::<D>(&p, s);
+            assert!(ball.is_none_or(|ball| ball == want), "{p:?}");
+            kinds[ball.map_or(0, |ball| ball.len - 1)] += 1;
+        }
+        // On a line one point is always between the others.
+        let least = if D == 1 {
+            [9_000, 9_000, 0]
+        } else {
+            [9_000; 3]
+        };
+        assert!((0..3).all(|k| kinds[k] >= least[k]), "{kinds:?}");
+    }
+    check::<1>(31);
+    check::<2>(32);
+    check::<3>(33);
+    check::<4>(34);
+}

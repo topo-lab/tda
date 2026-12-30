@@ -333,12 +333,10 @@ pub fn edge_ball<const D: usize>(points: &[f64], a: u32, b: u32) -> Ball<D> {
     // D - 1 more (gamma_(D+1)); squares that underflow are off by at most
     // 2^-1074 each. r2 = d2 / 4 is exact (d2 >= 2^-1000).
     let r2 = d2 / 4.0;
-    let radius = 0.5 * d2.sqrt();
+    let (radius, radius_error_bound) = edge_radius::<D>(d2);
     Ball {
         radius,
-        // d2 within gamma_(D+1) (plus D 2^-1074, below 2^-74 of it); its
-        // square root within half that, plus one rounding.
-        radius_error_bound: (0.5 * gamma((D + 1) as f64) + U) * radius * INFLATE + TINY,
+        radius_error_bound,
         center,
         r2,
         center_error_bound: cm * U * INFLATE + 2.0 * TINY,
@@ -347,6 +345,16 @@ pub fn edge_ball<const D: usize>(points: &[f64], a: u32, b: u32) -> Ball<D> {
         len: 2,
     }
     .checked()
+}
+
+/// The radius of the ball of an edge with the square `d2` of its length, and
+/// its bound: d2 is within gamma_(D+1) (plus D 2^-1074, below 2^-74 of it), its
+/// square root within half that, plus one rounding.
+#[inline(always)]
+fn edge_radius<const D: usize>(d2: f64) -> (f64, f64) {
+    let radius = 0.5 * d2.sqrt();
+    let error = (0.5 * gamma((D + 1) as f64) + U) * radius * INFLATE + TINY;
+    (radius, error)
 }
 
 /// Whether `q` lies in the closed ball, decided exactly.
@@ -404,9 +412,51 @@ pub fn simplex_ball<const D: usize>(
             (top, top_err) = (f.radius, f.radius_error_bound);
         }
     }
-    let mut b = circumball(points, s);
-    snap_to_facet(&mut b, top, top_err);
-    b
+    circumscribed(points, s, top, top_err)
+}
+
+/// [`simplex_ball`] of the triangle `s`, whose facets are edges, from the
+/// squares of their lengths, where these decide. The ball of an edge contains
+/// the third vertex iff its square is at least the sum of the other two, which
+/// can hold for the longest edge only. Each square is within gamma_(D+2) of its
+/// value; the sum and the difference take three roundings more.
+pub fn triangle_ball<const D: usize>(points: &[f64], s: [u32; 3]) -> Option<Ball<D>> {
+    let p = s.map(|v| pt::<D>(points, v));
+    let square = |i: usize, j: usize| {
+        let mut d2 = 0.0f64;
+        for c in 0..D {
+            let d = p[i][c] - p[j][c];
+            d2 += d * d;
+        }
+        d2
+    };
+    let (a, b, c) = (square(0, 1), square(0, 2), square(1, 2));
+    let longest = fmax(a, fmax(b, c));
+    let sum = a + b + c;
+    let excess = 2.0 * longest - sum;
+    let certain = excess.abs() > gamma((3 * D + 12) as f64) * sum;
+    if !certain || longest > EDGE_HI || [a, b, c].iter().any(|&d2| d2 < EDGE_LO) {
+        return None;
+    }
+    if excess < 0.0 {
+        let (top, top_err) = edge_radius::<D>(longest);
+        return Some(circumscribed(points, &s, top, top_err));
+    }
+    let [i, j] = if a == longest {
+        [0, 1]
+    } else {
+        [usize::from(b != longest), 2]
+    };
+    Some(edge_ball(points, s[i], s[j]))
+}
+
+/// Rule 2: the circumscribed ball of `s`, with the value `top` of its largest
+/// facet where [`snap_to_facet`] says so.
+#[inline(never)]
+pub fn circumscribed<const D: usize>(points: &[f64], s: &[u32], top: f64, top_err: f64) -> Ball<D> {
+    let mut ball = circumball(points, s);
+    snap_to_facet(&mut ball, top, top_err);
+    ball
 }
 
 /// Rule 2's value when the gap to the largest facet value `top` (known

@@ -234,8 +234,7 @@ impl<const D: usize> NerveRule for ExactRule<'_, D> {
     /// Called after every facet was tried (`InheritFrom::Facets` with
     /// `Closure::BeforeValue`): `top` is the largest facet radius.
     fn solve(&mut self, simplex: &[u32], witness: &mut [f64]) -> Certificate {
-        let mut b = circumball::circumball::<D>(self.points, simplex);
-        circumball::snap_to_facet(&mut b, self.top, self.top_err);
+        let b = circumball::circumscribed::<D>(self.points, simplex, self.top, self.top_err);
         self.top = f64::NEG_INFINITY;
         b.write(witness);
         Certificate {
@@ -640,8 +639,8 @@ pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> 
 
 /// [`ball_values`] in dimension `D` (1 to 4) on [`circumball`]: the same
 /// rule, the same order of facets, the balls of the full Čech builder. A ball
-/// is kept only for a simplex above it: not an edge's, which each triangle
-/// makes again, nor one of the last level.
+/// is kept only for a simplex above it that reads it: not an edge's, nor one
+/// of the last level.
 fn values_exact<const D: usize>(points: &[f64], levels: &mut [BallLevel<'_>]) {
     let end = levels.len();
     let mut lower: Vec<Ball<D>> = Vec::new();
@@ -662,10 +661,12 @@ fn values_exact<const D: usize>(points: &[f64], levels: &mut [BallLevel<'_>]) {
                 }
                 _ => lower[level.facets[i * m + j] as usize],
             };
-            let ball = match *row {
-                [a, b] => circumball::edge_ball::<D>(points, a, b),
-                _ => circumball::simplex_ball::<D>(points, row, of_facet),
+            let ball: Option<Ball<D>> = match *row {
+                [a, b] => Some(circumball::edge_ball(points, a, b)),
+                [a, b, c] => circumball::triangle_ball(points, [a, b, c]),
+                _ => None,
             };
+            let ball = ball.unwrap_or_else(|| circumball::simplex_ball(points, row, of_facet));
             *value = ball.radius;
             if kept {
                 balls.push(ball);
