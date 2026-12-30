@@ -57,6 +57,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   because five points lie on a common sphere may name another of those points
   in its message.
 
+### Fixed
+
+- The squared radius of a triangle or a tetrahedron in space with two vertices
+  closer to each other than about 10^-155 of its size could be wrong, at worst in
+  its first digit. It is within the documented 2^-44 of the exact value now, as
+  all others are.
+
 ## [0.6.0] — npm package `@topolab/tda`
 
 ## [0.4.0] — Python package and Rust crate `topolab-tda`

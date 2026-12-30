@@ -117,7 +117,10 @@ const INFLATE: f64 = 1.0 + 1.0 / 1_099_511_627_776.0; // 1 + 2^-40
 /// difference below 2 in magnitude): any product that underflows is off by
 /// at most 2^-1075 (tier 2: its low part), and its cofactors in these
 /// formulas are at most `(16 W)^3` with `W = 1 + max |scaled weight|`, over
-/// fewer than 2^7 operations, so 2^-1000 W^3 covers them all.
+/// fewer than 2^7 operations, so 2^-1000 W^3 covers them all. The products of
+/// the last step, the squares in `N` and `den`, have no cofactor: the bounds
+/// of the two sums count 2^-1000 for them. (For a flat simplex they underflow
+/// long before the area or the volume does.)
 const ABS_UNIT: f64 = 9.332636185032189e-302; // 2^-1000
 
 #[inline(always)]
@@ -192,7 +195,7 @@ fn pow2(k: i32) -> f64 {
 /// The sum of squares of a vector known to within `e` (componentwise), and
 /// a bound on its distance to the exact sum of squares: the sum of `L`
 /// squares rounds at most `L` times (`g` the matching gamma, all terms
-/// non-negative).
+/// non-negative), and the squares may underflow.
 #[inline(always)]
 fn norm2_with_bound<const L: usize>(a: &[f64; L], e: &[f64; L], g: f64) -> (f64, f64) {
     let mut s = 0.0;
@@ -201,7 +204,7 @@ fn norm2_with_bound<const L: usize>(a: &[f64; L], e: &[f64; L], g: f64) -> (f64,
         s += a[c] * a[c];
         b += e[c] * (2.0 * a[c].abs() + e[c]);
     }
-    (s, b + g * s)
+    (s, b + g * s + ABS_UNIT)
 }
 
 /// The scaled differences and weights of `K + 1` points, shared by tiers 1
@@ -624,7 +627,9 @@ fn triangle<T: Real>(v1: &[T; 3], v2: &[T; 3], w: &[T; 3]) -> Triangle<T> {
         num,
         num_err: all(gamma(17.0)) * num + all(ABS_UNSCALED),
         den,
-        den_err: e_n * (all(2.0) * norm1(&n) + all(3.0) * e_n) + all(gamma(3.0)) * den,
+        den_err: e_n * (all(2.0) * norm1(&n) + all(3.0) * e_n)
+            + all(gamma(3.0)) * den
+            + all(ABS_UNIT),
     }
 }
 
@@ -767,9 +772,9 @@ fn tetrahedron<T: Real>(
         y,
         yt,
         num,
-        num_err: ((e[0] + e[1]) + e[2]) + all(gamma(3.0)) * num,
+        num_err: ((e[0] + e[1]) + e[2]) + all(gamma(3.0)) * num + all(ABS_UNIT),
         den,
-        den_err: e_d * (all(2.0) * Real::abs(d) + e_d) + all(gamma(1.0)) * den,
+        den_err: e_d * (all(2.0) * Real::abs(d) + e_d) + all(gamma(1.0)) * den + all(ABS_UNIT),
     }
 }
 
@@ -1468,7 +1473,8 @@ fn dd_cross(a: &[Dd; 3], b: &[Dd; 3]) -> [Dd; 3] {
 }
 
 /// `|a|^2` of a double-double vector known to within `e`, and a bound on
-/// its distance to the exact value (`L` squares, `L` roundings).
+/// its distance to the exact value (`L` squares, `L` roundings, and what
+/// underflows).
 #[inline(always)]
 fn dd_norm2<const L: usize>(a: &[Dd; L], e: &[f64; L]) -> (Dd, f64) {
     let mut s = a[0].mul(a[0]);
@@ -1479,7 +1485,8 @@ fn dd_norm2<const L: usize>(a: &[Dd; L], e: &[f64; L]) -> (Dd, f64) {
     for c in 0..L {
         b += e[c] * (2.0 * a[c].0.abs() + e[c]);
     }
-    (s, b + gamma_dd(L as f64) * s.0.abs() * (1.0 + 4.0 * U))
+    let rounding = gamma_dd(L as f64) * s.0.abs() * (1.0 + 4.0 * U);
+    (s, b + rounding + ABS_UNIT)
 }
 
 /// Tier 2 for `K + 1` points: `Some(r2)` within [`R2_RELATIVE_BOUND`].
@@ -2121,6 +2128,86 @@ mod tests {
             }
         }
         assert!(answered > asked / 2, "{answered} of {asked}");
+    }
+
+    /// Two vertices at a distance down to 2^-620: the squares of the area and
+    /// the volume leave the normal range long before these do. Radii of every
+    /// kernel and signs of the filter.
+    #[test]
+    fn needles_have_exact_signs_and_radii_within_the_bound() {
+        let mut state = 0x9E6C_63D0_876A_3F1Bu64;
+        let mut unit = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / 9_007_199_254_740_992.0
+        };
+        let mut second = [0; 5];
+        for trial in 0..60_000 {
+            let (m, weighted) = (2 + trial % 3, trial / 3 % 2 == 1);
+            let short = f64::powi(2.0, -((trial / 6 % 620) as i32));
+            // (The other sides of every fourth simplex span a thin triangle.)
+            let thin = if trial % 4 == 0 { 1e-14 } else { 1.0 };
+            let scale = f64::powi(2.0, [0, 30, -90][trial / 7 % 3]);
+            let mut p: Vec<WeightedPoint> = (0..m)
+                .map(|_| {
+                    let (x, w) = (unit(), if weighted { unit() - 0.5 } else { 0.0 });
+                    wp(x, x + thin * unit(), 0.0, w)
+                })
+                .collect();
+            let away = [0; 4].map(|_| short * (unit() - 0.5));
+            p[0] = wp(0.0, 0.0, 0.0, 0.0);
+            p[m - 1] = wp(
+                away[0],
+                away[1],
+                away[2],
+                [0.0, away[3]][usize::from(weighted)],
+            );
+            for q in &mut p {
+                q.p = q.p.map(|x| x * scale);
+                q.w *= scale * scale;
+            }
+            p.rotate_left(trial / 5 % m);
+            let exact = |k: i32| exact::sphere(&p, false, k).r2;
+            let near = |r2: f64, k: i32, what: &str| {
+                let exact = exact(k);
+                assert!(
+                    r2 == exact || (r2 - exact).abs() <= R2_RELATIVE_BOUND * exact.abs(),
+                    "{what}: {r2:e}, exact {exact:e}, {p:?}"
+                );
+            };
+            near(power_sphere(&p).unwrap().r2, 0, "sphere");
+            near(squared_radius_scaled(&p, 9), 9, "scaled");
+            let dd = match m {
+                2 => dd_r2::<1>(&p, 0),
+                3 => dd_r2::<2>(&p, 0),
+                _ => dd_r2::<3>(&p, 0),
+            };
+            if let Some(r2) = dd {
+                second[m] += 1;
+                near(r2, 0, "second tier");
+            }
+            let q = wp(unit() * scale, unit() * scale, unit() * scale, 0.0);
+            match *p.as_slice() {
+                [a, b] => {
+                    near(alpha_kernels::edge_r2::<true>(&[a, b]), 0, "edge");
+                    assert_eq!(power_side(&p, &q), exact::side(&p, &q), "{p:?} {q:?}");
+                }
+                [a, b, c] => {
+                    near(
+                        alpha_kernels::triangle_r2::<true>(&[a, b, c]),
+                        0,
+                        "triangle",
+                    );
+                    assert_eq!(power_side(&p, &q), exact::side(&p, &q), "{p:?} {q:?}");
+                }
+                _ => {
+                    let t = [p[0], p[1], p[2], p[3]];
+                    near(alpha_kernels::tetrahedron::<true>(&t).0, 0, "tetrahedron");
+                }
+            }
+        }
+        assert!(second[2..].iter().all(|&n| n > 5_000), "{second:?}");
     }
 
     /// The filtered signs (the weighted path's [`power_side`], the

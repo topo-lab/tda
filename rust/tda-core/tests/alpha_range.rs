@@ -81,6 +81,22 @@ fn a_weight_far_below_the_squares_counts() {
     }
 }
 
+/// Two of the points are so close that the square of the volume is far below
+/// the least normal double, or zero.
+#[test]
+fn a_needle_keeps_its_radius() {
+    for k in 480..=534 {
+        let h = 1.2 * 2f64.powi(-k);
+        let rows = [
+            0., 0., 0., 0., 1., 0., 0., 0., 0., 1.1, 0., 0., 0., 0., h, 0.,
+        ];
+        let values = alpha_bulk(&rows, 0.).unwrap().filtration.values;
+        // (1 + 1.1^2 + h^2) / 4
+        let ratio = values[3][0] / 0.5525;
+        assert!((ratio - 1.0).abs() < 1e-13, "2^-{k}: {ratio}");
+    }
+}
+
 #[test]
 fn weighted_zero_and_both_signs_of_underflow() {
     // Equal weights of one least subnormal. The exact edge value, in
