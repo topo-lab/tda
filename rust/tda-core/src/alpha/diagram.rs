@@ -1558,6 +1558,26 @@ mod tests {
         }
     }
 
+    /// Four of these points are in a plane but for 2^-546 of their distances:
+    /// the radius of their sphere is a double, its square is not.
+    #[test]
+    fn the_radius_of_a_nearly_flat_tetrahedron_out_of_range_is_refused() {
+        let points = [
+            [2.0, 0.0, -1.0],
+            [0.0, 0.0, 0.0],
+            [-1.0, 3.0, 0.0],
+            [0.0, 0.0, 2.0],
+            [3.0, -2f64.powi(-546), 3.0],
+            [0.0, 3.0, 2.0],
+        ];
+        let row = |p: [f64; 3]| [p[0], p[1], p[2], 0.0].map(|x| x * 2f64.powi(48));
+        let coords: Vec<f64> = points.into_iter().flat_map(row).collect();
+        let expected = alpha_boundary_flat(&coords, 0.0, None).err().unwrap();
+        assert!(expected.to_string().contains(super::super::OVERFLOW));
+        let [pairs, both, rows] = errors(&coords, None, 2);
+        assert_eq!([&pairs, &both, &rows], [&expected; 3]);
+    }
+
     /// Of the diagram, the diagram with the complex, and the complex.
     fn errors(coords: &[f64], tolerance: Option<f64>, field: i32) -> [Error; 3] {
         [

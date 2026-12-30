@@ -1137,18 +1137,24 @@ pub(crate) mod alpha_kernels {
     }
 
     /// `rel`, a bound on `rn + rd`, the relative errors of `num` and `den`;
-    /// and whether [`tetrahedron`] and [`finish`] return `num / (4 den)`,
-    /// for differences in the plain range. Their rule is `(rn + rd + u) /
-    /// ((1 - rd) (1 - u)) + u` below 2^-44 = 512 u but for factors within
-    /// 2^-39 of 1: `rn + rd < 508 u` is enough. With `den > 2^-400` no
-    /// product here leaves the normal range (`num >= den m^2`, as the radius
-    /// is at least half the largest difference `m`; `num < 2^490`).
+    /// and whether `den > 2^-400`: for differences in the plain range neither
+    /// a product nor a quotient then leaves the normal range, here and in
+    /// [`two_radii`] (`num >= den m^2`, as the radius is at least half the
+    /// largest difference `m`; `num < 2^490`).
     #[inline(always)]
-    fn certified(num: F64x2, num_err: F64x2, den: F64x2, den_err: F64x2) -> (F64x2, Mask2) {
+    fn relative(num: F64x2, num_err: F64x2, den: F64x2, den_err: F64x2) -> (F64x2, Mask2) {
         const LO: f64 = 3.872591914849318e-121; // 2^-400
         let rel = (num_err * den + den_err * num) / (num * den);
-        let known = rel.below(F64x2::all(508.0 * U)) & F64x2::all(LO).below(den);
-        (rel, known)
+        (rel, F64x2::all(LO).below(den))
+    }
+
+    /// Whether [`tetrahedron`] and [`finish`] return `num / (4 den)`, for
+    /// numbers in the normal range. Their rule is `(rn + rd + u) / ((1 - rd)
+    /// (1 - u)) + u` below 2^-44 = 512 u but for factors within 2^-39 of 1:
+    /// `rn + rd < 508 u` is enough.
+    #[inline(always)]
+    fn certified(rel: F64x2) -> Mask2 {
+        rel.below(F64x2::all(508.0 * U))
     }
 
     /// The bits of the facet opposite `k` with the vertices `at`, from the
@@ -1187,11 +1193,13 @@ pub(crate) mod alpha_kernels {
         let abs_term = all(ABS_UNSCALED);
         let t = super::tetrahedron(&v, &b, &b, 5.0, abs_term);
         let (s, bounds) = t.sides(5.0, abs_term);
-        let (rel, radius) = certified(t.num, t.num_err, t.den, t.den_err);
+        let (rel, normal) = relative(t.num, t.num_err, t.den, t.den_err);
+        let radius = certified(rel);
         // `rel` is above 2 e_d / |D|: `D` has its sign. In between, where
         // that rule might accept, it decides itself.
         let between = !radius & rel.below(all(516.0 * U));
-        let mut facets = plain((b[0] + b[1]) + b[2]) & rel.below(all(MOST_REL)) & !between;
+        let mut facets = plain((b[0] + b[1]) + b[2]) & normal;
+        facets = facets & rel.below(all(MOST_REL)) & !between;
         for k in 0..4 {
             facets = facets & (bounds[k] * all(INFLATE)).below(Real::abs(s[k]));
         }
@@ -1261,9 +1269,10 @@ pub(crate) mod alpha_kernels {
     pub fn two_triangles(p: &[[F64x2; 3]; 3]) -> (F64x2, Mask2) {
         let [p0, p1, p2] = p;
         let t = super::triangle(&sub3(p1, p0), &sub3(p2, p0), &sub3(p2, p1));
+        let (rel, normal) = relative(t.num, t.num_err, t.den, t.den_err);
         (
             t.num / (F64x2::all(4.0) * t.den),
-            plain(t.b[0] + t.b[1]) & certified(t.num, t.num_err, t.den, t.den_err).1,
+            plain(t.b[0] + t.b[1]) & normal & certified(rel),
         )
     }
 
@@ -2324,9 +2333,9 @@ mod tests {
         // Per kind: how many tetrahedra, facets known, angles known (of
         // four facets), triangles known, radii from the first and the second
         // tier, edges known.
-        let mut counts = [[0u32; 7]; 9];
+        let mut counts = [[0u32; 7]; 10];
         for _ in 0..400_000 {
-            let kinds = [0, 1].map(|_| (unit() * 9.0) as usize);
+            let kinds = [0, 1].map(|_| (unit() * 10.0) as usize);
             let four = kinds.map(|kind| {
                 let mut p: [[f64; 3]; 4] = std::array::from_fn(|_| std::array::from_fn(|_| unit()));
                 match kind {
@@ -2354,6 +2363,12 @@ mod tests {
                             p[k] = p[k].map(|x| x * 2f64.powi(-520));
                         }
                         p[0] = [1.0, 0.0, 0.0];
+                    }
+                    // A lattice again, along one axis shorter by up to 2^-530.
+                    9 => {
+                        let short = 2f64.powi(-(530.0 * unit()) as i32);
+                        p = p.map(|p| p.map(|x| (x * 8.0).floor()));
+                        p = p.map(|[x, y, z]| [x, y * short, z]);
                     }
                     _ => {}
                 }
@@ -2414,7 +2429,7 @@ mod tests {
                 2 => assert!(edges * 100 < all, "{counts:?}"),
                 3 => assert_eq!(edges, 0),
                 // (Two points of a lattice may be one.)
-                6 => assert!(edges < all, "{counts:?}"),
+                6 | 9 => assert!(edges < all, "{counts:?}"),
                 _ => assert_eq!(edges, all),
             }
             let radii = first + second;
