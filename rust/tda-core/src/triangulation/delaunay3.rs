@@ -40,8 +40,10 @@
 //! With `a` a finite vertex of the cell, `x` the lifted site minus `a`, `D`
 //! the cofactors of the lifted differences `u, v, w` of the other three
 //! vertices from `a`, the exact test is the sign of `R = x . D`. The heights
-//! are those of [`Frame`], in doubles, times a power of two that brings
-//! them to the size of the coordinates (it changes no sign). Let `g`
+//! are those of [`Frame`], in doubles. They and the coordinates of each axis
+//! are multiplied by powers of two that bring them to the size of the widest
+//! axis: that changes no sign, and the bound below is as good for a cloud
+//! that is thin along an axis as for a ball. Let `g`
 //! be the largest `|x| + |y| + |z|` and `k` the largest height of a row, and
 //! `eta` a bound on the error of a height difference (`16 u M` in
 //! `side4h_filter`'s notation, here `15 u eh`, 5% more). The cofactor of the
@@ -129,8 +131,8 @@ pub(crate) struct Triangulation3 {
 }
 
 /// A site's coordinates and its approximate height about the frame's
-/// centre, scaled: `[x, y, z, h]`, aligned so that they never straddle two
-/// cache lines.
+/// centre, each scaled by a power of two: `[x, y, z, h]`, aligned so that they
+/// never straddle two cache lines.
 #[derive(Clone, Copy)]
 #[repr(align(32))]
 struct Site([f64; 4]);
@@ -232,6 +234,10 @@ enum Place {
 struct Tds<'a> {
     /// The vertex at infinity, then the sites in insertion order.
     site: Vec<Site>,
+    /// The caller's points.
+    pts: &'a [[f64; 3]],
+    /// Per axis, the length of a unit of `site`.
+    unit: [f64; 3],
     /// The input index of site `v` is `id[v - 1]`.
     id: &'a [u32],
     subsets: Option<&'a SubsetSites>,
@@ -278,7 +284,7 @@ struct Tds<'a> {
 
 impl<'a> Tds<'a> {
     fn new(
-        pts: &[[f64; 3]],
+        pts: &'a [[f64; 3]],
         w: &'a [f64],
         order: &'a [u32],
         tie: Tie,
@@ -287,26 +293,32 @@ impl<'a> Tds<'a> {
         let n = pts.len();
         let weighted = w.first().is_some_and(|&w0| w.iter().any(|&x| x != w0));
         let (frame, ht) = Frame::new(pts, w, weighted);
-        let extent = pts
-            .iter()
-            .flat_map(|p| (0..3).map(|d| (p[d] - frame.c0[d]).abs()))
-            .fold(0.0, f64::max);
-        // Heights of the size of the coordinates: no product of the planes
-        // overflows, and both terms of their bound count alike.
-        let m = frame.eh / 1.125;
-        let scale = if m > 0.0 && extent > 0.0 {
-            super::times_pow2(
-                1.0,
-                (super::exponent(extent) - super::exponent(m)).clamp(-1000, 1000),
-            )
-        } else {
-            1.0
+        let mut extent = [0.0f64; 3];
+        for p in pts {
+            for d in 0..3 {
+                extent[d] = extent[d].max((p[d] - frame.c0[d]).abs());
+            }
+        }
+        // Every axis and the heights to the size of the widest axis: no
+        // product of the planes overflows, and the terms of their bound count
+        // alike.
+        let widest = extent[0].max(extent[1]).max(extent[2]);
+        let to_widest = |size: f64| {
+            if size > 0.0 && widest > 0.0 {
+                let k = super::exponent(widest) - super::exponent(size);
+                super::times_pow2(1.0, k.clamp(-1000, 1000))
+            } else {
+                1.0
+            }
         };
+        let axis = extent.map(to_widest);
+        let scale = to_widest(frame.eh / 1.125);
         let mut site = memory_phase::capacity_vec!(n + 1, n as u64 + 1);
         site.push(Site([0.0; 4]));
         site.extend(order.iter().map(|&i| {
             let p = pts[i as usize];
-            Site([p[0], p[1], p[2], ht[i as usize] * scale])
+            let h = ht[i as usize] * scale;
+            Site([p[0] * axis[0], p[1] * axis[1], p[2] * axis[2], h])
         }));
         drop(ht);
         let eh = frame.eh * scale;
@@ -316,6 +328,8 @@ impl<'a> Tds<'a> {
         let room = (7 * some).max(FEW);
         Tds {
             site,
+            pts,
+            unit: axis.map(|x| 1.0 / x),
             id: order,
             subsets,
             w,
@@ -327,7 +341,7 @@ impl<'a> Tds<'a> {
             } else {
                 16_777_216.0 * eta // 2^24
             },
-            far: 2.0 * extent,
+            far: 2.0 * widest,
             cells: memory_phase::capacity_vec!(room, (7 * some as u64).max(FEW as u64)),
             test: memory_phase::capacity_vec!(room, (7 * some as u64).max(FEW as u64)),
             room: room.min(max_cells()),
@@ -392,6 +406,7 @@ impl<'a> Tds<'a> {
         Ok(())
     }
 
+    /// A site's scaled coordinates: orientations have the same signs in them.
     #[inline]
     fn point(&self, v: u32) -> &[f64; 3] {
         let site: &[f64; 4] = &self.site[v as usize].0;
@@ -523,9 +538,10 @@ impl<'a> Tds<'a> {
     /// not certain, or if the vertices have too many cells.
     fn around(&mut self, q: &[f64; 4], from: [u32; 2]) -> Near {
         // The nearest vertex so far: its square distance, itself, a cell of it.
+        let unit = self.unit;
         let nearer = |site: &[Site], near: (f64, u32, u32), v: u32, t: u32| {
             let s = &site[v as usize].0;
-            let d = [s[0] - q[0], s[1] - q[1], s[2] - q[2]];
+            let d = [0, 1, 2].map(|k| (s[k] - q[k]) * unit[k]);
             let d = (d[0] * d[0] + d[1] * d[1]) + d[2] * d[2];
             if v != INF && d < near.0 {
                 (d, v, t)
@@ -679,6 +695,8 @@ impl<'a> Tds<'a> {
         if let Some(s) = side4h_filter(p5, height, self.eh) {
             return s < 0;
         }
+        // The exact heights are those of the caller's coordinates.
+        let p5 = ids.map(|i| &self.pts[i as usize]);
         let w = ids.map(|i| self.w[i as usize]);
         side4h_exact(p5, &w, &ids, self.lift, &mut self.stats.predicates) < 0
     }
@@ -1202,7 +1220,7 @@ mod tests {
     use super::super::tests::Rng;
     use super::*;
 
-    fn tds<'a>(pts: &[[f64; 3]], w: &'a [f64], order: &'a [u32]) -> Tds<'a> {
+    fn tds<'a>(pts: &'a [[f64; 3]], w: &'a [f64], order: &'a [u32]) -> Tds<'a> {
         Tds::new(pts, w, order, Tie::Lower, None)
     }
 
@@ -1284,7 +1302,8 @@ mod tests {
         for _ in 0..1_000 {
             let (s, c) = (std::f64::consts::TAU * rng.next()).sin_cos();
             cylinder.push([c, s, 4.0 * rng.next()]);
-            needle.push([rng.next(), 1e-9 * rng.next(), 1e-9 * rng.next()]);
+            let t = rng.next();
+            needle.push([t, t + 1e-9 * rng.next(), t + 1e-9 * rng.next()]);
             let z = 2.0 * rng.next() - 1.0;
             let r = (1.0 - z * z).sqrt();
             hub.push([r * c, r * s, z]);
@@ -1305,8 +1324,8 @@ mod tests {
             for p in last + 1..=n {
                 let q = t.site[p as usize].0;
                 let away = |v: &u32| {
-                    let s = t.point(*v);
-                    (0..3).map(|d| (s[d] - q[d]).powi(2)).sum::<f64>()
+                    let (a, b) = (pts[p as usize - 1], pts[*v as usize - 1]);
+                    (0..3).map(|d| (a[d] - b[d]).powi(2)).sum::<f64>()
                 };
                 let mut sites: Vec<u32> = (1..=last).collect();
                 sites.sort_by(|a, b| away(a).total_cmp(&away(b)));

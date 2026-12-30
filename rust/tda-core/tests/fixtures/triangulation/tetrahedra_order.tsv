@@ -1,5 +1,5 @@
 # The order in which regular_triangulation_3d returns its tetrahedra, which no documentation promises. Recorded on
-# 2026-12-28 from the Rust code that computes it, unlike small_order.txt and recorded_alpha_native.tsv, which are older and
+# 2026-12-30 from the Rust code that computes it, unlike small_order.txt and recorded_alpha_native.tsv, which are older and
 # are compared without this order. A digest that changes by accident is a mistake. After an intended change, record again:
 # the small line from small_inputs::order_digest(), the others from the first digests that the test print_alpha_lines prints.
 # small <tab> <tab> <digest of every output of small_inputs::snapshot()>;
@@ -13,7 +13,7 @@ cells	uniform_weighted_500	b3413bf67f870122
 cells	uniform_hidden_heavy_500	965dcad51a2dabae
 cells	sphere_fixture	1df37ec9fa2926a5
 cells	two_clusters	72235be2433b8333
-cells	thin_slab	205d7dc7afe2d487
+cells	thin_slab	5db90c72693919a7
 cells	offset_1e5	446bf3c129af98ac
 cells	cubic_6	e3129a6580546233
 cells	fcc_7	4c1090c8d8edc33c
