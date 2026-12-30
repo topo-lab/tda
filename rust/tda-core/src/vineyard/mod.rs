@@ -1166,8 +1166,14 @@ fn frame_contracts() {
     let cx = FlatComplex::simplicial(&[0], &[0.], &[0, 0], &[]).unwrap();
     assert!(Vineyard::default().is_empty());
     for p in [2, 3] {
-        let one = vineyard(&cx, &[&[1.]], 0., p, None).unwrap();
+        let cycles = Some(RepresentativesRequest {
+            times: &[0.],
+            dims: None,
+        });
+        let one = vineyard(&cx, &[&[1.]], 0., p, cycles).unwrap();
         assert_eq!((one.len(), one.is_empty()), (1, false));
+        let cycles = one.representatives.unwrap();
+        assert_eq!((cycles.len(), cycles.is_empty()), (1, false));
         assert!(
             matches!(vineyard(&cx,&[&[0.],&[f64::NEG_INFINITY]],0.,p,None),Err(Error::InvalidInput(m)) if m.contains("frame 2") && m.contains("cell 0"))
         );
