@@ -122,7 +122,8 @@ pub(crate) fn sort_by_words(
 /// The keys are those of doubles. Their sign and exponent say little: values of
 /// one kind have a few exponents, and a zero or one huge value adds a thousand
 /// that nothing has. So the keys with the same first 12 bits share as many parts
-/// as spread them to two to four each, by the next bits, if these are even.
+/// as spread them to two to four each, by the next bits, if these are even. (The
+/// values of a lattice with a little noise agree in more bits: long parts.)
 pub(crate) fn sorted_by_words(
     source: impl Iterator<Item = (u32, u64)> + Clone,
     count: usize,
@@ -170,8 +171,7 @@ pub(crate) fn sorted_by_words(
     });
     let key = &key;
     let words = Words { key, words, word };
-    let room = longest.min(count / 8);
-    let mut pairs = memory_phase::capacity_vec!(room, room as u64);
+    let mut pairs = memory_phase::capacity_vec!(longest, longest as u64);
     // (The parts are in order: the short ones between two long ones are sorted
     // as if they were one.)
     let (mut start, mut from) = (0, 0);
@@ -187,6 +187,38 @@ pub(crate) fn sorted_by_words(
     }
     words.insert(&mut heads[from..], &mut ids[from..]);
     ids
+}
+
+/// Sorts `ids` by `heads`, which move with them, equal ones as they stand: in a
+/// pass for every [`BITS`] of the heads, from the last, unless all agree in them.
+#[inline(never)]
+fn by_digits(heads: &mut [u32], ids: &mut [u32], pairs: &mut Vec<u64>) {
+    let digit = |head: u32, d: usize| (head >> (d as u32 * BITS)) as usize % RADIX;
+    let mut counts = [[0u32; RADIX]; 3];
+    for &head in &*heads {
+        for (d, counts) in counts.iter_mut().enumerate() {
+            counts[digit(head, d)] += 1;
+        }
+    }
+    pairs.clear();
+    pairs.resize(heads.len(), 0);
+    for (d, counts) in counts.iter_mut().enumerate() {
+        if counts.contains(&(heads.len() as u32)) {
+            continue;
+        }
+        let mut sum = 0;
+        for n in counts.iter_mut() {
+            (*n, sum) = (sum, sum + *n);
+        }
+        for (&head, &id) in heads.iter().zip(&*ids) {
+            let next = &mut counts[digit(head, d)];
+            pairs[*next as usize] = u64::from(head) << 32 | u64::from(id);
+            *next += 1;
+        }
+        for ((head, id), &pair) in heads.iter_mut().zip(&mut *ids).zip(&*pairs) {
+            (*head, *id) = ((pair >> 32) as u32, pair as u32);
+        }
+    }
 }
 
 /// So many ids are sorted by insertion.
@@ -243,28 +275,17 @@ impl Words<'_> {
         }
         // (Often they ascend: equal ones, and at last the ids.)
         if heads.windows(2).any(|pair| pair[0] > pair[1]) {
-            if n > pairs.capacity() {
-                // In place into two parts, by the first bit that differs.
-                let bits = heads.iter().fold(0, |bits, &head| bits | (head ^ heads[0]));
-                let (mut low, mut high) = (0, n);
-                while low < high {
-                    if heads[low] >> bits.ilog2() & 1 == 0 {
-                        low += 1;
-                    } else {
-                        high -= 1;
-                        heads.swap(low, high);
-                        ids.swap(low, high);
-                    }
+            if n > RADIX {
+                by_digits(heads, ids, pairs);
+            } else {
+                // (Too few for the tables.)
+                pairs.clear();
+                let both = heads.iter().zip(&*ids);
+                pairs.extend(both.map(|(&head, &id)| u64::from(head) << 32 | u64::from(id)));
+                pairs.sort_unstable();
+                for ((head, id), &pair) in heads.iter_mut().zip(&mut *ids).zip(&*pairs) {
+                    (*head, *id) = ((pair >> 32) as u32, pair as u32);
                 }
-                self.sort(&mut heads[..low], &mut ids[..low], pairs, next);
-                return self.sort(&mut heads[low..], &mut ids[low..], pairs, next);
-            }
-            pairs.clear();
-            let both = heads.iter().zip(&*ids);
-            pairs.extend(both.map(|(&head, &id)| u64::from(head) << 32 | u64::from(id)));
-            pairs.sort_unstable();
-            for ((head, id), &pair) in heads.iter_mut().zip(&mut *ids).zip(&*pairs) {
-                (*head, *id) = ((pair >> 32) as u32, pair as u32);
             }
         }
         let mut start = 0;
@@ -359,6 +380,27 @@ mod tests {
                     assert_eq!(got, expect, "n={n} spread={spread:?} words={words}");
                 }
             }
+        }
+    }
+
+    /// Values near three others, with noise in so many of their last bits.
+    #[test]
+    fn clusters_sort_like_tuples() {
+        let mut s = 13u64;
+        for bits in 0..=52 {
+            let rows: Vec<[u64; 2]> = (0..9000)
+                .map(|i| {
+                    let noise = (lcg(&mut s) % (1 << bits)) as f64 / (1u64 << 52) as f64;
+                    let value = [0.25, 0.5, 0.75][i % 3] * (1.0 + noise);
+                    [f64_key(value), lcg(&mut s) % 3]
+                })
+                .collect();
+            let row = |i: u32| &rows[i as usize];
+            let mut expect: Vec<u32> = (0..9000).collect();
+            expect.sort_by_key(|&i| (row(i), i));
+            let source = (0..9000).map(|i| (i, row(i)[0]));
+            let got = sorted_by_words(source, 9000, |i| row(i)[0], 1, &|i, _| row(i)[1]);
+            assert_eq!(got, expect, "{bits}");
         }
     }
 
