@@ -1,33 +1,33 @@
 # The order in which regular_triangulation_3d returns its tetrahedra, which no documentation promises. Recorded on
-# 2026-12-30 from the Rust code that computes it, unlike small_order.txt and recorded_alpha_native.tsv, which are older and
+# 2026-12-31 from the Rust code that computes it, unlike small_order.txt and recorded_alpha_native.tsv, which are older and
 # are compared without this order. A digest that changes by accident is a mistake. After an intended change, record again:
 # the small line from small_inputs::order_digest(), the others from the first digests that the test print_alpha_lines prints.
 # small <tab> <tab> <digest of every output of small_inputs::snapshot()>;
 # cells|scells <name> <digest of the cells as returned>, for the lines of recorded_alpha_native.tsv with rank 3.
-small		1446ef6eee576400
+small		2bb1edeb499e4612
 cells	tetra	04a95e5b982ce5a6
-cells	six_points_one_hidden	45944248156c0351
-cells	coplanar_weighted_200	24b25f02a2052e63
-cells	uniform_500	0b4c1c6774ec047a
-cells	uniform_weighted_500	b3413bf67f870122
-cells	uniform_hidden_heavy_500	965dcad51a2dabae
-cells	sphere_fixture	1df37ec9fa2926a5
-cells	two_clusters	c05ce01d40bc30b3
-cells	thin_slab	5db90c72693919a7
-cells	offset_1e5	446bf3c129af98ac
-cells	cubic_6	3ebeb20b6be9bc73
-cells	fcc_7	fc7a405e4e1716bc
-cells	bcc_5	246048089f8322df
-cells	cubic_weighted_6	a1e7d2e6fcf5ea75
-cells	huge_weights_inf	6746994f5ea648cf
-cells	huge_weights_nan	fb66930dbfcf666e
-cells	uniform_with_duplicates	922ad0b2acb61f24
-scells	uniform_with_duplicates	90d24c5c1818bfb0
-cells	cubic_with_duplicates	93f15162b3c1563a
-scells	cubic_with_duplicates	17fd70b8777d28ba
-cells	uniform_20000	dd3504edfd209e95
-cells	coplanar_70000	3f3967e80ef70a8a
+cells	six_points_one_hidden	9297fabe6d42c811
+cells	coplanar_weighted_200	6ab3efd045369b43
+cells	uniform_500	cd5e0429a72c1cf6
+cells	uniform_weighted_500	027d0de9ae42b4fa
+cells	uniform_hidden_heavy_500	1bd704a5efe3393a
+cells	sphere_fixture	aee33701ececad65
+cells	two_clusters	0fef03874e6b50c3
+cells	thin_slab	6ed06f0782b61e9f
+cells	offset_1e5	d4eae11530b7e9a0
+cells	cubic_6	5d822c273cf588d3
+cells	fcc_7	4137e5832d56025c
+cells	bcc_5	cf429f6bbf23b21f
+cells	cubic_weighted_6	d14ce7438854fb95
+cells	huge_weights_inf	a589eed0b7c796cf
+cells	huge_weights_nan	e54167523e92600e
+cells	uniform_with_duplicates	2b8a1678633aee84
+scells	uniform_with_duplicates	8324ef1879898c90
+cells	cubic_with_duplicates	b7784d73289eb71a
+scells	cubic_with_duplicates	717c5a8a6489d21a
+cells	uniform_20000	4080d111245a4c79
+cells	coplanar_70000	e3fab2e1bf89e6c6
 cells	gabriel_tetra	04a95e5b982ce5a6
-cells	xorshift_999983	0e68fa3ddf7ad34e
-cells	xorshift_5550123	15001c7187e22036
-cells	xorshift_778899	a4b17339a5326b67
+cells	xorshift_999983	46d2bca5304a36ce
+cells	xorshift_5550123	3132eb9edfbe9976
+cells	xorshift_778899	7be22cbaef129987

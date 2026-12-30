@@ -728,30 +728,38 @@ impl<'a> Tds<'a> {
     }
 
     /// The first tetrahedron and the four hull cells around it: `None` if
-    /// the sites are affinely dependent.
+    /// the sites are affinely dependent. Any four independent sites would do;
+    /// it takes the first of the input, not of the insertion order. A few
+    /// points that hide the others, listed first (a frame) or beside points
+    /// on a line, are then there from the start, where random samples may
+    /// miss them for long.
     fn first_cells(&mut self) -> Result<Option<[u32; 4]>, Error> {
-        let n = self.id.len() as u32;
+        let n = self.pts.len() as u32;
+        let p = |i: u32| &self.pts[i as usize];
         let equal = |b: u32| match self.subsets {
-            Some(s) => s.equal(self.id[0], self.id[b as usize - 1]),
-            None => self.point(1) == self.point(b),
+            Some(s) => s.equal(0, b),
+            None => p(0) == p(b),
         };
-        let Some(b) = (2..=n).find(|&b| !equal(b)) else {
+        let Some(b) = (1..n).find(|&b| !equal(b)) else {
             return Ok(None);
         };
         let collinear = |c: u32| match self.subsets {
-            Some(s) => s.collinear(self.ids([1, b, c])),
-            None => collinear3d(self.point(1), self.point(b), self.point(c)),
+            Some(s) => s.collinear([0, b, c]),
+            None => collinear3d(p(0), p(b), p(c)),
         };
-        let Some(c) = (b + 1..=n).find(|&c| !collinear(c)) else {
+        let Some(c) = (b + 1..n).find(|&c| !collinear(c)) else {
             return Ok(None);
         };
-        let Some((d, s)) = (c + 1..=n)
-            .map(|d| (d, self.orient([1, b, c, d])))
-            .find(|&(_, s)| s != 0)
-        else {
+        let sign = |d: u32| match self.subsets {
+            Some(s) => s.orient([0, b, c, d]),
+            None => orient3d(p(0), p(b), p(c), p(d)),
+        };
+        let Some((d, s)) = (c + 1..n).map(|d| (d, sign(d))).find(|&(_, s)| s != 0) else {
             return Ok(None);
         };
-        let v = if s < 0 { [1, b, d, c] } else { [1, b, c, d] };
+        let v = if s < 0 { [0, b, d, c] } else { [0, b, c, d] };
+        let site = |i: u32| self.id.iter().position(|&x| x == i).map(|v| v as u32 + 1);
+        let v = v.map(|i| site(i).expect("every site is in the order"));
         // Cell 1 + f is beyond face f of cell 0. Its vertices are those of
         // that face in reverse and, second, the vertex at infinity: `at(f)`
         // names them by their place in cell 0.
