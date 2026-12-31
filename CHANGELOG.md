@@ -70,9 +70,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   It is exact there now, as everywhere else.
 - Rust: the bounds that `geometry::circumball::Ball` states for the radius of an
   edge and for squared radii were up to a few units in the last place too small.
-  No containment test was wrong. A thin triangle in the plane whose radius is two
-  units in the last place above that of its longest edge can take the edge's
-  value now, as documented for values within these bounds.
+  No containment test was wrong. Čech and Delaunay–Čech values can change by one
+  or two units in the last place where a simplex is so thin that these bounds
+  cannot tell its radius from that of its longest edge: they decide which of the
+  two it gets.
 
 ## [0.6.0] — npm package `@topolab/tda`
 
