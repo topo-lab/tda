@@ -1714,14 +1714,18 @@ pub fn power_side(facet: &[WeightedPoint], q: &WeightedPoint) -> i32 {
 /// the computed centre and `|x|^2`, which are within `e_c` per component
 /// and `e_r` of the exact ones (adding `2 e_c |d|_1 + 3 e_c^2 + e_r`):
 /// [`finish`] folds all but the `|w_q|` term into `side_a |d|^2 +
-/// side_c`. `None` when the value does not clear the bound.
+/// side_c`. `None` when the value does not clear the bound, and when it is not
+/// finite: a sum on the way can leave the range where the power distance does
+/// not, and has any sign.
 #[inline(always)]
 pub(crate) fn side_filter(f: &Fast, q: &WeightedPoint) -> Option<i32> {
     let d = sub3(&q.p, &f.center);
     let dd = dot(&d, &d);
     let val = (dd - f.shift) - q.w;
     let bound = f.side_a * dd + (f.side_c + gamma(8.0) * INFLATE * q.w.abs());
-    if val > bound {
+    if !val.is_finite() {
+        None
+    } else if val > bound {
         Some(1)
     } else if val < -bound {
         Some(-1)
@@ -2355,6 +2359,42 @@ mod tests {
             found[k - 1][(want + 1) as usize] += 1;
         }
         assert!(found.iter().flatten().all(|&n| n > 500), "{found:?}");
+    }
+
+    /// The weight of the query point is the largest double and the point near
+    /// the sphere: the square of its distance and the weight of the centre can
+    /// add up to more than any double, and the power distance be negative.
+    #[test]
+    fn signs_are_exact_where_a_sum_leaves_the_range() {
+        let a = wp(pow2(458), 0.0, 0.0, 3.5 * pow2(971));
+        let q = wp(pow2(512) * (1.0 - 2.0 * U), 0.0, 0.0, f64::MAX);
+        assert_eq!(power_side(&[a], &q), -1);
+        let mut state = 0xC2B2_AE3D_27D4_EB4Fu64;
+        let mut unit = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / 9_007_199_254_740_992.0
+        };
+        let mut infinite = 0;
+        for trial in 0..20_000 {
+            let axes = 1 + trial % 3;
+            let weight = unit() * pow2(1022 - (trial / 3 % 60) as i32);
+            let radius = (f64::MAX - weight).sqrt();
+            let mut direction = [0.0; 3];
+            direction[..axes].fill_with(&mut unit);
+            let length = dot(&direction, &direction).sqrt();
+            let mut a = wp(0.0, 0.0, 0.0, weight);
+            let mut q = wp(0.0, 0.0, 0.0, f64::MAX);
+            for c in 0..axes {
+                a.p[c] = (unit() - 0.5) * pow2(461 - (trial % 8) as i32);
+                let units = (7.0 * unit()).floor() - 3.0;
+                q.p[c] = radius * direction[c] / length * (1.0 + units * 2.0 * U);
+            }
+            assert_eq!(power_side(&[a], &q), exact::side(&[a], &q), "{a:?} {q:?}");
+            infinite += usize::from((dist2(&q.p, &a.p) + a.w).is_infinite());
+        }
+        assert!(infinite > 8_000, "{infinite}");
     }
 
     /// Whether the points are affinely independent.

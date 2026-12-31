@@ -65,6 +65,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   the volume is less than about 10^-155 of that of a regular simplex of the same
   size, for example because two vertices are that close to each other. They are
   within the documented 2^-44 of the exact value now, as all others are.
+- Rust: the sign of `power_side` could be wrong where a squared distance and a
+  weight add up to more than the largest double but the power distance does not.
+  It is exact there now, as everywhere else.
 
 ## [0.6.0] — npm package `@topolab/tda`
 
