@@ -395,9 +395,14 @@ fn certified([d4, pd4, r, pr]: [f64; 4], bound: f64) -> Option<i32> {
 /// from its entry, the square, two additions, the weights' difference), so a
 /// monomial of r carries 18 instead of the 13 of [`side4h_terms`], and
 /// 20 u times the permanent of the computed `|b_i|^2 + |w_i - w_0|` bounds the
-/// error with margin. Bits that products lose below 2^-1074 add less than
-/// 2^-1060 times the largest of these (or 1): nothing next to a permanent
-/// above `TINY` times it.
+/// error with margin.
+///
+/// This takes coordinates below 2 and weights below 2^994, as the
+/// triangulations scale their points (`exact_range_scale` in `mod.rs`). Then
+/// nothing overflows, and the bits that products lose below 2^-1074 add less
+/// than 2^-1060 times the largest of these sums (or 1): nothing next to a
+/// permanent above `TINY` times it. With larger coordinates they can decide the
+/// sign.
 fn side4h_near(p: [&[f64; 3]; 5], w: Option<&[f64; 5]>) -> Option<i32> {
     let mut size = [0.0; 4];
     let a = std::array::from_fn(|i| {
