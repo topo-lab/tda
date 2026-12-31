@@ -68,6 +68,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Rust: the sign of `power_side` could be wrong where a squared distance and a
   weight add up to more than the largest double but the power distance does not.
   It is exact there now, as everywhere else.
+- Rust: the bounds that `geometry::circumball::Ball` states for the radius of an
+  edge and for squared radii were up to a few units in the last place too small.
+  No containment test was wrong. A thin triangle in the plane whose radius is two
+  units in the last place above that of its longest edge can take the edge's
+  value now, as documented for values within these bounds.
 
 ## [0.6.0] — npm package `@topolab/tda`
 

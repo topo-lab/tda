@@ -63,8 +63,9 @@ fn order(a: &Int, ea: i64, b: &Int, eb: i64) -> Ordering {
     a.shl((ea - e) as u64).compare(&b.shl((eb - e) as u64))
 }
 
-/// Whether the exact radius and centre of the circumscribed ball of the
-/// support of `b` are within the bounds that `b` states, compared in integers.
+/// Whether the exact radius, squared radius and centre of the circumscribed
+/// ball of the support of `b` are within the bounds that `b` states, compared
+/// in integers.
 fn bounds_hold<const D: usize>(p: &[f64], b: &Ball<D>) -> bool {
     let s = &b.support[..b.len];
     let e = grid(p, D, s);
@@ -84,16 +85,21 @@ fn bounds_hold<const D: usize>(p: &[f64], b: &Ball<D>) -> bool {
         (least.signum() < 0 || squares(&least) != Ordering::Greater)
             && squares(&most) != Ordering::Less
     };
+    // Whether x is within the bound of num / den 2^e.
+    let near = |x: f64, bound: f64, num: &Int, den: &Int, e: i64| {
+        let (least, most, g) = ends(x, bound);
+        order(&least.mul(den), g, num, e) != Ordering::Greater
+            && order(&most.mul(den), g, num, e) != Ordering::Less
+    };
     let centre = |c: usize| {
         // p_0 + V^T w / (2 det), times two_det.
         let x = (0..ib.v.len()).fold(ib.p0[c].mul(&two_det), |x, i| {
             x.add(&ib.v[i][c].mul(&ib.w[i]))
         });
-        let (least, most, g) = ends(b.center[c], b.center_error_bound);
-        order(&least.mul(&two_det), g, &x, e) != Ordering::Greater
-            && order(&most.mul(&two_det), g, &x, e) != Ordering::Less
+        near(b.center[c], b.center_error_bound, &x, &two_det, e)
     };
     (b.radius.is_infinite() || radius())
+        && (b.r2.is_infinite() || near(b.r2, b.squared_radius_error_bound, &n, &four_det, 2 * e))
         && (b.center_error_bound.is_infinite() || (0..D).all(centre))
 }
 
@@ -114,9 +120,6 @@ fn check_dim<const D: usize>() {
             exact.radius
         );
         assert!(bounds_hold(&p, &b), "D {D} k {k}: {b:?} ({p:?})");
-        if b.center_error_bound.is_finite() {
-            assert!((b.r2 - exact.r2).abs() <= b.squared_radius_error_bound + U * exact.r2 * 2.0);
-        }
         // Containment agrees with the exact test, on the support (on the
         // sphere), on points nearby and on random points.
         for q in 0..=k as u32 {
@@ -205,6 +208,33 @@ fn the_filter_agrees_with_the_exact_test() {
         let want = exact_contains::<3>(&p, &b.support[..b.len], 3);
         assert_eq!(got, want, "trial {trial}");
     }
+}
+
+/// Lengths whose differences, squares and sums round by up to half a unit in
+/// the last place each.
+#[test]
+fn the_bounds_of_an_edge_hold() {
+    fn check<const D: usize>(seed: u64) {
+        let mut rng = Rng(seed);
+        for _ in 0..20_000 {
+            let mut p = vec![0.0; 2 * D];
+            for c in 0..D {
+                p[c] = (rng.unit() - 0.5) * pow2(-52);
+                let near = rng.unit() * pow2(-((rng.next() % 30) as i32));
+                let size = if c == 0 { 0 } else { rng.next() % 20 };
+                p[D + c] = (1.0 + near) * pow2(-(size as i32));
+            }
+            let b = edge_ball::<D>(&p, 0, 1);
+            assert!(bounds_hold(&p, &b), "{b:?} ({p:?})");
+        }
+    }
+    check::<1>(51);
+    check::<2>(52);
+    check::<3>(53);
+    check::<4>(54);
+    // The radius is off by 2.999 u.
+    let p = [-U, 0.0, 1.000000010536712, 0.00009343871775962847];
+    assert!(bounds_hold(&p, &edge_ball::<2>(&p, 0, 1)));
 }
 
 #[test]

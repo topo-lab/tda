@@ -331,9 +331,9 @@ pub fn edge_ball<const D: usize>(points: &[f64], a: u32, b: u32) -> Ball<D> {
     let mut support = [0u32; SUPPORT_CAP];
     support[0] = a;
     support[1] = b;
-    // d2: each square sees the difference's rounding and its own, the sum
-    // D - 1 more (gamma_(D+1)); squares that underflow are off by at most
-    // 2^-1074 each. r2 = d2 / 4 is exact (d2 >= 2^-1000).
+    // d2: each square sees the difference's rounding twice and its own once,
+    // the sum D - 1 more (gamma_(D+2)); squares that underflow are off by at
+    // most 2^-1074 each. r2 = d2 / 4 is exact (d2 >= 2^-1000).
     let r2 = d2 / 4.0;
     let (radius, radius_error_bound) = edge_radius::<D>(d2);
     Ball {
@@ -342,7 +342,7 @@ pub fn edge_ball<const D: usize>(points: &[f64], a: u32, b: u32) -> Ball<D> {
         center,
         r2,
         center_error_bound: cm * U * INFLATE + 2.0 * TINY,
-        squared_radius_error_bound: (gamma((D + 1) as f64) * r2 + D as f64 * TINY) * INFLATE,
+        squared_radius_error_bound: (gamma((D + 2) as f64) * r2 + D as f64 * TINY) * INFLATE,
         support,
         len: 2,
     }
@@ -350,12 +350,12 @@ pub fn edge_ball<const D: usize>(points: &[f64], a: u32, b: u32) -> Ball<D> {
 }
 
 /// The radius of the ball of an edge with the square `d2` of its length, and
-/// its bound: d2 is within gamma_(D+1) (plus D 2^-1074, below 2^-74 of it), its
+/// its bound: d2 is within gamma_(D+2) (plus D 2^-1074, below 2^-74 of it), its
 /// square root within half that, plus one rounding.
 #[inline(always)]
 fn edge_radius<const D: usize>(d2: f64) -> (f64, f64) {
     let radius = 0.5 * d2.sqrt();
-    let error = (0.5 * gamma((D + 1) as f64) + U) * radius * INFLATE + TINY;
+    let error = (0.5 * gamma((D + 2) as f64) + U) * radius * INFLATE + TINY;
     (radius, error)
 }
 
@@ -1232,7 +1232,9 @@ fn finish<const D: usize>(sc: &Scaled, s: i32, p0: &[f64; D], support: &[u32]) -
             center,
             r2,
             center_error_bound: center_error_bound * INFLATE + 4.0 * TINY,
-            squared_radius_error_bound: sc.delta / (1.0 - sc.delta) * r2 * INFLATE,
+            // `delta` was computed next to 1, where up to 4 u of it are lost.
+            squared_radius_error_bound: (sc.delta / (1.0 - sc.delta) + 4.0 * U) * r2 * INFLATE
+                + TINY,
             support: sup,
             len: support.len(),
         }
