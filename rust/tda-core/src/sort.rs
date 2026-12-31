@@ -180,13 +180,26 @@ pub(crate) fn sorted_by_words(
         start = part.end;
         if part.len() > SHORT {
             let short = from..part.start;
-            words.insert(&mut heads[short.clone()], &mut ids[short]);
+            words.insert(&mut heads[short.clone()], &mut ids[short], &mut pairs);
             words.sort(&mut heads[part.clone()], &mut ids[part], &mut pairs, 0);
             from = start;
         }
     }
-    words.insert(&mut heads[from..], &mut ids[from..]);
+    words.insert(&mut heads[from..], &mut ids[from..], &mut pairs);
     ids
+}
+
+/// Sorts `ids` by `heads`, which move with them, equal ones as they stand: each
+/// from where it stands.
+fn by_insertion(heads: &mut [u32], ids: &mut [u32]) {
+    for k in 1..ids.len() {
+        let (head, id, mut at) = (heads[k], ids[k], k);
+        while at > 0 && head < heads[at - 1] {
+            (heads[at], ids[at]) = (heads[at - 1], ids[at - 1]);
+            at -= 1;
+        }
+        (heads[at], ids[at]) = (head, id);
+    }
 }
 
 /// Sorts `ids` by `heads`, which move with them, equal ones as they stand: in a
@@ -232,14 +245,11 @@ struct Words<'a> {
 }
 
 impl Words<'_> {
-    /// The words in halves, but for the first, and at last the id.
+    /// The key and the words in halves, but for the first.
     fn half(&self, id: u32, k: usize) -> u32 {
         match k {
             0 => (self.key)(id) as u32,
-            k if k <= 2 * self.words => {
-                ((self.word)(id, (k - 1) / 2) >> [32, 0][(k - 1) % 2]) as u32
-            }
-            _ => id,
+            k => ((self.word)(id, (k - 1) / 2) >> [32, 0][(k - 1) % 2]) as u32,
         }
     }
 
@@ -250,32 +260,21 @@ impl Words<'_> {
         order.unwrap_or(a.cmp(&b)).is_lt()
     }
 
-    /// Sorts `ids` by `heads`, which move with them, and where these are equal by
-    /// everything else, each from where it stands.
-    fn insert(&self, heads: &mut [u32], ids: &mut [u32]) {
-        for k in 1..ids.len() {
-            let (head, id, mut at) = (heads[k], ids[k], k);
-            while at > 0
-                && head <= heads[at - 1]
-                && (head < heads[at - 1] || self.is_before(id, ids[at - 1]))
-            {
-                (heads[at], ids[at]) = (heads[at - 1], ids[at - 1]);
-                at -= 1;
-            }
-            (heads[at], ids[at]) = (head, id);
-        }
+    /// Sorts `ids` by `heads`, which move with them, each from where it stands, and
+    /// where these are equal by everything else.
+    fn insert(&self, heads: &mut [u32], ids: &mut [u32], pairs: &mut Vec<u64>) {
+        by_insertion(heads, ids);
+        self.sort_equal(heads, ids, pairs, 0);
     }
 
     /// Sorts `ids` by `heads`, which move with them, and where these are equal
     /// by the halves from `next` on. `pairs` is room to work in.
     fn sort(&self, heads: &mut [u32], ids: &mut [u32], pairs: &mut Vec<u64>, next: usize) {
-        let n = ids.len();
-        if n <= SHORT {
-            return self.insert(heads, ids);
-        }
-        // (Often they ascend: equal ones, and at last the ids.)
-        if heads.windows(2).any(|pair| pair[0] > pair[1]) {
-            if n > RADIX {
+        if ids.len() <= SHORT {
+            by_insertion(heads, ids);
+        } else if heads.windows(2).any(|pair| pair[0] > pair[1]) {
+            // (Often they do ascend: all are equal.)
+            if ids.len() > RADIX {
                 by_digits(heads, ids, pairs);
             } else {
                 // (Too few for the tables.)
@@ -288,22 +287,33 @@ impl Words<'_> {
                 }
             }
         }
-        let mut start = 0;
-        for end in 1..=n {
-            if end < n && heads[end] == heads[start] {
-                continue;
-            }
-            let run = start..end;
-            start = end;
-            if run.len() > 1 {
-                let (heads, ids) = (&mut heads[run.clone()], &mut ids[run]);
+        self.sort_equal(heads, ids, pairs, next);
+    }
+
+    /// Sorts the ids with equal heads, which are next to each other, by the halves
+    /// from `next` on, each looked up once: symmetric inputs have many values that
+    /// are equal or differ only by rounding.
+    fn sort_equal(&self, heads: &mut [u32], ids: &mut [u32], pairs: &mut Vec<u64>, next: usize) {
+        let mut ids = ids;
+        for heads in heads.chunk_by_mut(|a, b| a == b) {
+            let (some, rest) = { ids }.split_at_mut(heads.len());
+            ids = rest;
+            match some {
+                [_] => {}
                 // (Two are compared but once.)
-                if ids.len() > 2 {
-                    for (head, &id) in heads.iter_mut().zip(&*ids) {
-                        *head = self.half(id, next);
+                [a, b] => {
+                    if self.is_before(*b, *a) {
+                        std::mem::swap(a, b);
                     }
                 }
-                self.sort(heads, ids, pairs, next + 1);
+                // (Only the ids are left, and they often ascend.)
+                _ if next > 2 * self.words => some.sort_unstable(),
+                _ => {
+                    for (head, &id) in heads.iter_mut().zip(&*some) {
+                        *head = self.half(id, next);
+                    }
+                    self.sort(heads, some, pairs, next + 1);
+                }
             }
         }
     }
