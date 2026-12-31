@@ -65,8 +65,8 @@
 //!    k u / (1 - k u)` of its absolute-value program ([25](https://topolab.ai/tda/docs/references/#higham-2002),
 //!    §3.1 and Lemma 3.3), plus an absolute term for underflow; a sum of
 //!    squares of quantities each known within `e` is within `sum e (2 |y| +
-//!    e)` plus its own roundings. If `r^2` is certified within 1.5 2^-44,
-//!    the radius `sqrt(r^2)` is within 2^-44.
+//!    e)` plus its own roundings and underflows. If `r^2` is certified within
+//!    1.5 2^-44, the radius `sqrt(r^2)` is within 2^-44.
 //! 2. The same formulas in double-double on the exact differences (unit
 //!    2^-100 per operation; [27](https://topolab.ai/tda/docs/references/#joldes-muller-and-popescu-2017)), the same kind of bound.
 //! 3. Exact integers ([`super::exact_int`]): every coordinate is an integer
@@ -135,7 +135,9 @@ const INFLATE: f64 = 1.0 + 1.0 / 1_099_511_627_776.0; // 1 + 2^-40
 /// The absolute term for underflow in scaled units (every scaled difference
 /// below 2): a product that underflows is off by at most 2^-1074, its
 /// cofactors in these formulas are below 2^20, over fewer than 2^10
-/// operations.
+/// operations. The products of the last step, the squares in `N` and `den`,
+/// have no cofactor: the bounds of the two sums count 2^-1000 for them. (For a
+/// thin simplex they underflow long before the area or the volume does.)
 const ABS_UNIT: f64 = 9.332636185032189e-302; // 2^-1000
 
 /// 2^-1021 and 2^1023: a radius in this range is returned within the
@@ -996,14 +998,14 @@ fn tier1<const D: usize, const K: usize>(
         n += t.y[s] * t.y[s];
         en += e * (2.0 * t.y[s].abs() + e);
     }
-    en += gamma(ns as f64) * n;
+    en += gamma(ns as f64) * n + ABS_UNIT;
     let (mut den, mut eden) = (0.0f64, 0.0f64);
     for s in 0..nt {
         let e = gw * ta.dt[s].0 + ABS_UNIT;
         den += t.dt[s] * t.dt[s];
         eden += e * (2.0 * t.dt[s].abs() + e);
     }
-    eden += gamma(nt as f64) * den;
+    eden += gamma(nt as f64) * den + ABS_UNIT;
     en *= INFLATE;
     eden *= INFLATE;
     if !(en < 0.5 * n) || !(eden < 0.5 * den) {
@@ -1148,14 +1150,14 @@ fn tier2(
         n = n.add(t.y[s].mul(t.y[s]));
         en += e * (2.0 * t.y[s].0.abs() * (1.0 + 4.0 * U) + e);
     }
-    en += gamma_dd(ns as f64) * n.0.abs() * (1.0 + 4.0 * U);
+    en += gamma_dd(ns as f64) * n.0.abs() * (1.0 + 4.0 * U) + ABS_UNIT;
     let (mut den, mut eden) = (Dd(0.0, 0.0), 0.0f64);
     for s in 0..nt {
         let e = gw * ta.dt[s].0 + ABS_UNIT;
         den = den.add(t.dt[s].mul(t.dt[s]));
         eden += e * (2.0 * t.dt[s].0.abs() * (1.0 + 4.0 * U) + e);
     }
-    eden += gamma_dd(nt as f64) * den.0.abs() * (1.0 + 4.0 * U);
+    eden += gamma_dd(nt as f64) * den.0.abs() * (1.0 + 4.0 * U) + ABS_UNIT;
     en *= INFLATE;
     eden *= INFLATE;
     if !(en < 0.5 * n.0) || !(eden < 0.5 * den.0) {

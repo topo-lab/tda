@@ -59,10 +59,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- The squared radius of a triangle or a tetrahedron in space with two vertices
-  closer to each other than about 10^-155 of its size could be wrong, at worst in
-  its first digit. It is within the documented 2^-44 of the exact value now, as
-  all others are.
+- The radius of an extremely thin simplex could be wrong, at worst in its first
+  digit: the squared radii of triangles and tetrahedra in space, and the radii in
+  Čech and Delaunay–Čech complexes in two to four dimensions, where the area or
+  the volume is less than about 10^-155 of that of a regular simplex of the same
+  size, for example because two vertices are that close to each other. They are
+  within the documented 2^-44 of the exact value now, as all others are.
 
 ## [0.6.0] — npm package `@topolab/tda`
 

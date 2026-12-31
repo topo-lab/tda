@@ -57,6 +57,46 @@ fn corpus<const D: usize>(seed: u64, count: usize) -> Vec<(usize, Vec<f64>)> {
     out
 }
 
+/// The order of `a 2^ea` and `b 2^eb`.
+fn order(a: &Int, ea: i64, b: &Int, eb: i64) -> Ordering {
+    let e = ea.min(eb);
+    a.shl((ea - e) as u64).compare(&b.shl((eb - e) as u64))
+}
+
+/// Whether the exact radius and centre of the circumscribed ball of the
+/// support of `b` are within the bounds that `b` states, compared in integers.
+fn bounds_hold<const D: usize>(p: &[f64], b: &Ball<D>) -> bool {
+    let s = &b.support[..b.len];
+    let e = grid(p, D, s);
+    let ib = iball(p, D, s, e);
+    // r^2 = n / four_det 2^(2 e).
+    let (n, four_det) = (idot(&ib.b, &ib.w), ib.det.shl(2));
+    let two_det = ib.det.shl(1);
+    // x - bound and x + bound as integers times 2^g.
+    let ends = |x: f64, bound: f64| {
+        let g = low_exponent(x).min(low_exponent(bound));
+        let (x, bound) = (Int::from_f64_at(x, g), Int::from_f64_at(bound, g));
+        (x.sub(&bound), x.add(&bound), g)
+    };
+    let radius = || {
+        let (least, most, g) = ends(b.radius, b.radius_error_bound);
+        let squares = |x: &Int| order(&x.mul(x).mul(&four_det), 2 * g, &n, 2 * e);
+        (least.signum() < 0 || squares(&least) != Ordering::Greater)
+            && squares(&most) != Ordering::Less
+    };
+    let centre = |c: usize| {
+        // p_0 + V^T w / (2 det), times two_det.
+        let x = (0..ib.v.len()).fold(ib.p0[c].mul(&two_det), |x, i| {
+            x.add(&ib.v[i][c].mul(&ib.w[i]))
+        });
+        let (least, most, g) = ends(b.center[c], b.center_error_bound);
+        order(&least.mul(&two_det), g, &x, e) != Ordering::Greater
+            && order(&most.mul(&two_det), g, &x, e) != Ordering::Less
+    };
+    (b.radius.is_infinite() || radius())
+        && (b.center_error_bound.is_infinite() || (0..D).all(centre))
+}
+
 fn check_dim<const D: usize>() {
     for (k, p) in corpus::<D>(D as u64, 3000) {
         let s: Vec<u32> = (0..=k as u32).collect();
@@ -73,15 +113,8 @@ fn check_dim<const D: usize>() {
             b.radius,
             exact.radius
         );
-        // The filter's bounds hold: the exact centre and r2 are within them.
+        assert!(bounds_hold(&p, &b), "D {D} k {k}: {b:?} ({p:?})");
         if b.center_error_bound.is_finite() {
-            for c in 0..D {
-                assert!(
-                    (b.center[c] - exact.center[c]).abs()
-                        <= b.center_error_bound + U * exact.center[c].abs() * 2.0,
-                    "D {D} k {k}: centre"
-                );
-            }
             assert!((b.r2 - exact.r2).abs() <= b.squared_radius_error_bound + U * exact.r2 * 2.0);
         }
         // Containment agrees with the exact test, on the support (on the
@@ -97,6 +130,60 @@ fn tiers_are_within_the_bound_of_the_exact_ball() {
     check_dim::<2>();
     check_dim::<3>();
     check_dim::<4>();
+}
+
+/// Simplices so thin that the square of their area or volume has few bits left
+/// above the least double, or none, while that of every length has all.
+#[test]
+fn needles_keep_their_radii_and_bounds() {
+    fn check<const D: usize>(seed: u64) {
+        let mut rng = Rng(seed);
+        for trial in 0..2_000 {
+            // Coordinates of ordinary size on the first axes and short ones on
+            // the others, so that every minor of order k has `thin` factors
+            // that are short.
+            let k = 2 + trial % (D - 1);
+            let thin = 1 + trial / 3 % (k - 1);
+            let long = k - thin;
+            let depth = match trial / 9 % 4 {
+                0 => rng.next() % 1075,
+                _ => (540 - rng.next() % 30) / thin as u64,
+            } as i32;
+            let whole = trial % 5 < 2;
+            let mut p: Vec<f64> = (0..(k + 1) * D)
+                .map(|_| rng.unit())
+                .map(|x| if whole { (8.0 * x).floor() } else { x })
+                .collect();
+            let scale = [0, 300, -300][trial / 36 % 3];
+            for (i, x) in p.iter_mut().enumerate() {
+                *x = scale2(*x, if i % D < long { scale } else { scale - depth });
+            }
+            // Mostly, the first two vertices are near each other.
+            if rng.next() % 4 > 0 {
+                p.copy_within(..long, D);
+            }
+            let s: Vec<u32> = (0..=k as u32).collect();
+            let e = grid(&p, D, &s);
+            let ib = iball(&p, D, &s, e);
+            if ib.det.is_zero() {
+                continue;
+            }
+            let exact: Ball<D> = ball_of_iball(&p, D, &s, &ib, e).into();
+            let b = circumball::<D>(&p, &s);
+            assert!(
+                rel(b.radius, exact.radius) <= RADIUS_RELATIVE_BOUND && bounds_hold(&p, &b),
+                "D {D} k {k}: {b:?}, exact radius {} ({p:?})",
+                exact.radius
+            );
+        }
+    }
+    check::<2>(41);
+    check::<3>(42);
+    check::<4>(43);
+    // The square of twice the area is 6.25 times 2^-1074, which rounds to 6.
+    let t = pow2(-536);
+    let b = circumball::<2>(&[0.0, 0.0, 0.0, t, 1.25, 0.5 * t], &[0, 1, 2]);
+    assert_eq!(b.radius, 0.625);
 }
 
 #[test]
