@@ -63,8 +63,8 @@
 //! (below 1e-250), the vector is zero and decides nothing.
 //!
 //! The sites of [`super::subset`] have coordinates that are rounded
-//! themselves: their `slack` is infinite, and every test is
-//! [`SubsetSites`]' own.
+//! themselves: their cells have no planes (zeros, and an infinite `slack`), and
+//! every test is [`SubsetSites`]' own.
 
 use super::glue::FacePairs;
 use super::predicates::{
@@ -853,6 +853,9 @@ impl<'a> Tds<'a> {
         self.dead.clear();
         self.dead.push(t << 2);
         self.rim.clear();
+        if self.subsets.is_some() {
+            return self.cavity_of_subset(p);
+        }
         // Every cell of the zone is looked at through its three faces other
         // than the one it was reached by: the first cell has none such, and
         // its face 0 comes first.
@@ -869,6 +872,18 @@ impl<'a> Tds<'a> {
         }
     }
 
+    /// [`Tds::cavity`] for a subset site: there are no planes to ask first.
+    fn cavity_of_subset(&mut self, p: u32) {
+        self.place(self.dead[0], p, None);
+        let mut head = 0;
+        while let Some(&from) = self.dead.get(head) {
+            head += 1;
+            for j in 1..4 {
+                self.place((from & !3) | (from.wrapping_add(j) & 3), p, None);
+            }
+        }
+    }
+
     /// Settles the faces that the stored planes leave undecided: two at a time
     /// by the filter in doubles, whose bound follows every product, and what
     /// it leaves by the exact stages.
@@ -880,7 +895,7 @@ impl<'a> Tds<'a> {
             let t = self.behind(face) >> 2;
             // (Even stamps: also true for the mark `stamp + 1`.)
             let known = self.test[t as usize].mark & !1 == self.stamp;
-            if known || self.subsets.is_some() || self.hull_face(t).is_some() {
+            if known || self.hull_face(t).is_some() {
                 self.place(face, p, None);
             } else if let Some((other, u)) = waiting.take() {
                 self.stats.predicates.side4h_calls += 2;
@@ -1020,10 +1035,12 @@ impl<'a> Tds<'a> {
         } else {
             self.glue_many(p);
         }
-        if hull {
-            self.planes::<true>(q);
-        } else {
-            self.planes::<false>(q);
+        if self.subsets.is_none() {
+            if hull {
+                self.planes::<true>(q);
+            } else {
+                self.planes::<false>(q);
+            }
         }
         Ok(self.slots[new - 1])
     }
