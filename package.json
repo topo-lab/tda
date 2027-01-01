@@ -101,7 +101,7 @@
   "homepage": "https://topolab.ai/tda/docs/",
   "sideEffects": false,
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "c8": "^12.0.0",
     "cypress": "16.5.1",
     "esbuild": "0.28.2",
