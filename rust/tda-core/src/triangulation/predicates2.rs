@@ -54,8 +54,9 @@
 //! this triangulation). The 3D rule is consistent, and this 2D rule is its
 //! 2D analogue.
 
-use super::expansion::fixed::{diff, mul, mul2, negate, sign, sum};
-use super::predicates::{height_diff, lexicographic_desc, Lift, Tie};
+use super::expansion::fixed::{diff, mul2, negate, sign, sum};
+use super::grid;
+use super::predicates::{lexicographic_desc, Lift, Tie};
 
 /// Unit roundoff of a double, 2^-53.
 const U: f64 = 1.1102230246251565e-16;
@@ -267,6 +268,8 @@ fn cascade(
 
 /// Exact side3h with the tie rule `rule` and direction `lift.tie`; `idx`
 /// are the priorities of p0..p3 (a smaller index is perturbed more).
+/// (Out of line: the filter before it belongs into the caller's loop.)
+#[inline(never)]
 pub(crate) fn side3h_exact(
     p: [&[f64; 2]; 4],
     q: [&[f64; 4]; 4],
@@ -274,143 +277,25 @@ pub(crate) fn side3h_exact(
     rule: TieRule,
     lift: Lift,
 ) -> i32 {
-    if !lift.expansions {
-        return side3h_exact_int(p, q, idx, rule, lift);
-    }
-    let row = |q: &[f64; 2]| [E2::diff(q[0], p[0][0]), E2::diff(q[1], p[0][1])];
-    let a1 = row(p[1]);
-    let a2 = row(p[2]);
-    let a3 = row(p[3]);
-    let mut d = [[0.0; 16]; 3];
-    let mut dn = [0usize; 3];
-    dn[0] = minor(&a2[0], &a3[1], &a3[0], &a2[1], &mut d[0]);
-    dn[1] = minor(&a1[0], &a3[1], &a3[0], &a1[1], &mut d[1]);
-    dn[2] = minor(&a1[0], &a2[1], &a2[0], &a1[1], &mut d[2]);
-    let s3 = sign(&d[2][..dn[2]]);
+    let s = grid::lifted2(p, q, lift.weighted);
     // The triangulation never tests a flat triangle (its cells are
     // positively oriented in exact arithmetic on the input), so this is a
     // guard: answer "no conflict" rather than abort.
-    if s3 == 0 {
+    if s.oriented == 0 {
         return -1;
     }
-    // r = D1 a13 - D2 a23 + D3 a33 with a_k3 = h0 - hk exact.
-    let mut hd = [[0.0f64; 16]; 3];
-    let mut hn = [0usize; 3];
-    for k in 0..3 {
-        hn[k] = height_diff(q[0], q[k + 1], lift.weighted, &mut hd[k]);
+    if s.r != 0 {
+        return s.oriented * s.r;
     }
-    let mut u = [[0.0f64; 512]; 3];
-    let mut un = [0usize; 3];
-    let mut acc = [0.0f64; 512];
-    let mut tmp = [0.0f64; 32];
-    for k in 0..3 {
-        un[k] = mul(
-            &d[k][..dn[k]],
-            &hd[k][..hn[k]],
-            &mut u[k],
-            &mut acc,
-            &mut tmp,
-        );
-    }
-    negate(&mut u[1][..un[1]]);
-    let mut s12 = [0.0; 1024];
-    let n12 = sum(&u[0][..un[0]], &u[1][..un[1]], &mut s12);
-    let mut r = [0.0; 1536];
-    let nr = sum(&s12[..n12], &u[2][..un[2]], &mut r);
-    let rs = sign(&r[..nr]);
-    if rs != 0 {
-        return s3 * rs;
-    }
-    let s1 = sign(&d[0][..dn[0]]);
-    let s2 = sign(&d[1][..dn[1]]);
-    // z = Delta2 - Delta1 -/+ Delta3
-    let z = |plus_d3: bool| {
-        let mut n1 = [0.0; 16];
-        n1[..dn[0]].copy_from_slice(&d[0][..dn[0]]);
-        negate(&mut n1[..dn[0]]);
-        let mut d3 = [0.0; 16];
-        d3[..dn[2]].copy_from_slice(&d[2][..dn[2]]);
-        if !plus_d3 {
-            negate(&mut d3[..dn[2]]);
-        }
-        let mut z1 = [0.0; 32];
-        let a = sum(&d[1][..dn[1]], &n1[..dn[0]], &mut z1);
-        let mut z = [0.0; 48];
-        let b = sum(&z1[..a], &d3[..dn[2]], &mut z);
-        sign(&z[..b])
-    };
-    cascade(q, &idx, s3, rule, lift.tie, |k, rule| match (k, rule) {
-        (0, TieRule::Consistent) => z(false),
-        #[cfg(test)]
-        (0, TieRule::Geogram) => z(true),
-        (1, _) => s1,
-        _ => -s2,
-    })
-}
-
-/// [`side3h_exact`] in arbitrary-precision integers (coordinates on the
-/// grid 2^e of the four sites' lowest set bit, weights on 2^(2e)), for
-/// inputs outside the expansions' range.
-fn side3h_exact_int(
-    p: [&[f64; 2]; 4],
-    q: [&[f64; 4]; 4],
-    idx: [u32; 4],
-    rule: TieRule,
-    lift: Lift,
-) -> i32 {
-    use crate::geometry::exact_int::{low_exponent, Int};
-    let mut e = i64::MAX;
-    for site in q {
-        for &x in &site[..3] {
-            if x != 0.0 {
-                e = e.min(low_exponent(x));
+    cascade(q, &idx, s.oriented, rule, lift.tie, |k, rule| {
+        match (k, rule) {
+            #[cfg(test)]
+            (0, TieRule::Geogram) => {
+                let ([d1, d2, d3], _) = reference::side3h_terms(p, q);
+                d2.sub(&d1).add(&d3).sign()
             }
+            _ => s.minus_dr[k],
         }
-        if lift.weighted && site[3] != 0.0 {
-            e = e.min(low_exponent(site[3]).div_euclid(2));
-        }
-    }
-    if e == i64::MAX {
-        e = 0;
-    }
-    let c: Vec<[Int; 2]> =
-        memory_phase::capacity_collect!(p.iter().map(|x| x.map(|x| Int::from_f64_at(x, e))));
-    let c3: Vec<[Int; 3]> = memory_phase::capacity_collect!(q
-        .iter()
-        .map(|x| std::array::from_fn(|d| Int::from_f64_at(x[d], e))));
-    let a: Vec<[Int; 2]> = memory_phase::capacity_collect!(
-        (1..4).map(|i| std::array::from_fn(|d| c[i][d].sub(&c[0][d])))
-    );
-    let det2 = |x: &[Int; 2], y: &[Int; 2]| x[0].mul(&y[1]).sub(&x[1].mul(&y[0]));
-    let dl = [det2(&a[1], &a[2]), det2(&a[0], &a[2]), det2(&a[0], &a[1])];
-    let s3 = dl[2].signum();
-    if s3 == 0 {
-        return -1;
-    }
-    let height = |i: usize| -> Int {
-        let mut h = c3[i][0]
-            .mul(&c3[i][0])
-            .add(&c3[i][1].mul(&c3[i][1]))
-            .add(&c3[i][2].mul(&c3[i][2]));
-        if lift.weighted {
-            h = h.sub(&Int::from_f64_at(q[i][3], 2 * e));
-        }
-        h
-    };
-    let h: Vec<Int> = memory_phase::capacity_collect!((0..4).map(height));
-    let r = dl[0]
-        .mul(&h[0].sub(&h[1]))
-        .sub(&dl[1].mul(&h[0].sub(&h[2])))
-        .add(&dl[2].mul(&h[0].sub(&h[3])));
-    if r.signum() != 0 {
-        return s3 * r.signum();
-    }
-    cascade(q, &idx, s3, rule, lift.tie, |k, rule| match (k, rule) {
-        (0, TieRule::Consistent) => dl[1].sub(&dl[0]).sub(&dl[2]).signum(),
-        #[cfg(test)]
-        (0, TieRule::Geogram) => dl[1].sub(&dl[0]).add(&dl[2]).signum(),
-        (1, _) => dl[0].signum(),
-        _ => -dl[1].signum(),
     })
 }
 
@@ -536,12 +421,8 @@ mod tests {
         }
     }
 
-    fn lift(weighted: bool, tie: Tie, expansions: bool) -> Lift {
-        Lift {
-            weighted,
-            tie,
-            expansions,
-        }
+    fn lift(weighted: bool, tie: Tie) -> Lift {
+        Lift { weighted, tie }
     }
 
     /// Planar sites `[u, v, 0, w]` and their points.
@@ -564,35 +445,18 @@ mod tests {
             assert_eq!(s, if sites[1][0] == 0. { 0 } else { -1 });
         }
         let square = [[0., 0.], [1., 0.], [0., 1.], [1., 1.]];
-        for expansions in [false, true] {
-            for (p, signs) in [(square, [1, -1, -1, 1]), ([[0.; 2]; 4], [-1; 4])] {
-                let q = planar(&p, [0.; 4]);
-                for (first, expected) in signs.into_iter().enumerate() {
-                    let mut idx = [0, 1, 2, 3];
-                    idx.swap(0, first);
-                    let pp = [&p[0], &p[1], &p[2], &p[3]];
-                    let qq = [&q[0], &q[1], &q[2], &q[3]];
-                    assert_eq!(
-                        side3h_exact(
-                            pp,
-                            qq,
-                            idx,
-                            TieRule::Consistent,
-                            lift(false, Tie::Lower, expansions)
-                        ),
-                        expected
-                    );
-                    assert_eq!(
-                        side3h_exact(
-                            pp,
-                            qq,
-                            idx,
-                            TieRule::Geogram,
-                            lift(false, Tie::Lower, expansions)
-                        ),
-                        if first == 3 { -1 } else { expected }
-                    );
-                }
+        let l = lift(false, Tie::Lower);
+        for (p, signs) in [(square, [1, -1, -1, 1]), ([[0.; 2]; 4], [-1; 4])] {
+            let q = planar(&p, [0.; 4]);
+            for (first, expected) in signs.into_iter().enumerate() {
+                let mut idx = [0, 1, 2, 3];
+                idx.swap(0, first);
+                let (pp, qq) = (p.each_ref(), q.each_ref());
+                assert_eq!(side3h_exact(pp, qq, idx, TieRule::Consistent, l), expected);
+                assert_eq!(
+                    side3h_exact(pp, qq, idx, TieRule::Geogram, l),
+                    if first == 3 { -1 } else { expected }
+                );
             }
         }
     }
@@ -649,19 +513,17 @@ mod tests {
                 assert_eq!(s, reference::side3h(refs, qr), "case {i}");
             }
             for tie in [Tie::Lower, Tie::Raise] {
-                for expansions in [true, false] {
-                    assert_eq!(
-                        side3h_sos(
-                            refs,
-                            qr,
-                            [0, 1, 2, 3],
-                            TieRule::Consistent,
-                            lift(weighted, tie, expansions)
-                        ),
-                        reference::side3h_sos(refs, qr, [0, 1, 2, 3], tie),
-                        "case {i}"
-                    );
-                }
+                assert_eq!(
+                    side3h_sos(
+                        refs,
+                        qr,
+                        [0, 1, 2, 3],
+                        TieRule::Consistent,
+                        lift(weighted, tie)
+                    ),
+                    reference::side3h_sos(refs, qr, [0, 1, 2, 3], tie),
+                    "case {i}"
+                );
             }
         }
         assert!(certified > 1000);
@@ -722,7 +584,7 @@ mod tests {
     #[test]
     fn exact_path_and_perturbation_match_the_definition() {
         // Integer points (exact ties) with quarter weights, random priorities,
-        // both tie directions, expansions and integers.
+        // both tie directions.
         let mut rng = Rng(271828);
         let mut ties = 0;
         for i in 0..100_000 {
@@ -753,18 +615,10 @@ mod tests {
             for tie in [Tie::Lower, Tie::Raise] {
                 let want = reference::side3h_sos(r, qr, idx, tie);
                 assert_ne!(want, 0);
-                for expansions in [true, false] {
-                    let l = lift(weighted, tie, expansions);
-                    assert_eq!(
-                        side3h_exact(r, qr, idx, TieRule::Consistent, l),
-                        want,
-                        "case {i}"
-                    );
-                    assert_eq!(
-                        side3h_sos(r, qr, idx, TieRule::Consistent, l),
-                        want,
-                        "case {i}"
-                    );
+                let l = lift(weighted, tie);
+                for side in [side3h_exact, side3h_sos] {
+                    let got = side(r, qr, idx, TieRule::Consistent, l);
+                    assert_eq!(got, want, "case {i}");
                 }
             }
         }
@@ -809,13 +663,7 @@ mod tests {
                     continue;
                 }
                 let tie = if i % 3 == 0 { Tie::Lower } else { Tie::Raise };
-                let s = side3h_sos(
-                    pr,
-                    qr,
-                    idx,
-                    TieRule::Consistent,
-                    lift(weighted, tie, i % 5 != 0),
-                );
+                let s = side3h_sos(pr, qr, idx, TieRule::Consistent, lift(weighted, tie));
                 answers.push(s);
                 decided[usize::from(reference::side3h(pr, qr) == 0)] += 1;
             }
@@ -834,7 +682,7 @@ mod tests {
         // sign(Delta2 - Delta1 + Delta3) != sign(Delta2 - Delta1 - Delta3).
         let mut rng = Rng(161803);
         let (mut same, mut differ_p0, mut differ_p3) = (0, 0, 0);
-        let l = lift(false, Tie::Lower, true);
+        let l = lift(false, Tie::Lower);
         for _ in 0..200_000 {
             let mut p = [[0.0f64; 2]; 4];
             for k in 0..4 {

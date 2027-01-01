@@ -258,10 +258,11 @@ enclosing ball in rational arithmetic (`num-bigint`, test-only), by brute
 force over the affinely independent subsets (Cramer's rule on the Gram
 system), and the nearest double of its radius by exact comparisons of
 squared midpoints. `rust/tda-core/tests/cech_accuracy.rs` checks both
-builders on 50 clouds (uniform in 1 to 4 dimensions, near-collinear,
+builders on 53 clouds (uniform in 1 to 4 dimensions, near-collinear,
 near-cocircular and near-cospherical with noise 1e-12 and 1e-15, a thin
 sheet, integer and 0.1-spaced lattices in 2 to 4 dimensions, FCC, 12
-integer points on a circle, acute needle triangles, clouds at 1e6 and 1e12,
+integer points on a circle, acute needle triangles, acute simplices in 2 to
+4 dimensions with one edge of 2^-513 to 2^-537, clouds at 1e6 and 1e12,
 clouds scaled by 2^-1070 to 2^1020 in 2 to 4 dimensions, coordinates up to
 2^1023 in magnitude): every value, the full Čech complex at the cutoff
 (every simplex all of whose allowed values are at most the cutoff, and only

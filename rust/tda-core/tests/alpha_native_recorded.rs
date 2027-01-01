@@ -11,7 +11,9 @@
 //! * `cgal_alpha.tsv`: the CGAL-backed build's simplices and values as
 //!   bits; the same simplices and values within 1e-9 (1 + |value|).
 //!
-//! Every comparison with the recording is on the bits.
+//! Every comparison with the recording is on the bits. The order in which the
+//! tetrahedra are returned is compared with
+//! `fixtures/triangulation/tetrahedra_order.tsv`, a later recording.
 //!
 //! [`recorded_inputs_are_within_the_contract`] checks every value against
 //! the exact reference (`tests/exact_reference/`) within 2^-44, every
@@ -36,6 +38,7 @@ use topolab_tda::alpha::{alpha_bulk, Filtration};
 use topolab_tda::triangulation::{regular_triangulation_3d, Options3};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/recorded_alpha_native.tsv");
+const TETRAHEDRA: &str = include_str!("fixtures/triangulation/tetrahedra_order.tsv");
 
 /// The fixture's `# before` lines other than `psphere`.
 const DELIBERATE_LINES: usize = 122 + 14 + DELIBERATE_DCECH_BENCH_LINES;
@@ -55,90 +58,19 @@ fn sphere() -> Vec<f64> {
     bits_list(r[1])
 }
 
-/// The recorder's two cells digests: rank, surviving point, hidden flags,
-/// then the cells as returned (raw) or sorted.
-fn cells_digests(c: &Cells) -> (u64, u64) {
-    let mut raw = Fnv::new();
-    let mut sorted = Fnv::new();
-    for h in [&mut raw, &mut sorted] {
-        h.u64(u64::from(c.rank));
-        h.u64(u64::from(c.best));
-        h.u64(c.hidden.len() as u64);
-        for &x in &c.hidden {
-            h.u64(u64::from(x));
-        }
-    }
-    raw.u64(c.cells.len() as u64);
-    for &v in &c.cells {
-        raw.u64(u64::from(v));
-    }
-    let m = c.rank as usize + 1;
-    let mut cells: Vec<Vec<u32>> = if c.rank > 0 {
-        c.cells
-            .chunks_exact(m)
-            .map(|x| {
-                let mut x = x.to_vec();
-                x.sort_unstable();
-                x
-            })
-            .collect()
+/// The cells of a `cells` or `scells` line: sorted, and as returned. The order
+/// in which tetrahedra are returned is recorded in [`TETRAHEDRA`] instead.
+fn check_cells(c: &Cells, line: &[&str]) {
+    let (raw, sorted) = cells_digests(c);
+    assert_eq!(sorted, hex64(line[3]), "{line:?}: the triangulation stage");
+    let order = if c.rank == 3 {
+        let tetrahedra = rows(TETRAHEDRA);
+        let own = tetrahedra.iter().find(|r| r[..2] == line[..2]);
+        own.unwrap_or_else(|| panic!("{line:?}: no recorded order"))[2]
     } else {
-        Vec::new()
+        line[2]
     };
-    cells.sort();
-    sorted.u64(cells.len() as u64);
-    for cell in &cells {
-        for &v in cell {
-            sorted.u64(u64::from(v));
-        }
-    }
-    (raw.0, sorted.0)
-}
-
-/// Shared triangulation of input with exact duplicates: the distinct points triangulated, each group
-/// of coincident points represented by its first copy (even groups) or its
-/// last (odd ones), the other copies hidden.
-fn duplicate_cells(coords: &[f64]) -> Cells {
-    let n = coords.len() / 4;
-    let mut groups: BTreeMap<[u64; 4], Vec<u32>> = BTreeMap::new();
-    let mut order: Vec<[u64; 4]> = Vec::new();
-    for i in 0..n {
-        let key = [
-            coords[4 * i].to_bits(),
-            coords[4 * i + 1].to_bits(),
-            coords[4 * i + 2].to_bits(),
-            coords[4 * i + 3].to_bits(),
-        ];
-        let g = groups.entry(key).or_default();
-        if g.is_empty() {
-            order.push(key);
-        }
-        g.push(i as u32);
-    }
-    let mut distinct = Vec::new();
-    let mut representative = Vec::new();
-    for (k, key) in order.iter().enumerate() {
-        let g = &groups[key];
-        distinct.extend(key.iter().map(|&b| f64::from_bits(b)));
-        representative.push(if k % 2 == 0 { g[0] } else { g[g.len() - 1] });
-    }
-    let base = alpha_cells(&distinct).unwrap();
-    let mut out = Cells {
-        rank: base.rank,
-        best: representative[base.best as usize],
-        cells: base
-            .cells
-            .iter()
-            .map(|&v| representative[v as usize])
-            .collect(),
-        hidden: vec![true; n],
-    };
-    for (k, &s) in representative.iter().enumerate() {
-        if base.rank == 0 || !base.hidden[k] {
-            out.hidden[s as usize] = false;
-        }
-    }
-    out
+    assert_eq!(raw, hex64(order), "{line:?}: the order of the cells");
 }
 
 /// The orders of `f` at the recorded cutoffs (`order` or `sorder` lines).
@@ -189,12 +121,7 @@ fn check_recorded(tag: &str, name: &str, coords: &[f64]) -> usize {
         return 1;
     }
     let cells = cells.unwrap_or_else(|e| panic!("{name}: {e:?}"));
-    let rec = &m[&("cells", name)][0];
-    assert_eq!(
-        cells_digests(&cells),
-        (hex64(rec[2]), hex64(rec[3])),
-        "{name}: the triangulation stage"
-    );
+    check_cells(&cells, &m[&("cells", name)][0]);
     if filt[2] == "range" {
         let err = filtration_from_cells(coords, cells).unwrap_err();
         assert_eq!(err, weighted_alpha_filtration(coords).unwrap_err());
@@ -241,13 +168,7 @@ fn fast_inputs_reproduce_the_recorded_cpp() {
         checks += check_recorded("filt", input.name, &input.coords);
         if input.kind == Kind::Duplicates {
             let shared = duplicate_cells(&input.coords);
-            let rec = &m[&("scells", input.name)][0];
-            assert_eq!(
-                cells_digests(&shared),
-                (hex64(rec[2]), hex64(rec[3])),
-                "{}: shared cells",
-                input.name
-            );
+            check_cells(&shared, &m[&("scells", input.name)][0]);
             let f = filtration_from_cells(&input.coords, shared).unwrap();
             let rec = &m[&("shared", input.name)][0];
             assert_eq!(
@@ -265,31 +186,9 @@ fn fast_inputs_reproduce_the_recorded_cpp() {
 /// Recorded clouds.
 #[test]
 fn test_alpha_clouds_reproduce_the_recorded_cpp() {
-    let gabriel = [
-        0., 0., 0., 0.1, 1., 0., 0., 0.0, 0., 1., 0., 0.2, 0., 0., 1., 0.05,
-    ];
-    check_recorded("props", "gabriel_tetra", &gabriel);
-    check_recorded(
-        "props",
-        "xorshift_999983",
-        &xorshift_cloud(999983, 30, 3.0, 0.2),
-    );
-    check_recorded(
-        "props",
-        "xorshift_5550123",
-        &xorshift_cloud(5550123, 35, 2.0, 0.25),
-    );
-    check_recorded(
-        "props",
-        "xorshift_778899",
-        &xorshift_cloud(778899, 30, 2.0, 0.2),
-    );
-    check_recorded("props", "grid_3x3", &grid_3x3());
-    check_recorded(
-        "props",
-        "coincident_three",
-        &[1., 1., 1., 0.1, 1., 1., 1., 0.3, 1., 1., 1., 0.2],
-    );
+    for (name, coords) in &clouds() {
+        check_recorded("props", name, coords);
+    }
 }
 
 /// The builder's refusals against the recorded texts.
@@ -505,16 +404,6 @@ fn alpha_matches_the_cgal_oracle() {
 }
 
 // ---- alpha properties ----
-
-fn grid_3x3() -> Vec<f64> {
-    let mut g = Vec::new();
-    for x in 0..3 {
-        for y in 0..3 {
-            g.extend_from_slice(&[x as f64, y as f64, 0.0, 0.0]);
-        }
-    }
-    g
-}
 
 /// The simplices kept by `filtration_order(f, bound)` as a map from vertex
 /// set to value.
@@ -902,21 +791,7 @@ fn print_alpha_lines() {
             orders("sorder", input.name, &f);
         }
     }
-    let gabriel = [
-        0., 0., 0., 0.1, 1., 0., 0., 0.0, 0., 1., 0., 0.2, 0., 0., 1., 0.05,
-    ];
-    let props: [(&str, Vec<f64>); 6] = [
-        ("gabriel_tetra", gabriel.to_vec()),
-        ("xorshift_999983", xorshift_cloud(999983, 30, 3.0, 0.2)),
-        ("xorshift_5550123", xorshift_cloud(5550123, 35, 2.0, 0.25)),
-        ("xorshift_778899", xorshift_cloud(778899, 30, 2.0, 0.2)),
-        ("grid_3x3", grid_3x3()),
-        (
-            "coincident_three",
-            vec![1., 1., 1., 0.1, 1., 1., 1., 0.3, 1., 1., 1., 0.2],
-        ),
-    ];
-    for (name, coords) in &props {
+    for (name, coords) in &clouds() {
         filt("props", name, coords);
     }
     for r in rows.iter().filter(|r| r[0] == "extreme") {

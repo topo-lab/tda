@@ -4,11 +4,12 @@
 
 use super::delaunay_cech::delaunay_cech_filtration;
 use super::faces::{faces_from_cells, Cells};
-use super::order::{filtration_order, radix_sort_by_key};
+use super::order::filtration_order;
 use super::weighted::{regular_1d, weighted_alpha_filtration};
 use super::*;
 use crate::complex::Complex;
 use crate::persistence::{persistence_diagram_auto, FlatComplex};
+use crate::sort::sort_by_words;
 
 fn rng(seed: u64) -> impl FnMut() -> f64 {
     let mut s = seed;
@@ -29,7 +30,7 @@ fn rows(points: &[[f64; 3]], weights: &[f64]) -> Vec<f64> {
 }
 
 #[test]
-fn radix_sort_by_key_is_the_stable_sort_in_every_branch() {
+fn the_sort_in_place_is_the_stable_sort_in_every_branch() {
     let mut u = rng(7);
     for n in [
         0usize, 1, 2, 5, 64, 65, 200, 384, 385, 1000, 4096, 4097, 65_535, 65_536, 70_000,
@@ -38,12 +39,10 @@ fn radix_sort_by_key_is_the_stable_sort_in_every_branch() {
             let keys: Vec<u64> = (0..n)
                 .map(|_| ((u() * 1e18) as u64) % spread.max(1))
                 .collect();
-            let ids: Vec<u32> = (0..n as u32).collect();
-            let mut want: Vec<(u64, u32)> = keys.iter().copied().zip(ids.iter().copied()).collect();
-            want.sort_by_key(|&(k, _)| k);
-            let (mut k2, mut i2) = (keys.clone(), ids.clone());
-            radix_sort_by_key(&mut k2, &mut i2);
-            let got: Vec<(u64, u32)> = k2.into_iter().zip(i2).collect();
+            let mut got: Vec<u32> = (0..n as u32).collect();
+            let mut want = got.clone();
+            want.sort_by_key(|&i| keys[i as usize]);
+            sort_by_words(&mut got, |i| keys[i as usize], 0, &|_, _| 0);
             assert_eq!(got, want, "n={n} spread={spread}");
         }
     }
@@ -619,20 +618,17 @@ fn huge_weights_give_the_simplices_of_a_weight_of_2_to_the_64() {
     }
 }
 
-/// Every branch of
-/// `radix_sort_by_key` (insertion sort to 64 keys, the comparison sort to
-/// 384, 8-bit passes below 2^16 keys, 16-bit passes from 2^16) is the
-/// stable sort by key, keys permuted with their ids. The keys come from this
-/// file's generator (the property holds for any keys).
+/// `sort_by_words` puts ids that ascend in the order of the stable sort by key,
+/// for few and many keys, distinct and equal ones. The keys come from this file's
+/// generator (the property holds for any keys).
 #[test]
-fn radix_sort_by_key_is_the_stable_sort_at_every_boundary_r1_to_r5() {
+fn the_sort_in_place_is_the_stable_sort_at_every_boundary_r1_to_r5() {
     fn matches_stable_sort(keys: &[u64]) -> bool {
-        let ids: Vec<u32> = (0..keys.len() as u32).collect();
-        let mut want = ids.clone();
+        let mut got: Vec<u32> = (0..keys.len() as u32).collect();
+        let mut want = got.clone();
         want.sort_by_key(|&i| keys[i as usize]);
-        let (mut k, mut got) = (keys.to_vec(), ids);
-        radix_sort_by_key(&mut k, &mut got);
-        got == want && k.iter().zip(&got).all(|(&x, &i)| x == keys[i as usize])
+        sort_by_words(&mut got, |i| keys[i as usize], 0, &|_, _| 0);
+        got == want
     }
     let mut state = 0x9e37_79b9_7f4a_7c15u64;
     let mut next = move || {
@@ -654,8 +650,8 @@ fn radix_sort_by_key_is_the_stable_sort_at_every_boundary_r1_to_r5() {
     assert!(matches_stable_sort(&[3, 3]));
     assert!(matches_stable_sort(&[42; 200]));
     assert!(matches_stable_sort(&vec![42; 70000]));
-    // R1: the insertion sort and its 64-key boundary.
-    for n in [2usize, 3, 17, 63, 64, 65, 66, 128] {
+    // R1: the insertion sort and its 32-key boundary.
+    for n in [2usize, 3, 17, 31, 32, 33, 34, 63, 64, 65, 66, 128] {
         for distinct in [1usize, 2, 5, 1000] {
             assert!(
                 matches_stable_sort(&random_keys(n, !0, distinct)),
@@ -678,7 +674,7 @@ fn radix_sort_by_key_is_the_stable_sort_at_every_boundary_r1_to_r5() {
             );
         }
     }
-    // R3, R4: both widths around 2^16, duplicates across passes.
+    // R3, R4: many keys, duplicates in every part.
     for n in [65535usize, 65536, 65537, 200000] {
         assert!(matches_stable_sort(&random_keys(n, !0, n)), "R3 n={n}");
         assert!(matches_stable_sort(&random_keys(n, !0, 100)), "R4 n={n}");
@@ -871,6 +867,9 @@ fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
                 let csr = bulk.flat();
                 assert_eq!(fused.vertex_entries() as usize, csr.vertices.len());
                 assert_eq!(fused.rows().len(), csr.values.len());
+                let (alone, alone_flat) = alpha_complex(coords, cutoff, tolerance).unwrap();
+                assert_eq!(alone.vertex_entries(), fused.vertex_entries());
+                assert!(alone.rows().eq(fused.rows()));
                 for (k, (row, value)) in fused.rows().enumerate() {
                     let expected =
                         &csr.vertices[csr.offsets[k] as usize..csr.offsets[k + 1] as usize];
@@ -882,6 +881,7 @@ fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
                     assert_eq!(value.to_bits(), csr.values[k].to_bits());
                 }
                 assert_eq!(fused.projection_info, flat);
+                assert_eq!(alone_flat, flat);
                 assert_eq!(fused.diagram, bulk.persistence(2).unwrap());
                 let oracle = RankedView::new(&bulk);
                 assert_eq!(view.num_cells(), oracle.num_cells());
@@ -898,6 +898,37 @@ fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
 }
 
 #[test]
+fn a_complex_is_reduced_in_its_own_arrays() {
+    let same = |bulk: &Bulk, field: i32| {
+        let expected = bulk.persistence(field);
+        let alone = bulk.clone().into_persistence(field, false);
+        let both = bulk.clone().into_persistence(field, true);
+        let diagram = |r: &Result<(Diagram, Option<AlphaRows>), Error>| {
+            r.as_ref().map(|(d, _)| d.clone()).map_err(Error::clone)
+        };
+        assert_eq!(diagram(&alone), expected);
+        assert_eq!(diagram(&both), expected);
+        for (result, flat) in [(alone, None), (both, Some(bulk.flat()))] {
+            assert!(result.map_or(true, |(_, rows)| rows.map(|r| r.flat()) == flat));
+        }
+    };
+    let mut u = rng(31);
+    for dim in 1..=3 {
+        // (On a grid: many ties and repeated points.)
+        let points: Vec<f64> = (0..60 * dim).map(|_| (u() * 6.).floor()).collect();
+        for cap in 0..=3 {
+            for radius in [0.8, f64::INFINITY] {
+                let bulk = delaunay_cech_bulk(&points, dim, radius, cap, false).unwrap();
+                for field in [2, 3, 4] {
+                    same(&bulk, field);
+                }
+            }
+        }
+    }
+    same(&Bulk::default(), 2);
+}
+
+#[test]
 fn indirect_value_sort_is_stable_with_signed_zeros_and_sparse_cutoffs() {
     let mut sample = rng(245);
     let mut values = (0..80000)
@@ -908,7 +939,9 @@ fn indirect_value_sort_is_stable_with_signed_zeros_and_sparse_cutoffs() {
     values[5] = f64::INFINITY;
     for rows in [&values[..12], &values[..5000], &values] {
         for cutoff in [-1000., 0., f64::INFINITY] {
-            let ids = super::boundary::value_order(rows, cutoff).unwrap();
+            let base = super::order::bases([rows.len(), 0, 0, 0]).unwrap();
+            let values = [rows.to_vec()];
+            let ids = super::order::ids_in_order(&base, &values, cutoff, None).unwrap();
             let mut oracle: Vec<_> = (0..rows.len() as u32)
                 .filter(|&i| rows[i as usize] <= cutoff)
                 .collect();

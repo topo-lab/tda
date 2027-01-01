@@ -18,23 +18,28 @@
 //!   rule).
 //! * [`order`]: the documented filtration order (value, dimension,
 //!   lexicographic) with a cutoff and a dimension cap.
+//! * `diagram`: the persistence diagram and the simplices of the weighted
+//!   alpha filtration of points that span space, from the triangulation alone.
 //!
 //! Both builders keep each dimension as one sorted array of vertex tuples
 //! with a facet table ([`Filtration`]); the order ([`FiltrationOrder`]) and
 //! the reducer read them in place ([`Bulk`]).
 //!
 //! Entry points (bindings in `rust/tda-wasm/src/api/alpha.rs`):
-//! [`alpha_bulk`], [`delaunay_cech_bulk`]; the persistence of the alpha
-//! complex in one call, [`alpha_persistence`]. The Delaunay–Čech complex's
-//! persistence in one call is the Čech complex's,
+//! [`alpha_bulk`], [`delaunay_cech_bulk`], with tables of faces; of the alpha
+//! complex the persistence in one call, [`alpha_persistence`], the simplices,
+//! [`alpha_complex`], or both, [`alpha_diagram_and_complex`]. The
+//! Delaunay–Čech complex's persistence in one call is the Čech complex's,
 //! [`crate::geometry::cech::cech_persistence`].
 
 // `!(a > b)` is true for NaN.
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 
 mod boundary;
+mod diagram;
 pub use boundary::{
-    alpha_boundary_flat, alpha_diagram_and_complex, AlphaBoundary, AlphaDiagramAndComplex,
+    alpha_boundary_flat, alpha_complex, alpha_diagram_and_complex, AlphaBoundary,
+    AlphaDiagramAndComplex, AlphaRows,
 };
 pub mod delaunay_cech;
 pub mod faces;
@@ -47,7 +52,8 @@ pub mod weighted;
 mod tests;
 
 use crate::geometry::cpp_to_string;
-use crate::persistence::{persistence_diagram, Diagram, FilteredCells};
+use crate::persistence::{persistence_diagram, validate_coefficient_field, Diagram, FilteredCells};
+use crate::triangulation::linked_triangulation_3d;
 use crate::{Error, Pair};
 
 pub(crate) const UNDERFLOW: &str =
@@ -115,15 +121,10 @@ impl FiltrationOrder {
     /// The dimension of `id` and its index in that dimension.
     #[inline]
     pub fn locate_in(base: &[u32; 5], id: u32) -> (usize, usize) {
-        let d = if id < base[1] {
-            0
-        } else if id < base[2] {
-            1
-        } else if id < base[3] {
-            2
-        } else {
-            3
-        };
+        // (Counted without branches: in the order of the values nobody can
+        // predict the dimension.)
+        let d = [1, 2, 3].map(|d| usize::from(id >= base[d]));
+        let d = d[0] + d[1] + d[2];
         (d, (id - base[d]) as usize)
     }
 
@@ -156,6 +157,30 @@ pub struct FlatSimplices {
     pub values: Vec<f64>,
 }
 
+impl FlatSimplices {
+    /// `rows` with `vertex_entries` vertices in all.
+    fn of<'a>(
+        rows: impl ExactSizeIterator<Item = (&'a [u32], f64)>,
+        vertex_entries: usize,
+    ) -> Self {
+        let n = rows.len();
+        let mut out = FlatSimplices {
+            vertices: Vec::new(),
+            offsets: memory_phase::capacity_vec!(n + 1, (n) as u64 + 1u64),
+            values: memory_phase::capacity_vec!(n, (n) as u64),
+        };
+        let total = vertex_entries;
+        memory_phase::capacity_reserve!(out.vertices, total, (total) as u64, reserve);
+        out.offsets.push(0);
+        for (row, value) in rows {
+            out.vertices.extend(row.iter().map(|&v| v as i32));
+            out.offsets.push(out.vertices.len() as u32);
+            out.values.push(value);
+        }
+        out
+    }
+}
+
 impl Bulk {
     /// Number of simplices kept.
     pub fn len(&self) -> usize {
@@ -169,29 +194,15 @@ impl Bulk {
 
     /// The kept simplices as flat arrays, in the documented order.
     pub fn flat(&self) -> FlatSimplices {
-        let n = self.len();
         let f = &self.filtration;
-        let mut out = FlatSimplices {
-            vertices: Vec::new(),
-            offsets: memory_phase::capacity_vec!(n + 1, (n) as u64 + 1u64),
-            values: memory_phase::capacity_vec!(n, (n) as u64),
-        };
-        let total: usize = self
-            .order
-            .order
-            .iter()
-            .map(|&id| self.order.locate(id).0 + 1)
-            .sum();
-        memory_phase::capacity_reserve!(out.vertices, total, (total) as u64, reserve);
-        out.offsets.push(0);
-        for &id in &self.order.order {
+        let order = &self.order.order;
+        let entries = order.iter().map(|&id| self.order.locate(id).0 + 1).sum();
+        let row = |&id: &u32| {
             let (d, i) = self.order.locate(id);
             let row = &f.simplices[d][i * (d + 1)..(i + 1) * (d + 1)];
-            out.vertices.extend(row.iter().map(|&v| v as i32));
-            out.offsets.push(out.vertices.len() as u32);
-            out.values.push(f.values[d][i]);
-        }
-        out
+            (row, f.values[d][i])
+        };
+        FlatSimplices::of(order.iter().map(row), entries)
     }
 
     /// The persistence diagram of the kept complex over Z/`field`: homology
@@ -269,6 +280,11 @@ pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error
 }
 
 fn alpha_filtration(coords: &[f64]) -> Result<Filtration, Error> {
+    check_rows(coords)?;
+    weighted::weighted_alpha_filtration(coords)
+}
+
+fn check_rows(coords: &[f64]) -> Result<(), Error> {
     if coords.len() % 4 != 0 {
         return Err(Error::InvalidInput(format!(
             "coords length must be a multiple of 4 (x,y,z,weight per point), got {}",
@@ -290,7 +306,7 @@ fn alpha_filtration(coords: &[f64]) -> Result<Filtration, Error> {
             )));
         }
     }
-    weighted::weighted_alpha_filtration(coords)
+    Ok(())
 }
 
 fn threshold(max_squared_radius: f64) -> f64 {
@@ -326,27 +342,32 @@ fn alpha_filtration_flat(
     coords: &[f64],
     relative_projection_tolerance: Option<f64>,
 ) -> Result<(Filtration, Option<flatten::ProjectionInfo>), Error> {
+    Ok(match projected(coords, relative_projection_tolerance)? {
+        Some((rows, info)) => (alpha_filtration(&rows)?, Some(info)),
+        None => (alpha_filtration(coords)?, None),
+    })
+}
+
+/// The rows that take the place of `coords` with opt-in flattening
+/// ([`alpha_bulk_flat`]), and what was done; `None` when nothing is.
+fn projected(
+    coords: &[f64],
+    relative_projection_tolerance: Option<f64>,
+) -> Result<Option<(Vec<f64>, flatten::ProjectionInfo)>, Error> {
     let Some(tolerance) = relative_projection_tolerance else {
-        return Ok((alpha_filtration(coords)?, None));
+        return Ok(None);
     };
     flatten::check_tolerance(tolerance)?;
     // Leave validation errors to the original unprojected pipeline.
-    let projection = if coords.len() % 4 != 0
+    if coords.len() % 4 != 0
         || coords.len() < 4
         || coords.iter().any(|x| !x.is_finite())
         || coords.chunks_exact(4).any(|r| r[3] < 0.0)
     {
-        None
-    } else {
-        flatten::project(coords, 3, tolerance)
-    };
-    match projection {
-        Some(p) => Ok((
-            alpha_filtration(&p.rows(coords))?,
-            Some(p.projection_info()),
-        )),
-        None => Ok((alpha_filtration(coords)?, None)),
+        return Ok(None);
     }
+    let projection = flatten::project(coords, 3, tolerance);
+    Ok(projection.map(|p| (p.rows(coords), p.projection_info())))
 }
 
 /// The Delaunay–Čech complex of `points` (`dimension` coordinates per point,
@@ -446,11 +467,13 @@ pub fn delaunay_cech_bulk_flat(
 
 /// The persistence of the weighted alpha complex in one call, as the npm
 /// package's `alphaPersistence(points, { weights, maxSquaredRadius,
-/// relativeProjectionTolerance, coeff })`. The diagram-only path calls
-/// [`alpha_boundary_flat`] followed by [`AlphaBoundary::into_diagram`] over the
-/// prime field of order `coeff_field`. It returns pairs through dimension 3
-/// and the optional flattening information. For `complex: true` the npm
-/// wrapper instead uses [`alpha_diagram_and_complex`].
+/// relativeProjectionTolerance, coeff })`: the pairs through dimension 3 over
+/// the prime field of order `coeff_field`, and the optional flattening
+/// information. They are those of [`alpha_boundary_flat`] followed by
+/// [`AlphaBoundary::into_diagram`], in the same order. For points that span
+/// space they are read off the triangulation without that complex
+/// (`diagram.rs`). For `complex: true` the npm wrapper instead uses
+/// [`alpha_diagram_and_complex`].
 ///
 /// `coords` holds `[x, y, z, weight]` per point (npm weights default to 0).
 /// `max_squared_radius` is the squared cutoff (infinity by default in npm).
@@ -460,18 +483,61 @@ pub fn delaunay_cech_bulk_flat(
 ///
 /// # Errors
 ///
-/// Construction errors from [`alpha_boundary_flat`] propagate first. Then
-/// [`AlphaBoundary::into_diagram`] checks the prime coefficient even for
-/// an empty complex and propagates any reduction error.
+/// Those of [`alpha_boundary_flat`] first, then those of
+/// [`AlphaBoundary::into_diagram`], which checks the prime coefficient even
+/// for an empty complex.
 pub fn alpha_persistence(
     coords: &[f64],
     max_squared_radius: f64,
     relative_projection_tolerance: Option<f64>,
     coeff_field: i32,
 ) -> Result<(Vec<Pair>, Option<flatten::ProjectionInfo>), Error> {
-    let (view, projection_info) =
-        alpha_boundary_flat(coords, max_squared_radius, relative_projection_tolerance)?;
-    Ok((view.into_diagram(coeff_field)?.to_pairs(), projection_info))
+    let limit = threshold(max_squared_radius);
+    let (values, projection_info) = values(coords, relative_projection_tolerance)?;
+    let pairs = match values {
+        Values::OnCells(complex) => {
+            validate_coefficient_field(coeff_field)?;
+            complex.pairs(coeff_field as u32, limit)
+        }
+        Values::InTables(filtration) => boundary::ordered_boundary(filtration, limit, false)
+            .and_then(|view| view.into_diagram(coeff_field))?
+            .to_pairs(),
+    };
+    Ok((pairs, projection_info))
+}
+
+/// An alpha filtration.
+enum Values {
+    /// On the triangulation of points that span space.
+    OnCells(diagram::Complex),
+    /// Of points that do not, by simplex.
+    InTables(Filtration),
+}
+
+/// The alpha filtration of `coords` with opt-in flattening, and what was done.
+fn values(
+    coords: &[f64],
+    relative_projection_tolerance: Option<f64>,
+) -> Result<(Values, Option<flatten::ProjectionInfo>), Error> {
+    let projected = projected(coords, relative_projection_tolerance)?;
+    let rows = projected.as_ref().map_or(coords, |(rows, _)| rows);
+    check_rows(rows)?;
+    let frame = weighted::checked_frame(rows)?;
+    let mut complex = None;
+    if frame.rank == 3 {
+        let triangulation = linked_triangulation_3d(rows, weighted::IN_SPACE)?;
+        complex = triangulation.and_then(|t| diagram::Complex::of(rows, t));
+    }
+    let values = match complex {
+        Some(complex) => Values::OnCells(complex),
+        // (Or a radius has left the range of doubles: the error is found here.)
+        None => {
+            let cells = weighted::alpha_in_frame(rows, frame);
+            let filtration = cells.and_then(|cells| weighted::filtration_from_cells(rows, cells));
+            Values::InTables(filtration?)
+        }
+    };
+    Ok((values, projected.map(|(_, info)| info)))
 }
 
 #[cfg(test)]

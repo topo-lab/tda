@@ -6,6 +6,82 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Rust provides `alpha_complex` and `AlphaRows` for the simplices of an alpha
+  complex without its tables of faces.
+- Rust provides `Bulk::into_persistence`, which reduces a complex in its own
+  arrays when it is not needed afterwards.
+
+### Changed
+
+- `alphaPersistence` in TypeScript and `alpha_persistence` in Rust and Python
+  read the diagram of points in space off their triangulation, without building
+  and sorting the alpha complex. The pairs, their order and every bit of the
+  endpoints are the same, except where a wrong radius was corrected (see Fixed).
+  All of H0 to H2 over F2 for 32,000 points of the Stanford Dragon takes 102 ms
+  with `@topolab/tda` (WebAssembly, Node 24) instead of 274 ms, and 79 ms with
+  the crate `topolab-tda` (Rust) instead of 226 ms; for 100,000 points on a
+  torus, 307 ms instead of 924 ms and 248 ms instead of 798 ms. (Apple M2 Ultra,
+  one thread, medians of at least 7 calls, means of three rounds, 2026-12-31.)
+  After the first of these calls the WebAssembly memory is 38.6 MiB instead of
+  44.4 MiB.
+- `alphaPersistence` with `complex: true` and `alphaComplex` (Rust:
+  `alpha_diagram_and_complex` and `alpha_complex`) read the simplices of points
+  in space off the triangulation in the same way. The rows, their order and
+  every bit of the values are the same, with the same exception. With
+  `@topolab/tda`, the 32,000 points take 167 ms and 157 ms instead of 282 ms and
+  234 ms (as above), in 38.6 MiB of memory instead of 44.4 MiB and 65.8 MiB.
+- Alpha persistence of points in a plane is a little faster and needs less
+  memory. With the crate `topolab-tda`, 100,000 uniformly random points take
+  126 ms instead of 133 ms, and as many on a square lattice 93 ms instead of
+  202 ms (as above). With `@topolab/tda`, the first call for the random points
+  leaves 30.9 MiB of WebAssembly memory instead of 41.9 MiB.
+- `cechPersistence` of points in one to three dimensions reduces the
+  Delaunay–Čech complex in its own arrays, and the balls of its triangles are
+  found faster, for `delaunayCechComplex` too. With `@topolab/tda`, 2,000 points
+  of the Stanford Dragon take 11 ms instead of 15 ms (as above), in 5.7 MiB of
+  memory instead of 7.1 MiB.
+- Complexes given by their simplices, zigzags, and grids with one axis or more
+  than three need less memory for their diagrams, because the reduction keeps
+  the pairs it has found in a quarter of the space.
+- Points with many ties, such as a lattice, a sphere or rings, and points whose
+  coordinates differ by many powers of ten are triangulated faster, in every
+  function that needs their Delaunay triangulation: signs that floating-point
+  numbers leave open are now found in integers. With the crate `topolab-tda`,
+  the alpha diagram takes 19 ms instead of 51 ms for a cubic lattice of 4,096
+  points, 4.7 ms instead of 19 ms for 1,000 points on a sphere, and 20 ms
+  instead of 180 ms for 5,300 points whose coordinates are spread over all
+  powers of ten from 10^-30 to 1 (as above).
+- Weighted points in space that others hide need no room for tetrahedra of their
+  own. `alphaPersistence` in `@topolab/tda` has a diagram for 16,777,216 points
+  most of which are hidden; it refused them before.
+- Rust: `regular_triangulation_3d` returns the same tetrahedra in another order.
+  The order was never documented; it depends only on the input and is the same
+  in Rust and WebAssembly. An order-k Delaunay mosaic that is refused because
+  five points lie on a common sphere may name another of those points in its
+  message.
+
+### Fixed
+
+- The radius of an extremely thin simplex could be wrong, at worst in its first
+  digit: the squared radii of triangles and tetrahedra in space, and the radii in
+  Čech and Delaunay–Čech complexes in two to four dimensions, where the area or
+  the volume is less than about 10^-155 of that of a regular simplex of the same
+  size, for example because two vertices are that close to each other. They are
+  within the documented 2^-44 of the exact value now, as all others are.
+- Rust: the sign of `power_side` could be wrong where a squared distance and a
+  weight add up to more than the largest double but the power distance does not.
+  It is exact there now, as everywhere else.
+- Rust: the bounds that `geometry::circumball::Ball` states for the radius of an
+  edge and for squared radii were up to a few units in the last place too small.
+  No containment test was wrong. Čech and Delaunay–Čech values can change by one
+  or two units in the last place where a simplex is so thin that these bounds
+  cannot tell its radius from that of its longest edge: they decide which of the
+  two it gets.
+
 ## [0.6.0] — npm package `@topolab/tda`
 
 ## [0.4.0] — Python package and Rust crate `topolab-tda`

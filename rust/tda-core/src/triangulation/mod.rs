@@ -8,8 +8,9 @@
 //!   and the hidden sites.
 //!
 //! Inside the crate, `expansion` (Shewchuk's exact expansion arithmetic),
-//! `predicates` (filtered exact `orient3d` and the lifted power test with
-//! Simulation of Simplicity) and `exact` (the order-k mosaic's exact signs)
+//! `grid` (integers of a fixed size), `predicates` (filtered exact `orient3d`
+//! and the lifted power test with Simulation of Simplicity) and `exact` (the
+//! order-k mosaic's exact signs)
 //! give the builders their exact signs, in Geogram's conventions; they are
 //! not part of the supported API.
 //!
@@ -23,22 +24,22 @@
 //!    largest weight, the smallest index on a tie; the others are hidden, as
 //!    in a regular triangulation of the input (CGAL and GUDHI hide the
 //!    lighter copy too);
-//! 2. the insertion order and the priorities of the symbolic perturbation:
-//!    the Morton order of the coordinates centred on their centroid (summed
-//!    in index order; used for the order only). With `deterministic_order` the Morton rank is each site's
-//!    priority and heights are lowered on ties (Geogram's rule, the
+//! 2. the priorities of the symbolic perturbation. With `deterministic_order`
+//!    a site's priority is its rank in the Morton order of the coordinates
+//!    centred on their centroid (summed in index order; used for the order
+//!    only) and heights are lowered on ties (Geogram's rule, the
 //!    Delaunay–Čech and k-fold paths). Otherwise the priority is the rank in
 //!    decreasing lexicographic order of the points and heights are raised
 //!    (CGAL's rule: the weighted alpha path, whose triangulation is then the
 //!    one under GUDHI's exact alpha complex, simplex for simplex);
 //! 3. scale the coordinates by a power of two (and the weights by its
 //!    square), which changes no exact sign (`exact_range_scale`);
-//! 4. insert in fixed-seed BRIO rounds of Morton order, without changing
-//!    the priorities (at most 64 sites retain Morton insertion).
+//! 4. insert in fixed-seed BRIO rounds of a spatial order (at most 64 sites
+//!    retain that order), which has no effect on the priorities or the result.
 //!
-//! (In 2D the same steps; `regular_triangulation_coplanar` triangulates
-//! coplanar points of space in two of their coordinates with their heights
-//! in space.)
+//! (In 2D the same steps, and the spatial order is the Morton order;
+//! `regular_triangulation_coplanar` triangulates coplanar points of space in
+//! two of their coordinates with their heights in space.)
 //!
 //! The ties are broken by a consistent symbolic perturbation of the heights
 //! (see [`predicates`]; in 2D `predicates2.rs`, whose rule is not Geogram's
@@ -61,12 +62,18 @@ pub mod predicates;
 mod delaunay2;
 mod delaunay3;
 mod glue;
+pub(crate) mod grid;
+pub(crate) mod integers;
 mod order;
 mod predicates2;
 
 pub use predicates2::{orient2d, orient2d_exact};
 
+use crate::sort::{f64_key, sort_by_words};
 use crate::Error;
+pub(crate) use delaunay3::Cell;
+#[cfg(test)]
+pub(crate) use delaunay3::CELLS_OVERRIDE;
 use order::cpp_max;
 use predicates::Tie;
 
@@ -75,6 +82,8 @@ use predicates::Tie;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RegularTriangulation3 {
     /// The tetrahedra, each positively oriented on the centred coordinates.
+    /// Their order depends on nothing but the input; another version of the
+    /// crate may return another one.
     pub tets: Vec<[u32; 4]>,
     /// Per input site: in no tetrahedron (hidden, merged or repeated, or
     /// every site of flat input). All false below four sites.
@@ -133,8 +142,9 @@ fn validate_sites<const STRIDE: usize>(
 ///
 /// Errors, checked in this order: a length that is not a multiple of 4;
 /// (from four sites on) a negative weight when
-/// [`Options3::require_non_negative_weights`] is set, a non-finite value, or
-/// more than [`MAX_SITES`] sites.
+/// [`Options3::require_non_negative_weights`] is set, a non-finite value,
+/// more than [`MAX_SITES`] sites, coordinates outside the range of the exact
+/// predicates, or 2^30 cells and more, counting one per facet of the hull.
 pub fn regular_triangulation_3d(
     coords: &[f64],
     opts: Options3,
@@ -165,42 +175,92 @@ pub(crate) fn regular_triangulation_3d_with_order(
     if n < 4 {
         return Ok(out);
     }
-    validate_sites::<4>(coords, 3, opts.require_non_negative_weights)?;
-    let Some(prep) = prepare(coords, &[0, 1, 2], n, opts.deterministic_order, insertion)? else {
-        out.hidden.iter_mut().for_each(|x| *x = true);
+    let t = match Input3::new(coords, opts)? {
+        Some(mut i) => {
+            let insert = insertion.of(std::mem::take(&mut i.prep.spatial));
+            delaunay3::regular_triangulation_3d(&i.pts, &i.w, &insert, i.tie)?.map(|t| (i.prep, t))
+        }
+        None => None,
+    };
+    out.hidden.iter_mut().for_each(|x| *x = true);
+    let Some((prep, t)) = t else {
         return Ok(out);
     };
-    let (pts, w): (Vec<[f64; 3]>, Vec<f64>) = prep
-        .rows
-        .chunks_exact(4)
-        .map(|r| ([r[0], r[1], r[2]], r[3]))
-        .unzip();
-    let tie = if opts.deterministic_order {
-        Tie::Lower
-    } else {
-        Tie::Raise
-    };
-    let t = match delaunay3::regular_triangulation_3d(&pts, &w, &prep.insert, tie, prep.expansions)
-    {
-        Ok(t) => t,
-        Err(delaunay3::Flat) => {
-            out.hidden.iter_mut().for_each(|x| *x = true);
-            return Ok(out);
-        }
-    };
-    let mut in_a_cell = memory_phase::capacity_repeat!(false, n, (n) as u64);
-    memory_phase::capacity_reserve!(out.tets, t.tets.len(), (t.tets.len()) as u64, reserve);
-    for tet in &t.tets {
-        let mapped = tet.map(|v| prep.to_input(v));
-        for &v in &mapped {
-            in_a_cell[v as usize] = true;
-        }
-        out.tets.push(mapped);
+    for (v, &hidden) in t.hidden.iter().enumerate() {
+        out.hidden[prep.to_input(v as u32) as usize] = hidden;
     }
-    for (hid, inside) in out.hidden.iter_mut().zip(&in_a_cell) {
-        *hid = !inside;
+    out.tets = t.tets;
+    for v in out.tets.iter_mut().flatten() {
+        *v = prep.to_input(*v);
     }
     Ok(out)
+}
+
+/// The tetrahedra of [`regular_triangulation_3d`] with their adjacency.
+pub(crate) struct Linked3 {
+    /// The vertices of each tetrahedron, by place in `sites` and in ascending
+    /// order of their input indices, and its neighbours; a neighbour
+    /// `cells.len()` is the outside of the hull.
+    pub cells: Vec<Cell>,
+    /// The number of the hull's facets.
+    pub hull: usize,
+    /// The input indices of the sites (one per position) in a spatial order.
+    pub sites: Vec<u32>,
+}
+
+/// The regular triangulation with its adjacency; none if the sites are
+/// affinely dependent.
+pub(crate) fn linked_triangulation_3d(
+    coords: &[f64],
+    opts: Options3,
+) -> Result<Option<Linked3>, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(5);
+    let Some(mut i) = Input3::new(coords, opts)? else {
+        return Ok(None);
+    };
+    let insert = order::brio_order(&i.prep.spatial);
+    let mut place = memory_phase::capacity_repeat!(0u32, i.pts.len(), i.pts.len() as u64);
+    for (k, &v) in i.prep.spatial.iter().enumerate() {
+        place[v as usize] = k as u32;
+    }
+    let linked = delaunay3::linked_triangulation_3d(&i.pts, &i.w, &insert, i.tie, |v| {
+        (i.prep.to_input(v), place[v as usize])
+    })?;
+    let mut sites = std::mem::take(&mut i.prep.spatial);
+    for v in &mut sites {
+        *v = i.prep.to_input(*v);
+    }
+    Ok(linked.map(|(cells, hull)| Linked3 { cells, hull, sites }))
+}
+
+/// What the 3D kernel takes for `[x, y, z, w]` rows; none if fewer than four
+/// positions remain after merging.
+struct Input3 {
+    prep: Prepared,
+    pts: Vec<[f64; 3]>,
+    w: Vec<f64>,
+    tie: Tie,
+}
+
+impl Input3 {
+    fn new(coords: &[f64], opts: Options3) -> Result<Option<Input3>, Error> {
+        validate_sites::<4>(coords, 3, opts.require_non_negative_weights)?;
+        let n = coords.len() / 4;
+        let prep = prepare(coords, &[0, 1, 2], n, opts.deterministic_order)?;
+        Ok(prep.map(|mut prep| {
+            let (pts, w) = std::mem::take(&mut prep.rows)
+                .chunks_exact(4)
+                .map(|r| ([r[0], r[1], r[2]], r[3]))
+                .unzip();
+            let tie = if opts.deterministic_order {
+                Tie::Lower
+            } else {
+                Tie::Raise
+            };
+            Input3 { prep, pts, w, tie }
+        }))
+    }
 }
 
 /// A 2D regular triangulation: the finite triangles as indices into the
@@ -316,10 +376,11 @@ fn triangulate_plane(
     mut out: RegularTriangulation2,
 ) -> Result<RegularTriangulation2, Error> {
     let n = rows.len() / 4;
-    let Some(prep) = prepare(rows, &axes, n, opts.deterministic_order, insertion)? else {
+    let Some(mut prep) = prepare(rows, &axes, n, opts.deterministic_order)? else {
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
     };
+    let insert = insertion.of(std::mem::take(&mut prep.spatial));
     let q: Vec<[f64; 4]> = memory_phase::capacity_collect!(prep
         .rows
         .chunks_exact(4)
@@ -331,8 +392,7 @@ fn triangulate_plane(
     } else {
         Tie::Raise
     };
-    let t = match delaunay2::regular_triangulation_2d(&pts, &q, &prep.insert, tie, prep.expansions)
-    {
+    let t = match delaunay2::regular_triangulation_2d(&pts, &q, &insert, tie) {
         Ok(t) => t,
         Err(delaunay2::Flat) => {
             out.hidden.iter_mut().for_each(|x| *x = true);
@@ -358,21 +418,27 @@ fn triangulate_plane(
 #[derive(Clone, Copy)]
 pub(crate) enum InsertionOrder {
     #[allow(dead_code)] // Retained for the equality oracle and native benchmark.
-    Morton,
+    Spatial,
     Brio,
+}
+
+impl InsertionOrder {
+    fn of(self, spatial: Vec<u32>) -> Vec<u32> {
+        match self {
+            InsertionOrder::Spatial => spatial,
+            InsertionOrder::Brio => order::brio_order(&spatial),
+        }
+    }
 }
 
 /// The sites as the triangulation sees them (steps 1 to 5 of the module
 /// documentation): rows `[x, y, z, w]` in priority order, scaled by a power
-/// of two, and a separate insertion order.
+/// of two, and their spatial order.
 struct Prepared {
     rows: Vec<f64>,
-    insert: Vec<u32>,
+    spatial: Vec<u32>,
     rank_to_row: Option<Vec<u32>>,
     site: Vec<u32>,
-    /// The exact lifted test may use expansions (see
-    /// [`predicates::Lift::expansions`]).
-    expansions: bool,
 }
 
 impl Prepared {
@@ -394,7 +460,6 @@ fn prepare(
     axes: &[usize],
     n: usize,
     deterministic: bool,
-    insertion: InsertionOrder,
 ) -> Result<Option<Prepared>, Error> {
     let dim = axes.len();
     // Repeated positions: one row per position, `site[k]` the input index
@@ -407,60 +472,65 @@ fn prepare(
     // The Morton order of the coordinates centred on the centroid of all n
     // input points (summed in index order). Centring is used for nothing else;
     // if it overflows, the order is that of the coordinates themselves.
-    let mut c = [0.0f64; 3];
-    for i in 0..n {
-        for (k, &a) in axes.iter().enumerate() {
-            c[k] += rows4[4 * i + a];
+    let morton = |rows: &[f64]| {
+        let mut c = [0.0f64; 3];
+        for i in 0..n {
+            for (k, &a) in axes.iter().enumerate() {
+                c[k] += rows4[4 * i + a];
+            }
         }
-    }
-    for x in &mut c[..dim] {
-        *x /= n as f64;
-    }
-    let finite = (0..sites).all(|i| {
-        axes.iter()
-            .enumerate()
-            .all(|(k, &a)| (rows[4 * i + a] - c[k]).is_finite())
-    });
-    let offset = if finite { c } else { [0.0; 3] };
-    let x = |i: usize, k: usize| rows[4 * i + axes[k]] - offset[k];
-    let morton = if dim == 3 {
-        order::morton_order_3d_by(sites, x)
-    } else {
-        order::morton_order_2d_by(sites, x)
+        for x in &mut c[..dim] {
+            *x /= n as f64;
+        }
+        let finite = (0..sites).all(|i| {
+            axes.iter()
+                .enumerate()
+                .all(|(k, &a)| (rows[4 * i + a] - c[k]).is_finite())
+        });
+        let offset = if finite { c } else { [0.0; 3] };
+        let x = |i: usize, k: usize| rows[4 * i + axes[k]] - offset[k];
+        if dim == 3 {
+            order::morton_order_3d_by(sites, &x)
+        } else {
+            order::morton_order_2d_by(sites, x)
+        }
     };
+    let in_space = |rows: &[f64]| order::spatial_order_3d(sites, &|i, d| rows[4 * i + d]);
     // The priorities. Deterministic paths: the Morton rank, the rows put in
     // Morton order so that a row's index is its priority. Otherwise (the
     // weighted alpha path) the decreasing lexicographic order of the points
     // (CGAL's rule), compared where a tie needs it; the rows stay in input
     // order.
-    let (rows, rank_to_row, insert) = if deterministic {
+    let (rows, rank_to_row, spatial) = if deterministic {
+        let morton = morton(&rows);
         let mut permuted = memory_phase::capacity_vec!(4 * sites, 4u64 * (sites) as u64);
         for &r in &morton {
             permuted.extend_from_slice(&rows[4 * r as usize..4 * (r as usize + 1)]);
         }
-        (
-            permuted,
-            Some(morton),
-            memory_phase::capacity_collect!(0..sites as u32),
-        )
+        let spatial = if dim == 3 {
+            in_space(&permuted)
+        } else {
+            memory_phase::capacity_collect!(0..sites as u32)
+        };
+        (permuted, Some(morton), spatial)
     } else {
-        (rows, None, morton)
-    };
-    let insert = match insertion {
-        InsertionOrder::Morton => insert,
-        InsertionOrder::Brio => order::brio_order(insert),
+        let spatial = if dim == 3 {
+            in_space(&rows)
+        } else {
+            morton(&rows)
+        };
+        (rows, None, spatial)
     };
     let s = exact_range_scale(&rows);
     // Check the original bits before scaling, so underflow cannot erase
     // the evidence needed by the range check.
-    let low = lowest_bits_after_scaling(&rows, axes, s)?;
+    check_lowest_bits(&rows, axes, s)?;
     let scaled = scale_rows(rows, s);
     Ok(Some(Prepared {
         rows: scaled,
-        insert,
+        spatial,
         rank_to_row,
         site,
-        expansions: low.expansions(axes),
     }))
 }
 
@@ -484,36 +554,11 @@ pub(crate) fn lowest_bit(x: f64) -> i32 {
     }
 }
 
-/// The smallest lowest set bit of the scaled nonzero values per column of
-/// `[x, y, z, w]` rows (0 for a column that is all zeros) and whether the
-/// weights are not all equal.
-struct LowBits {
-    low: [i32; 4],
-    weighted: bool,
-}
-
-impl LowBits {
-    /// Whether every product of the exact lifted test is exact in
-    /// expansion arithmetic (see [`exact_range_scale`]): the sum of the
-    /// triangulated axes' lowest bits plus the lowest bit of the heights'
-    /// components (squares of the three coordinates and, with weights, the
-    /// weights), if below 2^0, at or above -1074.
-    fn expansions(&self, axes: &[usize]) -> bool {
-        let coordinate_bits: i32 = axes.iter().map(|&a| self.low[a]).sum();
-        let mut height_bits = 2 * *self.low[..3].iter().min().unwrap_or(&0);
-        if self.weighted {
-            height_bits = height_bits.min(self.low[3]);
-        }
-        coordinate_bits + height_bits.min(0) >= -1074
-    }
-}
-
 /// Checks that scaling `[x, y, z, w]` rows by 2^s (coordinates) and 2^(2s)
 /// (weights) is exact (no scaled value loses bits below 2^-1074) and that
 /// the exact orientations in the coordinates `axes` cannot underflow (their
-/// lowest set bits, summed, at or above -1074); returns the lowest set bits
-/// after scaling.
-fn lowest_bits_after_scaling(rows: &[f64], axes: &[usize], s: i32) -> Result<LowBits, Error> {
+/// lowest set bits, summed, at or above -1074).
+fn check_lowest_bits(rows: &[f64], axes: &[usize], s: i32) -> Result<(), Error> {
     let dim = axes.len();
     let mut low = [0i32; 4];
     let mut seen = [false; 4];
@@ -550,7 +595,7 @@ fn lowest_bits_after_scaling(rows: &[f64], axes: &[usize], s: i32) -> Result<Low
             ),
         ));
     }
-    Ok(LowBits { low, weighted })
+    Ok(())
 }
 
 /// `floor(log2(v))` for a finite `v > 0`.
@@ -597,34 +642,20 @@ const W_EXP: i32 = 993;
 /// the range of the arithmetic changes.
 ///
 /// Why `W_EXP` = 993 (overflow). After scaling, every coordinate has
-/// |x| < 2, so a coordinate difference is below 4, a square below 4 and
-/// |p|^2 below 12 (2D: 8), and every weight is below 2^994. A height
-/// difference h0 - h_k is then below 2^995 + 24, and so is every component
-/// of its expansion. In the exact lifted test (`side4h_exact`; 2D
-/// `side3h_exact`) the Delta_k are 3x3 (2D: 2x2) determinants of
-/// differences, below 6 * 4^3 < 2^9 (2D: 2 * 4^2 = 2^5), and each is
-/// multiplied by the components of a height difference with `scale`, which
-/// splits them: SPLITTER * b is finite for |b| < 2^1024 / (2^27 + 1), more
-/// than 2^996. The products are below 2^9 * 2^996 = 2^1005 and the four-term
-/// sum r (2D: three terms) below 2^1008: all finite. In the filters,
-/// |a_i|^2 - (w_i - w0) is below 2^995 + 48 and its products by the Delta_k
-/// below 2^1005. The perturbation terms are cubic (2D: quadratic) in the
-/// coordinates.
+/// |x| < 2, so a coordinate difference is below 4 and every weight is below
+/// 2^994. In the filters |a_i|^2 - (w_i - w0) is then below 2^995 + 48, the
+/// Delta_k are 3x3 (2D: 2x2) determinants of differences, below
+/// 6 * 4^3 < 2^9 (2D: 2 * 4^2 = 2^5), and their products are below 2^1005: all
+/// finite. The exact lifted test runs in integers, which do not overflow.
 ///
-/// Underflow, checked on every call (`lowest_bits_after_scaling`). Every
-/// expansion component is a multiple of the product of the lowest set bits
-/// of its factors, and a product of two components is exact while that
-/// product is at least 2^-1074. The orientations are determinants (each
+/// Underflow, checked on every call (`check_lowest_bits`). The orientations
+/// are computed in expansions: every component is a multiple of the product
+/// of the lowest set bits of its factors, and a product of two components is
+/// exact while that product is at least 2^-1074. They are determinants (each
 /// monomial one coordinate difference per axis): exact if
 /// L_x L_y L_z >= 2^-1074 (2D: L_u L_v), with L_a the smallest lowest set
 /// bit of the scaled nonzero coordinates on axis a; inputs that fail it are
-/// refused. The lifted test is a sum of terms Delta_k (h0 - h_k), whose
-/// height differences are sums of squares of coordinates and of weights, so
-/// every product is exact if L_x L_y L_z min(L_h, 1) >= 2^-1074 with
-/// L_h = min(L_x^2, L_y^2, L_z^2, L_w), L_w that of the scaled weights
-/// (when they differ). When that fails the exact lifted test runs in
-/// arbitrary-precision integers instead ([`predicates::Lift::expansions`]),
-/// so no input is refused for it. The scaling itself must be exact: every
+/// refused. The scaling itself must be exact: every
 /// scaled coordinate and weight keeps its lowest set bit at or above
 /// 2^-1074. Inputs of ordinary dynamic range pass with a wide margin
 /// (coordinates with 53-bit mantissas at unit scale give about 2^-160 for
@@ -679,32 +710,17 @@ fn scaled_to_exact_range(rows: &[f64]) -> (Vec<f64>, i32) {
 /// Returns the input index of each kept row, in index order, and the kept
 /// rows.
 fn merge_repeated_positions(mut rows: Vec<f64>, axes: &[usize], n: usize) -> (Vec<u32>, Vec<f64>) {
-    use std::cmp::Ordering;
-    let cmp_f64 = |x: f64, y: f64| {
-        if x < y {
-            Ordering::Less
-        } else if y < x {
-            Ordering::Greater
-        } else {
-            Ordering::Equal
-        }
-    };
     let same =
         |rows: &[f64], a: usize, b: usize| axes.iter().all(|&d| rows[4 * a + d] == rows[4 * b + d]);
-    let mut ord: Vec<usize> = memory_phase::capacity_collect!(0..n);
-    ord.sort_by(|&a, &b| {
-        let mut o = Ordering::Equal;
-        for &d in axes {
-            o = o.then(cmp_f64(rows[4 * a + d], rows[4 * b + d]));
-        }
-        o.then(cmp_f64(rows[4 * b + 3], rows[4 * a + 3]))
-            .then(a.cmp(&b))
+    let mut ord: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
+    let key = |i: u32, d: usize| f64_key(rows[4 * i as usize + d]);
+    sort_by_words(&mut ord, |i| key(i, axes[0]), axes.len(), &|i, k| {
+        axes.get(k + 1).map_or_else(|| !key(i, 3), |&d| key(i, d))
     });
     let mut kept_flag = memory_phase::capacity_repeat!(true, n, (n) as u64);
-    for k in 1..n {
-        if same(&rows, ord[k], ord[k - 1]) {
-            kept_flag[ord[k]] = false;
-        }
+    for pair in ord.windows(2) {
+        let [before, i] = [pair[0] as usize, pair[1] as usize];
+        kept_flag[i] = !same(&rows, before, i);
     }
     // Compact in input order in the owned buffer. Most calls have no
     // repeats: those rows are already in place, so do not copy them.
@@ -753,24 +769,27 @@ pub(crate) fn triangulate_subsets(
             centre[d] += p[d] / n as f64;
         }
     }
-    let order = order::morton_order_3d_by(n, |i, d| points[i][d] - centre[d]);
+    let order = order::morton_order_3d_by(n, &|i, d| points[i][d] - centre[d]);
     let exact = sites.reordered(&order);
     let points = exact.points();
-    let insert = order::brio_order(memory_phase::capacity_collect!(0..n as u32));
-    let t = delaunay3::regular_triangulation_subsets(&points, &insert, &exact).map_err(|_| {
-        Error::InvalidInput(
-            "order_k_delaunay_mosaic_3d: exact level sites have affine rank below 3".into(),
-        )
-    })?;
+    let insert = order::brio_order(&order::spatial_order_3d(n, &|i, d| points[i][d]));
+    let mut t =
+        delaunay3::regular_triangulation_subsets(&points, &insert, &exact)?.ok_or_else(|| {
+            Error::InvalidInput(
+                "order_k_delaunay_mosaic_3d: exact level sites have affine rank below 3".into(),
+            )
+        })?;
     let mut hidden = memory_phase::capacity_repeat!(true, n, (n) as u64);
-    let tets = memory_phase::capacity_collect!(t.tets.iter().map(|t| {
-        t.map(|i| {
-            let v = order[i as usize];
-            hidden[v as usize] = false;
-            v
-        })
-    }));
-    Ok(RegularTriangulation3 { tets, hidden })
+    for (&v, &h) in order.iter().zip(&t.hidden) {
+        hidden[v as usize] = h;
+    }
+    for v in t.tets.iter_mut().flatten() {
+        *v = order[*v as usize];
+    }
+    Ok(RegularTriangulation3 {
+        tets: t.tets,
+        hidden,
+    })
 }
 
 #[cfg(test)]
@@ -804,11 +823,52 @@ mod range_contracts {
         }
         assert_eq!(exact_range_scale(&[0.; 4]), 0);
         let tiny = [f64::from_bits(1), 0., 0., 0.];
-        assert!(lowest_bits_after_scaling(&tiny, &[0, 1], 0).is_ok());
-        assert!(lowest_bits_after_scaling(&tiny, &[0, 1], -1).is_err());
+        assert!(check_lowest_bits(&tiny, &[0, 1], 0).is_ok());
+        assert!(check_lowest_bits(&tiny, &[0, 1], -1).is_err());
         let weighted = [0., 0., 0., 0., 1., 0., 0., f64::from_bits(2)];
-        assert!(lowest_bits_after_scaling(&weighted, &[0, 1], -1).is_err());
+        assert!(check_lowest_bits(&weighted, &[0, 1], -1).is_err());
     }
+
+    #[test]
+    fn affinely_dependent_sites_have_no_linked_triangulation() {
+        let mut rows = [0.; 20];
+        for (i, row) in rows.chunks_exact_mut(4).enumerate() {
+            (row[0], row[1]) = (i as f64, (i * i) as f64);
+        }
+        for n in 0..=5 {
+            let linked = linked_triangulation_3d(&rows[..4 * n], Options3::default());
+            assert!(linked.unwrap().is_none());
+        }
+        rows[18] = 1.;
+        let linked = linked_triangulation_3d(&rows, Options3::default()).unwrap();
+        assert_eq!(linked.unwrap().cells.len(), 2);
+        rows[18] = f64::NAN;
+        assert!(linked_triangulation_3d(&rows, Options3::default()).is_err());
+    }
+
+    #[test]
+    fn too_many_cells_are_an_error_of_every_triangulation() {
+        let points = [0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1.];
+        let rows: Vec<f64> = points
+            .chunks_exact(3)
+            .flat_map(|p| [p[0], p[1], p[2], 0.])
+            .collect();
+        let sites = subset::SubsetSites::new(&points, &[&[0], &[1], &[2], &[3]], 1);
+        let errors = |most| {
+            CELLS_OVERRIDE.set(Some(most));
+            let errors = [
+                regular_triangulation_3d(&rows, Options3::default()).err(),
+                linked_triangulation_3d(&rows, Options3::default()).err(),
+                triangulate_subsets(&sites).err(),
+            ];
+            CELLS_OVERRIDE.set(None);
+            errors
+        };
+        assert_eq!(errors(5), [None, None, None]);
+        let refused = Error::TooLarge("regular_triangulation_3d: more than 4 tetrahedra".into());
+        assert_eq!(errors(4), [(); 3].map(|()| Some(refused.clone())));
+    }
+
     #[test]
     fn singleton_subsets_in_a_plane_cannot_span_a_tetrahedron() {
         let sites = subset::SubsetSites::new(

@@ -107,6 +107,7 @@ mod grow;
 mod heap;
 pub mod kfold;
 pub mod ladder;
+mod lanes;
 pub mod min_persistence;
 pub mod persistence;
 mod pivots;

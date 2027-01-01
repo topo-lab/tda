@@ -43,12 +43,12 @@ export function hashF64s(array) {
   return hi.toString(16).padStart(8,'0')+lo.toString(16).padStart(8,'0');
 }
 export async function checkLargeEdge(api,which) {
-  let inputHash,weightHash,invoke;
+  let inputHash,invoke;
   if(which==='alpha') {
-    const {points,opts}=weighted3d(16_777_216);
-    inputHash=hashF64s(points.coords);weightHash=hashF64s(opts.weights);
-    if(inputHash!=='823a3fadb991a986'||weightHash!=='1ba917a77c63f3b6') throw Error('alpha input changed');
-    invoke=()=>api.alphaPersistence(points,opts);
+    const {points}=weighted3d(16_777_216);
+    inputHash=hashF64s(points.coords);
+    if(inputHash!=='823a3fadb991a986') throw Error('alpha input changed');
+    invoke=()=>api.alphaPersistence(points);
   } else {
     const records=zigzagRecords(8_388_608);
     inputHash=hashF64s(records);
@@ -66,5 +66,11 @@ export async function checkLargeEdge(api,which) {
   if(which==='alpha' && !(d.requestedBytes===3_758_096_384 && d.limitBytes===2_147_483_647 && d.capacityOverflow && d.phase==='Delaunay triangulation' && d.input.points===16_777_216)) throw Error('wrong Layout refusal: '+JSON.stringify(d));
   const next=api.ripsPersistence({coords:Float64Array.of(0,0,1,0),d:2});
   if(next.pairs[0].length!==4) throw Error('next small call failed');
-  return {which,inputHash,weightHash,refusal,nextSmallPairs:next.pairs.map(x=>x.length)};
+  return {which,inputHash,refusal,nextSmallPairs:next.pairs.map(x=>x.length)};
+}
+// The same points with weights that hide most of them: the others' cells fit.
+export function hiddenPointsDiagram(api) {
+  const {points,opts}=weighted3d(16_777_216);
+  if(hashF64s(points.coords)!=='823a3fadb991a986'||hashF64s(opts.weights)!=='1ba917a77c63f3b6') throw Error('alpha input changed');
+  return api.alphaPersistence(points,opts).pairs.map(x=>[x.length/2,hashF64s(x)]);
 }

@@ -86,16 +86,16 @@ fn explicit_ordering_can_retry_both_small_sort_and_radix_sort() {
         let offsets: Vec<u32> = (0..=n as u32).collect();
         let values: Vec<_> = (0..n).map(|i| ((i * 17) % n) as f64).collect();
         let sorted: Vec<_> = (0..n).map(|i| i as f64).collect();
-        // Position and order arrays, value keys, sort permutation or
-        // histogram scratch, destinations, dimensions and offsets.
+        // Position and order arrays, value keys, keys with their places or
+        // radix scratch, destinations, dimensions and offsets.
         let mut requests = vec![(n, 1, 1), (4 * (n + 1), 4, 1)];
-        let short = n <= 384;
-        for i in 1..=3 + usize::from(short && usize::BITS == 32) {
-            requests.push((4 * n, 4, i));
-        }
-        for i in 1..=3 + usize::from(short && usize::BITS == 64) {
-            requests.push((8 * n, 8, i));
-        }
+        requests.extend((1..=3).map(|i| (4 * n, 4, i)));
+        requests.extend((1..=2).map(|i| (8 * n, 8, i)));
+        requests.push(if n <= 384 {
+            (16 * n, 16, 1)
+        } else {
+            (8 * n, 8, 3)
+        });
         for (bytes, align, nth) in requests {
             let mut c = Complex::from_flat(&vertices, &offsets, &values).unwrap();
             let reason = denied(bytes, align, nth, || c.prepare(false, false));
@@ -212,9 +212,9 @@ fn explicit_star_staging_and_permutation() {
     let values = vec![0.; 2 * n + 1];
     let build = || Complex::from_flat(&vertices, &offsets, &values);
     assert_eq!(build().unwrap().len(), 107);
-    for nth in 1..=4 + usize::from(usize::BITS == 64) {
+    for (size, nth) in [(8, 1), (8, 2), (8, 3), (16, 1)] {
         assert_eq!(
-            denied(8 * n, 8, nth, build),
+            denied(size * n, size, nth, build),
             "out of memory allocating 53 elements"
         );
     }
@@ -365,14 +365,18 @@ fn vineyards_propagate_cubical_and_simplicial_buffer_failures() {
 }
 
 #[test]
-fn a_pixel_sort_can_fail_after_the_order_is_allocated() {
+fn a_pixel_sort_can_fail_before_and_after_the_order_is_known() {
     use topolab_tda::complex::cubical_cells;
     let values: Vec<_> = (0..53).rev().map(f64::from).collect();
     let bitmap = || cubical_cells(&[53], &values);
-    assert_eq!(
-        denied(53 * 8, 8, 2, bitmap),
-        "out of memory allocating 53 elements"
-    );
+    // The keys with their places, then the pixels in order (their numbers
+    // had the first allocation of this size).
+    for (bytes, align, nth) in [(53 * 16, 16, 1), (53 * 4, 4, 2)] {
+        assert_eq!(
+            denied(bytes, align, nth, bitmap),
+            "out of memory allocating 53 elements"
+        );
+    }
     let got = bitmap().unwrap();
     assert_eq!(got.cells.len(), 107);
     assert_eq!(got.values[..3], [0.; 3]);

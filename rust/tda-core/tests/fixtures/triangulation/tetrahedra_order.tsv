@@ -1,0 +1,33 @@
+# The order in which regular_triangulation_3d returns its tetrahedra, which no documentation promises. Recorded on
+# 2026-12-31 from the Rust code that computes it, unlike small_order.txt and recorded_alpha_native.tsv, which are older and
+# are compared without this order. A digest that changes by accident is a mistake. After an intended change, record again:
+# the small line from small_inputs::order_digest(), the others from the first digests that the test print_alpha_lines prints.
+# small <tab> <tab> <digest of every output of small_inputs::snapshot()>;
+# cells|scells <name> <digest of the cells as returned>, for the lines of recorded_alpha_native.tsv with rank 3.
+small		2bb1edeb499e4612
+cells	tetra	04a95e5b982ce5a6
+cells	six_points_one_hidden	9297fabe6d42c811
+cells	coplanar_weighted_200	6ab3efd045369b43
+cells	uniform_500	cd5e0429a72c1cf6
+cells	uniform_weighted_500	027d0de9ae42b4fa
+cells	uniform_hidden_heavy_500	1bd704a5efe3393a
+cells	sphere_fixture	aee33701ececad65
+cells	two_clusters	0fef03874e6b50c3
+cells	thin_slab	6ed06f0782b61e9f
+cells	offset_1e5	d4eae11530b7e9a0
+cells	cubic_6	5d822c273cf588d3
+cells	fcc_7	4137e5832d56025c
+cells	bcc_5	cf429f6bbf23b21f
+cells	cubic_weighted_6	d14ce7438854fb95
+cells	huge_weights_inf	a589eed0b7c796cf
+cells	huge_weights_nan	e54167523e92600e
+cells	uniform_with_duplicates	2b8a1678633aee84
+scells	uniform_with_duplicates	8324ef1879898c90
+cells	cubic_with_duplicates	b7784d73289eb71a
+scells	cubic_with_duplicates	717c5a8a6489d21a
+cells	uniform_20000	4080d111245a4c79
+cells	coplanar_70000	e3fab2e1bf89e6c6
+cells	gabriel_tetra	04a95e5b982ce5a6
+cells	xorshift_999983	46d2bca5304a36ce
+cells	xorshift_5550123	3132eb9edfbe9976
+cells	xorshift_778899	7be22cbaef129987

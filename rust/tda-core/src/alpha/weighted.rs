@@ -45,12 +45,13 @@
 //! [`Error::InvalidInput`].
 
 use super::faces::{faces_from_cells, Cells};
-use super::frame::exact_frame;
+use super::frame::{exact_frame, ExactFrame};
 use super::Filtration;
 use crate::geometry::power_sphere::{
     alpha_kernels, has_orthogonal_sphere, zero_radius, WeightedPoint,
 };
 use crate::geometry::{cpp_max, cpp_min};
+use crate::sort::sort_by_words;
 use crate::triangulation::expansion::Expansion;
 use crate::triangulation::{
     regular_triangulation_3d, regular_triangulation_coplanar, Options2, Options3,
@@ -93,7 +94,7 @@ pub(crate) fn regular_1d(coords: &[f64], axis: usize) -> Vec<u32> {
     let t = |i: u32| coords[4 * i as usize + axis];
     let w = |i: u32| coords[4 * i as usize + 3];
     let mut order: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
-    order.sort_unstable_by_key(|&i| (sort_key(t(i)), !sort_key(w(i)), i));
+    sort_by_words(&mut order, |i| sort_key(t(i)), 1, &|i, _| !sort_key(w(i)));
     let height = |i: u32| {
         let p = &coords[4 * i as usize..4 * i as usize + 3];
         Expansion::product(p[0], p[0])
@@ -160,14 +161,8 @@ fn regular_1d_integer(coords: &[f64], axis: usize) -> Vec<u32> {
             .sub(&p[3])
     }));
     let mut order: Vec<u32> = memory_phase::capacity_collect!(0..p.len() as u32);
-    order.sort_unstable_by_key(|&i| {
-        let i = i as usize;
-        (
-            sort_key(coords[4 * i + axis]),
-            !sort_key(coords[4 * i + 3]),
-            i,
-        )
-    });
+    let at = |i: u32, d: usize| sort_key(coords[4 * i as usize + d]);
+    sort_by_words(&mut order, |i| at(i, axis), 1, &|i, _| !at(i, 3));
     let mut hull: Vec<u32> = Vec::new();
     for i in order {
         if hull
@@ -198,6 +193,11 @@ fn regular_1d_integer(coords: &[f64], axis: usize) -> Vec<u32> {
 /// Validation, affine rank detection and triangulation of `coords`
 /// (`[x, y, z, w]` per point).
 pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
+    alpha_in_frame(coords, checked_frame(coords)?)
+}
+
+/// Validation and affine rank detection.
+pub(super) fn checked_frame(coords: &[f64]) -> Result<ExactFrame, Error> {
     if coords.len() % 4 != 0 || coords.is_empty() {
         return Err(Error::InvalidInput(
             "weighted_alpha_complex_3d: coords must be non-empty [x,y,z,w] per point".into(),
@@ -216,10 +216,16 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
             "weighted_alpha_complex_3d: coordinates and weights must be finite".into(),
         ));
     }
-    alpha_in_frame(coords, exact_frame(coords))
+    Ok(exact_frame(coords))
 }
 
-fn alpha_in_frame(coords: &[f64], frame: super::frame::ExactFrame) -> Result<Cells, Error> {
+/// The regular triangulation of the filtration at full rank.
+pub(super) const IN_SPACE: Options3 = Options3 {
+    require_non_negative_weights: true,
+    deterministic_order: false,
+};
+
+pub(super) fn alpha_in_frame(coords: &[f64], frame: ExactFrame) -> Result<Cells, Error> {
     let n = coords.len() / 4;
     let mut out = Cells {
         rank: frame.rank,
@@ -241,13 +247,7 @@ fn alpha_in_frame(coords: &[f64], frame: super::frame::ExactFrame) -> Result<Cel
     out.hidden = memory_phase::capacity_repeat!(false, n, (n) as u64);
     match frame.rank {
         3 => {
-            let rt = regular_triangulation_3d(
-                coords,
-                Options3 {
-                    require_non_negative_weights: true,
-                    deterministic_order: false,
-                },
-            )?;
+            let rt = regular_triangulation_3d(coords, IN_SPACE)?;
             if rt.tets.is_empty() {
                 // Unreachable for full-rank input; TooLarge becomes an Error in JavaScript.
                 return Err(Error::TooLarge(
@@ -304,7 +304,7 @@ fn alpha_in_frame(coords: &[f64], frame: super::frame::ExactFrame) -> Result<Cel
 
 /// Point `v` of `coords` (`[x, y, z, w]` per point).
 #[inline(always)]
-fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
+pub(super) fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
     let v = v as usize;
     WeightedPoint {
         p: [coords[4 * v], coords[4 * v + 1], coords[4 * v + 2]],
@@ -502,7 +502,6 @@ fn leave_out_non_nerve(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
 /// `W`: whether some weight is nonzero (`false` leaves the weight terms
 /// out).
 fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> RadiusRange {
-    let wpoint = |v: u32| point_of(coords, v);
     let mut range = RadiusRange::default();
     for d in (0..=top).rev() {
         let m = d + 1;
@@ -515,16 +514,26 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> Radiu
             let mut sides = [1i32; 4];
             let own = value[i].is_nan();
             if d == 3 {
-                let wps = [wpoint(s[0]), wpoint(s[1]), wpoint(s[2]), wpoint(s[3])];
+                let wps = [
+                    point_of(coords, s[0]),
+                    point_of(coords, s[1]),
+                    point_of(coords, s[2]),
+                    point_of(coords, s[3]),
+                ];
                 let (r2, sd) = alpha_kernels::tetrahedron::<W>(&wps);
                 value[i] = r2;
                 sides = sd;
             } else if own {
                 value[i] = match d {
-                    2 => {
-                        alpha_kernels::triangle_r2::<W>(&[wpoint(s[0]), wpoint(s[1]), wpoint(s[2])])
-                    }
-                    1 => alpha_kernels::edge_r2::<W>(&[wpoint(s[0]), wpoint(s[1])]),
+                    2 => alpha_kernels::triangle_r2::<W>(&[
+                        point_of(coords, s[0]),
+                        point_of(coords, s[1]),
+                        point_of(coords, s[2]),
+                    ]),
+                    1 => alpha_kernels::edge_r2::<W>(&[
+                        point_of(coords, s[0]),
+                        point_of(coords, s[1]),
+                    ]),
                     // A vertex's own value is -w (-0 for w = 0).
                     _ => -coords[4 * s[0] as usize + 3],
                 };
@@ -537,9 +546,9 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> Radiu
             // A copied zero was checked at its source. Test an own zero
             // against the exact power-sphere numerator before propagation.
             if own && f_i == 0.0 {
-                let mut points = [wpoint(s[0]); 4];
+                let mut points = [point_of(coords, s[0]); 4];
                 for j in 1..m {
-                    points[j] = wpoint(s[j]);
+                    points[j] = point_of(coords, s[j]);
                 }
                 range.underflow |= !zero_radius(&points[..m]);
             }
@@ -559,11 +568,15 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> Radiu
                             1 => (s[0], s[2]),
                             _ => (s[0], s[1]),
                         };
-                        alpha_kernels::edge_side::<W>(&wpoint(a), &wpoint(b), &wpoint(s[skip]))
+                        alpha_kernels::edge_side::<W>(
+                            &point_of(coords, a),
+                            &point_of(coords, b),
+                            &point_of(coords, s[skip]),
+                        )
                     }
                     _ if W => {
                         let a = if skip == 0 { s[1] } else { s[0] };
-                        alpha_kernels::vertex_side(&wpoint(a), &wpoint(s[skip]))
+                        alpha_kernels::vertex_side(&point_of(coords, a), &point_of(coords, s[skip]))
                     }
                     _ => 1,
                 };
@@ -643,7 +656,7 @@ fn a_spatial_frame_needs_tetrahedra() {
     ];
     let frame = exact_frame(&plane);
     assert_eq!(frame.rank, 2);
-    let spatial = super::frame::ExactFrame { rank: 3, ..frame };
+    let spatial = ExactFrame { rank: 3, ..frame };
     assert_eq!(
         alpha_in_frame(&plane, spatial).err(),
         Some(Error::TooLarge(

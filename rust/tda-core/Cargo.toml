@@ -41,3 +41,8 @@ unexpected_cfgs = { level = "warn", check-cfg = ["cfg(tda_repository_tests)"] }
 [[example]]
 name = "chromatic_alpha"
 test = true
+
+# Run in WebAssembly by test/tetrahedra_order.test.mjs.
+[[example]]
+name = "tetrahedra_order"
+crate-type = ["cdylib"]

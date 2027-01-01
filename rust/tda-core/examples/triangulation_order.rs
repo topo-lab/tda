@@ -1,4 +1,4 @@
-//! Native full-wrapper Morton/BRIO benchmark; no benchmark-only public API.
+//! Native full-wrapper benchmark of BRIO rounds against the spatial order; no benchmark-only public API.
 //! Run with `cargo run -p topolab-tda --release --example triangulation_order`.
 //! `--check-only` compares outputs without collecting timings.
 use std::hint::black_box;
@@ -9,6 +9,16 @@ use topolab_tda::Error;
 #[allow(unused_imports)]
 use topolab_tda::geometry;
 
+// And these of the crate's own modules.
+#[allow(dead_code)]
+#[path = "../src/grow.rs"]
+mod grow;
+#[allow(dead_code)]
+#[path = "../src/lanes.rs"]
+mod lanes;
+#[allow(dead_code)]
+#[path = "../src/sort.rs"]
+mod sort;
 #[allow(dead_code, unused_imports)]
 #[path = "../src/triangulation/mod.rs"]
 mod triangulation;
@@ -108,7 +118,7 @@ fn main() {
                 require_non_negative_weights: true,
                 deterministic_order: det,
             };
-            let a = regular_triangulation_3d_with_order(c, opts, InsertionOrder::Morton).unwrap();
+            let a = regular_triangulation_3d_with_order(c, opts, InsertionOrder::Spatial).unwrap();
             let b = regular_triangulation_3d_with_order(c, opts, InsertionOrder::Brio).unwrap();
             assert_eq!(a.hidden, b.hidden, "{name}, det={det}");
             assert_eq!(cells(a.tets), cells(b.tets), "{name}, det={det}");
@@ -123,7 +133,7 @@ fn main() {
         return;
     }
     let mut output =
-        String::from("input\tn\tmorton_priority\treps\tmorton_ms\tbrio_ms\tbrio/morton\tload1\n");
+        String::from("input\tn\tmorton_priority\treps\tspatial_ms\tbrio_ms\tbrio/spatial\tload1\n");
     for (name, c) in &cases {
         for det in paths {
             let opts = Options3 {
@@ -134,13 +144,13 @@ fn main() {
                 black_box(regular_triangulation_3d_with_order(black_box(c), opts, order).unwrap());
             };
             let start = Instant::now();
-            call(InsertionOrder::Morton);
+            call(InsertionOrder::Spatial);
             let reps = (0.020 / start.elapsed().as_secs_f64()).clamp(1.0, 10_000.0) as usize;
             let mut times = [Vec::new(), Vec::new()];
             for round in 0..11 {
                 for side in 0..2 {
                     let which = (round + side) % 2;
-                    let order = [InsertionOrder::Morton, InsertionOrder::Brio][which];
+                    let order = [InsertionOrder::Spatial, InsertionOrder::Brio][which];
                     let start = Instant::now();
                     for _ in 0..reps {
                         call(order);

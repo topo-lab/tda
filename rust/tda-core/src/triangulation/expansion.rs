@@ -12,18 +12,21 @@
 //! `two_product` uses Dekker's split, not a fused multiply-add: Rust never
 //! contracts `a * b + c`, and the split gives the same bits on every target
 //! (wasm32 has no hardware FMA; `f64::mul_add` there is a software call).
+//! The error-free transformations take one double or two lanes of them.
 //!
 //! [`Expansion`] is the allocating form, for code outside the hot paths (the
 //! order-k mosaic's side tests, the tests' references). The `fixed` module
 //! holds the same operations on caller-supplied buffers, used by the
 //! predicates on every exact call.
 
+use crate::lanes::Real;
+
 /// 2^27 + 1, Dekker's splitter for 53-bit mantissas.
 const SPLITTER: f64 = 134_217_729.0;
 
 /// `a + b` as `(x, y)` with `x = fl(a + b)` and `x + y = a + b` exactly.
 #[inline(always)]
-pub fn two_sum(a: f64, b: f64) -> (f64, f64) {
+pub fn two_sum<T: Real>(a: T, b: T) -> (T, T) {
     let x = a + b;
     let bv = x - a;
     let av = x - bv;
@@ -34,7 +37,7 @@ pub fn two_sum(a: f64, b: f64) -> (f64, f64) {
 
 /// `a - b` as `(x, y)` with `x = fl(a - b)` and `x + y = a - b` exactly.
 #[inline(always)]
-pub fn two_diff(a: f64, b: f64) -> (f64, f64) {
+pub fn two_diff<T: Real>(a: T, b: T) -> (T, T) {
     let x = a - b;
     let bv = a - x;
     let av = x + bv;
@@ -44,8 +47,8 @@ pub fn two_diff(a: f64, b: f64) -> (f64, f64) {
 }
 
 #[inline(always)]
-fn split(a: f64) -> (f64, f64) {
-    let c = SPLITTER * a;
+fn split<T: Real>(a: T) -> (T, T) {
+    let c = T::all(SPLITTER) * a;
     let abig = c - a;
     let hi = c - abig;
     (hi, a - hi)
@@ -54,13 +57,33 @@ fn split(a: f64) -> (f64, f64) {
 /// `a * b` as `(x, y)` with `x = fl(a b)` and `x + y = a b` exactly.
 #[inline(always)]
 pub fn two_product(a: f64, b: f64) -> (f64, f64) {
-    let x = a * b;
-    let (ahi, alo) = split(a);
-    let (bhi, blo) = split(b);
-    let err1 = x - ahi * bhi;
-    let err2 = err1 - alo * bhi;
-    let err3 = err2 - ahi * blo;
-    (x, alo * blo - err3)
+    Factor::new(a).times(&Factor::new(b))
+}
+
+/// A factor of several products, split once for all of them.
+#[derive(Clone, Copy, Debug)]
+pub struct Factor<T> {
+    pub x: T,
+    hi: T,
+    lo: T,
+}
+
+impl<T: Real> Factor<T> {
+    #[inline(always)]
+    pub fn new(x: T) -> Self {
+        let (hi, lo) = split(x);
+        Factor { x, hi, lo }
+    }
+
+    /// [`two_product`].
+    #[inline(always)]
+    pub fn times(&self, b: &Self) -> (T, T) {
+        let x = self.x * b.x;
+        let err1 = x - self.hi * b.hi;
+        let err2 = err1 - self.lo * b.hi;
+        let err3 = err2 - self.hi * b.lo;
+        (x, self.lo * b.lo - err3)
+    }
 }
 
 /// An exact real number as a nonoverlapping expansion (smallest component
@@ -364,33 +387,6 @@ pub(crate) mod fixed {
                 sum(&t0[..a], &t1[..b], h)
             }
         }
-    }
-
-    /// h = e * f for an expansion `f` of any length: the sum over the
-    /// components f_j of `scale(e, f_j)` (each is strongly nonoverlapping,
-    /// so `sum` applies). `h` and `acc` must each hold `2 e.len() f.len()`
-    /// doubles, `tmp` `2 e.len()`.
-    pub fn mul(e: &[f64], f: &[f64], h: &mut [f64], acc: &mut [f64], tmp: &mut [f64]) -> usize {
-        if f.is_empty() || e.is_empty() {
-            return 0;
-        }
-        // Alternate between `h` and `acc` so that the result ends in `h`.
-        let mut n = if f.len() % 2 == 1 {
-            scale(e, f[0], h)
-        } else {
-            scale(e, f[0], acc)
-        };
-        for (j, &fj) in f.iter().enumerate().skip(1) {
-            let t = scale(e, fj, tmp);
-            // After component j the running sum is in `h` iff
-            // (f.len() - 1 - j) is even.
-            if (f.len() - 1 - j) % 2 == 0 {
-                n = sum(&acc[..n], &tmp[..t], h);
-            } else {
-                n = sum(&h[..n], &tmp[..t], acc);
-            }
-        }
-        n
     }
 
     /// The expansion `e` with fewer components (Shewchuk's COMPRESS), the

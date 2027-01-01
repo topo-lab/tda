@@ -255,6 +255,45 @@ fn corpus() -> Vec<Cloud> {
         0.6,
         2,
     );
+    // Acute simplices with one edge so short that the square of the area or of
+    // the volume has few bits left above the least double, or none: the edge
+    // from (0, .., 0) to (0, .., t) and the points (1.25, y, t / 2), |y| = 0.5.
+    let rims: [&[&[f64]]; 3] = [
+        &[&[]],
+        &[&[0.5], &[-0.5]],
+        &[
+            &[0.5, 0.0],
+            &[-0.25, 0.4330127018922193],
+            &[-0.25, -0.4330127018922193],
+        ],
+    ];
+    for (rim, dim) in rims.into_iter().zip(2..) {
+        let mut points = Vec::new();
+        for g in 0..14 {
+            let t = match g {
+                0 => pow2(-536),
+                _ => 1.2 * pow2(-511 - 2 * g),
+            };
+            let mut point = |x: f64, y: &[f64], z: f64| {
+                points.push(4.0 * f64::from(g) + x);
+                points.extend(y);
+                points.push(z);
+            };
+            let origin = vec![0.0; dim - 2];
+            point(0.0, &origin, 0.0);
+            point(0.0, &origin, t);
+            for y in rim {
+                point(1.25, y, 0.5 * t);
+            }
+        }
+        add(
+            &format!("needles {dim}D, one edge 2^-513 to 2^-537"),
+            dim,
+            points,
+            0.8,
+            dim as i32,
+        );
+    }
     // Far from the origin.
     let base = uniform(&mut rng, 40, 3);
     add(

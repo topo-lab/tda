@@ -1737,7 +1737,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 |---|---|---|
 | `alphaComplex` | function | The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), and a vertex enters at minus its weight only when the site lies in its own power cell. |
 | `AlphaComplexOptions` | interface | Options of `alphaComplex`. |
-| `alphaPersistence` | function | Builds and reduces the alpha complex in one call to compute persistent homology up to dimension 3, with the same squared-radius range check as `alphaComplex`. |
+| `alphaPersistence` | function | Computes the persistent homology of the alpha complex up to dimension 3 in one call, with the same squared-radius range check as `alphaComplex`. |
 | `AlphaPersistence` | interface | The result of `alphaPersistence`. |
 | `AlphaPersistenceOptions` | interface | Options of `alphaPersistence`. |
 | `barcode` | function | The fibered barcode of a presented module: its barcode along each given line of non-negative slope. |
@@ -2259,7 +2259,7 @@ Options (`CechPersistenceOptions`):
 alphaPersistence(points: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence
 ```
 
-Builds and reduces the alpha complex in one call to compute persistent homology up to dimension 3, with the same squared-radius range check as `alphaComplex`.
+Computes the persistent homology of the alpha complex up to dimension 3 in one call, with the same squared-radius range check as `alphaComplex`.
 
 Options (`AlphaPersistenceOptions`):
 
@@ -3376,7 +3376,7 @@ Next tested size and stop by runtime. The 4 GiB check's memory refusals are `TOO
 | Diagram bottleneck | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 65536 timeout at 60000 ms |
 | Diagram Wasserstein | 4096 refusal: cost entries exceed the 16,777,216-entry budget | same | same | same |
 
-At 16,777,216 weighted 3D alpha points, all three runtimes refuse with `TOO_LARGE` (the first run of this table recorded an internal `Error` there; the capacity-overflow check described below fixed it). At 8,388,608 zigzag vertices given as caller-built objects, Node exhausts its default JavaScript heap and aborts the process; Chrome and WebKit instead reach a wasm `TOO_LARGE` refusal, and the packed-record form refuses with `TOO_LARGE` in all three. Host termination is outside the instance-recovery contract. Node's witness result at 1,048,576 points took 58.6 seconds; its former stop was a timeout, so that changed measured size is not evidence of a memory-caused speed gain.
+At 16,777,216 weighted 3D alpha points, all three runtimes refused with `TOO_LARGE` (the first run of this table recorded an internal `Error` there; the capacity-overflow check described below fixed it). Most of these points are hidden, and room is now made for the cells of the others only: Node 24 returns their diagram. At 8,388,608 zigzag vertices given as caller-built objects, Node exhausts its default JavaScript heap and aborts the process; Chrome and WebKit instead reach a wasm `TOO_LARGE` refusal, and the packed-record form refuses with `TOO_LARGE` in all three. Host termination is outside the instance-recovery contract. Node's witness result at 1,048,576 points took 58.6 seconds; its former stop was a timeout, so that changed measured size is not evidence of a memory-caused speed gain.
 
 A 4 GiB declaration does not remove Rust's 2,147,483,647-byte single-allocation ceiling, algorithm-specific caps, JavaScript heap limits or the 60 second measurement budget. `TOO_LARGE` describes an allocation refusal and recovers a trapped instance; it cannot recover an OS kill or host termination. Reached-memory diagnostics are an observed budget, not a promise that a retry fits. Native results and stop conditions remain those of the 2026-10-17 capacity benchmark.
 
@@ -3423,11 +3423,11 @@ is the policy budget, not a measured host heap ceiling. Generate large
 packed inputs directly; construction of caller-owned objects can itself
 exhaust the host heap before the API is called.
 
-With the 4 GiB check's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
-3,758,096,384-byte Delaunay cell buffer as `TOO_LARGE`. The 8,388,608-vertex
+With the 4 GiB check's exact coordinates, 16,777,216 unweighted 3D alpha points refuse
+a 3,758,096,384-byte Delaunay cell buffer as `TOO_LARGE`. The 8,388,608-vertex
 zigzag path also refuses with `TOO_LARGE` when passed as packed records, without
-the 4 GiB check's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
-verify both refusals and a working next small call. These are behavior checks,
+the 4 GiB check's caller-side unpacking. Checks in Node verify both refusals and
+a working next small call. These are behavior checks,
 not a new capacity sweep or a physical-device claim.
 
 ### Diagram matching inputs

@@ -90,11 +90,11 @@ impl Points {
     }
 
     /// Whether some point is off the plane through points i, j, k (not
-    /// collinear). In doubles: the filtered orientation decides most points
-    /// off the plane at once; for the others (all of them on a coplanar
-    /// cloud) the exact sign of n . (p - p_i), with the normal
-    /// n = (p_j - p_i) x (p_k - p_i) computed once as expansions, which costs
-    /// less than an exact orientation per point.
+    /// collinear). In doubles, the normal n = (p_j - p_i) x (p_k - p_i) is
+    /// computed once as expansions. If it is along an axis, that coordinate
+    /// decides. Else the filtered orientation decides most points off the
+    /// plane at once; for the others (all of them on a coplanar cloud) the
+    /// exact sign of n . (p - p_i) costs less than an exact orientation.
     fn off_plane(&self, i: usize, j: usize, k: usize, n: usize) -> bool {
         use crate::triangulation::expansion::fixed::{diff, mul2, negate, sign, sum};
         let Points::Scaled(p) = self else {
@@ -117,6 +117,11 @@ impl Points {
             let b = mul2(&uy[..nuy], &vx[..nvx], &mut t2, &mut tmp);
             negate(&mut t2[..b]);
             normal[c].1 = sum(&t1[..a], &t2[..b], &mut normal[c].0);
+        }
+        // (Every cloud given in two coordinates is on such a plane.)
+        let zero = |c: usize| sign(&normal[c].0[..normal[c].1]) == 0;
+        if let Some(axis) = (0..3).find(|&axis| (0..3).all(|c| c == axis || zero(c))) {
+            return p.iter().any(|q| q[axis] != p[i][axis]);
         }
         (0..n).any(|l| {
             if let Some(s) =
@@ -177,8 +182,8 @@ fn point(coords: &[f64], i: usize) -> [f64; 3] {
 /// (all three coordinate-plane orientations zero); rank 3 if some point is
 /// off the plane through point 0 and the first triple that is not
 /// collinear (`orient3d`), else 2. On a full-rank cloud this usually
-/// stops at its fourth point; a coplanar cloud costs one exact orientation
-/// per point.
+/// stops at its fourth point; a coplanar cloud costs one exact sign per
+/// point, or one comparison if its plane is across an axis.
 pub fn exact_frame(coords: &[f64]) -> ExactFrame {
     let n = coords.len() / 4;
     let p = |i: usize| point(coords, i);
@@ -292,6 +297,16 @@ mod tests {
             ])),
             3
         );
+        // A plane across each axis, its last point on it and just off it.
+        for axis in 0..3 {
+            for (last, rank) in [(0.1, 2), (0.1f64.next_up(), 3)] {
+                let points = [[0.0, 0.0], [1.0, 0.3], [0.2, 0.7], [0.5, 0.9], [3.0, 2.0]];
+                let mut cloud = points.map(|[u, v]| [0.1, u, v]);
+                cloud[4][0] = last;
+                cloud.iter_mut().for_each(|p| p.rotate_right(axis));
+                assert_eq!(exact_affine_rank(&pad(&cloud)), rank, "{cloud:?}");
+            }
+        }
         // However thin: full rank.
         for t in [1e-13, 1e-30, 1e-300] {
             assert_eq!(

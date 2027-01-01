@@ -3,6 +3,7 @@
 //! is a total order, so the result does not depend on how ties arrive.
 
 use super::{Filtration, FiltrationOrder};
+use crate::sort::sorted_by_words;
 use crate::Error;
 
 /// Monotone map from doubles to unsigned keys, with `-0` and `+0` equal.
@@ -10,113 +11,6 @@ use crate::Error;
 #[inline]
 pub(crate) fn order_key(v: f64) -> u64 {
     crate::sort::f64_key(v)
-}
-
-/// Stable sort of `(keys, ids)` by key: insertion sort up to 64 keys, a
-/// comparison sort of `(key, position)` up to 4,096, else an LSD radix sort, 8 bits per pass
-/// below 2^16 keys and 16 bits above, on the digits that vary (one counting
-/// pass for all of them). Every branch is a stable sort by key, so they all
-/// give the same permutation.
-pub(crate) fn radix_sort_by_key(keys: &mut Vec<u64>, ids: &mut Vec<u32>) {
-    let n = keys.len();
-    if n < 2 {
-        return;
-    }
-    if n <= 64 {
-        for i in 1..n {
-            let (k, id) = (keys[i], ids[i]);
-            let mut j = i;
-            while j > 0 && keys[j - 1] > k {
-                keys[j] = keys[j - 1];
-                ids[j] = ids[j - 1];
-                j -= 1;
-            }
-            keys[j] = k;
-            ids[j] = id;
-        }
-        return;
-    }
-    if n <= 4096 {
-        // (key, position) is a total order: sorting by it is the stable
-        // sort by key. Packed into one u128 it sorts with one comparison.
-        let mut rows: Vec<u128> = memory_phase::capacity_collect!(keys
-            .iter()
-            .enumerate()
-            .map(|(i, &k)| (u128::from(k) << 32) | i as u128));
-        rows.sort_unstable();
-        let ids2: Vec<u32> =
-            memory_phase::capacity_collect!(rows.iter().map(|&r| ids[r as u32 as usize]));
-        for (k, &r) in keys.iter_mut().zip(&rows) {
-            *k = (r >> 32) as u64;
-        }
-        *ids = ids2;
-        return;
-    }
-    let first = keys[0];
-    let varying = keys.iter().fold(0u64, |acc, &k| acc | (k ^ first));
-    if varying == 0 {
-        return;
-    }
-    if n < (1 << 16) {
-        lsd::<256>(keys, ids, varying);
-    } else {
-        lsd::<65536>(keys, ids, varying);
-    }
-}
-
-/// The LSD passes of [`radix_sort_by_key`] with `R` buckets per digit (a
-/// power of two): one counting pass for every digit that varies, then one
-/// stable scatter per digit. `R` is a constant so that the bucket index,
-/// masked to `R - 1`, needs no bounds check.
-fn lsd<const R: usize>(keys: &mut Vec<u64>, ids: &mut Vec<u32>, varying: u64) {
-    let n = keys.len();
-    let bits = R.trailing_zeros();
-    let mask = (R - 1) as u64;
-    let mut shifts = [0u32; 8];
-    let mut passes = 0;
-    let mut s = 0;
-    while s < 64 {
-        if (varying >> s) & mask != 0 {
-            shifts[passes] = s;
-            passes += 1;
-        }
-        s += bits;
-    }
-    let shifts = &shifts[..passes];
-    let mut count = memory_phase::capacity_repeat!(0u32, passes * R, (passes) as u64 * (R) as u64);
-    {
-        let mut tables: Vec<&mut [u32; R]> = memory_phase::capacity_collect!(count
-            .chunks_exact_mut(R)
-            .map(|c| c.try_into().expect("a chunk of R counters")));
-        for &k in keys.iter() {
-            for (c, &s) in tables.iter_mut().zip(shifts) {
-                c[((k >> s) & mask) as usize] += 1;
-            }
-        }
-    }
-    let mut keys2 = memory_phase::capacity_repeat!(0u64, n, (n) as u64);
-    let mut ids2 = memory_phase::capacity_repeat!(0u32, n, (n) as u64);
-    for (c, &s) in count.chunks_exact_mut(R).zip(shifts) {
-        let c: &mut [u32; R] = c.try_into().expect("a chunk of R counters");
-        let mut sum = 0u32;
-        for b in c.iter_mut() {
-            let t = *b;
-            *b = sum;
-            sum += t;
-        }
-        {
-            let (k2, i2) = (&mut keys2[..n], &mut ids2[..n]);
-            for (&k, &id) in keys.iter().zip(ids.iter()) {
-                let slot = &mut c[((k >> s) & mask) as usize];
-                let at = *slot as usize;
-                *slot += 1;
-                k2[at] = k;
-                i2[at] = id;
-            }
-        }
-        core::mem::swap(keys, &mut keys2);
-        core::mem::swap(ids, &mut ids2);
-    }
 }
 
 pub(super) fn too_many() -> Error {
@@ -158,66 +52,57 @@ pub fn filtration_order(
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
     let base = bases(std::array::from_fn(|d| f.count(d)))?;
-    let total = base[4] as usize;
-    let mut keys: Vec<u64> = memory_phase::capacity_vec!(total, (total) as u64);
-    let mut ids: Vec<u32> = memory_phase::capacity_vec!(total, (total) as u64);
-    let mut nan_count = 0usize;
-    if f.dimension >= 0 {
-        for d in 0..=(f.dimension as usize).min(max_dimension) {
-            for (i, &v) in f.values[d].iter().enumerate() {
-                if v > max_value {
-                    continue;
-                }
-                if v.is_nan() {
-                    nan_count += 1;
-                    continue;
-                }
-                keys.push(order_key(v));
-                ids.push(base[d] + i as u32);
-            }
-        }
-    }
-    if nan_count > 0 {
-        return Err(nan_values(nan_count));
-    }
-    radix_sort_by_key(&mut keys, &mut ids);
+    let dimensions = (f.dimension + 1) as usize;
+    let values = &f.values[..dimensions.min(max_dimension.saturating_add(1))];
+    let order = ids_in_order(&base, values, max_value, Some(&f.simplices))?;
+    let rank = ranks(base[4] as usize, &order);
+    Ok(FiltrationOrder { base, order, rank })
+}
 
-    // Equal values: lower dimensions first, then lexicographic order on the
-    // increasing vertex lists. The stable sort above left each run in
-    // (dimension, vertex-tuple lexicographic) order, which is that order, so
-    // the check below finds every run sorted unless a builder lists its
-    // tuples otherwise.
-    let locate = |id: u32| FiltrationOrder::locate_in(&base, id);
-    let documented = |x: u32, y: u32| {
-        let ((dx, ix), (dy, iy)) = (locate(x), locate(y));
-        dx.cmp(&dy).then_with(|| {
-            let a = &f.simplices[dx][ix * (dx + 1)..(ix + 1) * (dx + 1)];
-            let b = &f.simplices[dy][iy * (dy + 1)..(iy + 1) * (dy + 1)];
-            a.cmp(b)
-        })
+/// The ids of the simplices with the values `values` (by dimension), but those
+/// above `max_value`, by value and, where it is equal, by dimension and by the
+/// vertex tuples, the rows of `labels`; without these by the ids.
+pub(super) fn ids_in_order(
+    base: &[u32; 5],
+    values: &[Vec<f64>],
+    max_value: f64,
+    labels: Option<&[Vec<u32>; 4]>,
+) -> Result<Vec<u32>, Error> {
+    let (mut nan, mut count) = (0, 0);
+    for &v in values.iter().flatten() {
+        nan += usize::from(v.is_nan());
+        count += usize::from(!(v > max_value));
+    }
+    if nan > 0 {
+        return Err(nan_values(nan));
+    }
+    let kept = values.iter().zip(base).flat_map(|(values, &first)| {
+        let kept = values.iter().zip(first..);
+        let kept = kept.filter(|&(&v, _)| !(v > max_value));
+        kept.map(|(&v, id)| (id, order_key(v)))
+    });
+    let key = |id: u32| {
+        let (d, i) = FiltrationOrder::locate_in(base, id);
+        order_key(values[d][i])
     };
-    let mut a = 0;
-    while a < keys.len() {
-        let mut b = a + 1;
-        while b < keys.len() && keys[b] == keys[a] {
-            b += 1;
-        }
-        if b - a > 1 {
-            let sorted = (a + 1..b).all(|r| documented(ids[r - 1], ids[r]).is_lt());
-            if !sorted {
-                ids[a..b].sort_unstable_by(|&x, &y| documented(x, y));
-            }
-        }
-        a = b;
-    }
+    // (Rows that ascend as they are listed have their order in the ids.)
+    let ascend = |(rows, width): (&Vec<u32>, usize)| rows.chunks_exact(width).is_sorted();
+    let labels = labels.filter(|labels| !labels.iter().zip(1..).all(ascend));
+    let word = |id: u32, k: usize| labels.map_or(0, |labels| tuple_word(base, labels, id, k));
+    let words = labels.map_or(0, |_| 3);
+    Ok(sorted_by_words(kept, count, key, words, &word))
+}
 
-    drop(keys);
-    let rank = ranks(total, &ids);
-    Ok(FiltrationOrder {
-        base,
-        order: ids,
-        rank,
-    })
+/// Three words that sort like the dimension of a simplex and then its vertex
+/// tuple, a row of `labels`.
+fn tuple_word(base: &[u32; 5], labels: &[Vec<u32>; 4], id: u32, k: usize) -> u64 {
+    let (d, i) = FiltrationOrder::locate_in(base, id);
+    let row = &labels[d][i * (d + 1)..][..d + 1];
+    let vertex = |j: usize| u64::from(row.get(j).copied().unwrap_or(0));
+    match k {
+        0 => d as u64,
+        k => vertex(2 * k - 2) << 32 | vertex(2 * k - 1),
+    }
 }
 
 /// Invert a kept permutation, leaving all excluded simplices marked absent.

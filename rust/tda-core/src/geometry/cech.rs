@@ -234,8 +234,7 @@ impl<const D: usize> NerveRule for ExactRule<'_, D> {
     /// Called after every facet was tried (`InheritFrom::Facets` with
     /// `Closure::BeforeValue`): `top` is the largest facet radius.
     fn solve(&mut self, simplex: &[u32], witness: &mut [f64]) -> Certificate {
-        let mut b = circumball::circumball::<D>(self.points, simplex);
-        circumball::snap_to_facet(&mut b, self.top, self.top_err);
+        let b = circumball::circumscribed::<D>(self.points, simplex, self.top, self.top_err);
         self.top = f64::NEG_INFINITY;
         b.write(witness);
         Certificate {
@@ -639,27 +638,41 @@ pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> 
 }
 
 /// [`ball_values`] in dimension `D` (1 to 4) on [`circumball`]: the same
-/// rule, the same order of facets, the balls of the full Čech builder.
+/// rule, the same order of facets, the balls of the full Čech builder. A ball
+/// is kept only for a simplex above it that reads it: not an edge's, nor one
+/// of the last level.
 fn values_exact<const D: usize>(points: &[f64], levels: &mut [BallLevel<'_>]) {
-    let mut balls: Vec<Ball<D>> = Vec::new();
+    let end = levels.len();
     let mut lower: Vec<Ball<D>> = Vec::new();
     for (k, level) in levels.iter_mut().enumerate() {
         let m = k + 2;
         let count = level.values.len();
-        core::mem::swap(&mut lower, &mut balls);
-        balls.clear();
-        memory_phase::capacity_reserve!(balls, count, (count) as u64, reserve);
-        for i in 0..count {
-            let row = &level.simplices[i * m..(i + 1) * m];
-            let b = if m == 2 {
-                circumball::edge_ball::<D>(points, row[0], row[1])
-            } else {
-                let facets = &level.facets[i * m..(i + 1) * m];
-                circumball::simplex_ball::<D>(points, row, |j| lower[facets[j] as usize])
-            };
-            level.values[i] = b.radius;
-            balls.push(b);
+        let mut balls = Vec::new();
+        let kept = 0 < k && k + 1 < end;
+        if kept {
+            memory_phase::capacity_reserve!(balls, count, (count) as u64, reserve);
         }
+        for (i, value) in level.values.iter_mut().enumerate() {
+            let row = &level.simplices[i * m..(i + 1) * m];
+            let of_facet = |j: usize| match *row {
+                [a, b, c] => {
+                    let (a, b) = [(b, c), (a, c), (a, b)][j];
+                    circumball::edge_ball(points, a, b)
+                }
+                _ => lower[level.facets[i * m + j] as usize],
+            };
+            let ball: Option<Ball<D>> = match *row {
+                [a, b] => Some(circumball::edge_ball(points, a, b)),
+                [a, b, c] => circumball::triangle_ball(points, [a, b, c]),
+                _ => None,
+            };
+            let ball = ball.unwrap_or_else(|| circumball::simplex_ball(points, row, of_facet));
+            *value = ball.radius;
+            if kept {
+                balls.push(ball);
+            }
+        }
+        lower = balls;
     }
 }
 
@@ -787,8 +800,11 @@ pub fn cech_persistence(
     max_simplex_dimension: i32,
     coeff_field: i32,
 ) -> Result<Vec<Pair>, Error> {
-    let mut c = persistence_complex(points, dimension, max_radius, max_simplex_dimension)?;
-    Ok(c.persistence(coeff_field)?.to_pairs())
+    let diagram = match persistence_complex(points, dimension, max_radius, max_simplex_dimension)? {
+        PersistenceComplex::DelaunayCech(b) => b.into_persistence(coeff_field, false).map(|r| r.0),
+        PersistenceComplex::Cech(mut c) => c.persistence(coeff_field),
+    };
+    diagram.map(|diagram| diagram.to_pairs())
 }
 
 #[cfg(test)]
@@ -1004,12 +1020,25 @@ mod cech_contracts {
             matches!(super::super::explicit_error(Error::TooLarge("limit".into())),Error::TooLarge(m) if m=="limit")
         );
         assert!(cech_persistence(&[], 1, 1., 1, 2).is_err());
-        assert!(cech_persistence(&[0., 2.], 1, 1., 1, 4).is_err());
-        for p in [2, 5] {
-            let bars = cech_persistence(&[0., 2.], 1, 1., 1, p).unwrap();
-            assert!(bars
-                .iter()
-                .any(|b| b.dim == 0 && b.birth == 0. && b.death == 1.));
+        // The Delaunay–Čech complex, and in dimension 4 the full one, each
+        // reduced in its own arrays and kept.
+        let mut apart = [0.; 8];
+        apart[4] = 2.;
+        for (points, dimension) in [(&[0., 2.][..], 1), (&apart[..], 4)] {
+            for p in [2, 4, 5] {
+                let bars = cech_persistence(points, dimension, 1., 1, p);
+                let mut kept = persistence_complex(points, dimension, 1., 1).unwrap();
+                assert_eq!(bars, kept.persistence(p).map(|d| d.to_pairs()));
+                match bars {
+                    Ok(bars) => assert!(bars
+                        .iter()
+                        .any(|b| b.dim == 0 && b.birth == 0. && b.death == 1.)),
+                    Err(e) => assert_eq!(
+                        e,
+                        Error::InvalidInput("coefficient field must be a prime, got 4".into())
+                    ),
+                }
+            }
         }
     }
 }

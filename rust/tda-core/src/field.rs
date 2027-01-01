@@ -7,7 +7,7 @@
 /// A prime field. `Z2` short-circuits all arithmetic.
 pub(crate) trait Field {
     /// Field element. `()` for Z/2 (every stored entry is 1).
-    type E: Copy + Default + PartialEq + core::fmt::Debug;
+    type E: Copy + Default + Ord + core::fmt::Debug;
     /// True for Z/2.
     const IS_Z2: bool;
     /// The prime modulus `p`.

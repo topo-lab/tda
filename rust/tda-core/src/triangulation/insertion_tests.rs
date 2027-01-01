@@ -11,7 +11,7 @@ pub(super) fn cells<const N: usize>(cells: &[[u32; N]]) -> Vec<[u32; N]> {
 }
 
 pub(super) fn check_3d(c: &[f64], opts: Options3, actual: &Result<RegularTriangulation3, Error>) {
-    let baseline = regular_triangulation_3d_with_order(c, opts, InsertionOrder::Morton);
+    let baseline = regular_triangulation_3d_with_order(c, opts, InsertionOrder::Spatial);
     let candidate = regular_triangulation_3d_with_order(c, opts, InsertionOrder::Brio);
     match (&baseline, &candidate, actual) {
         (Ok(a), Ok(b), Ok(t)) => {
@@ -32,7 +32,7 @@ pub(super) fn check_3d(c: &[f64], opts: Options3, actual: &Result<RegularTriangu
 }
 
 pub(super) fn check_2d(c: &[f64], opts: Options2, actual: &Result<RegularTriangulation2, Error>) {
-    let baseline = regular_triangulation_2d_with_order(c, opts, InsertionOrder::Morton);
+    let baseline = regular_triangulation_2d_with_order(c, opts, InsertionOrder::Spatial);
     let candidate = regular_triangulation_2d_with_order(c, opts, InsertionOrder::Brio);
     match (&baseline, &candidate, actual) {
         (Ok(a), Ok(b), Ok(t)) => {
@@ -116,7 +116,7 @@ fn insertion_order_full_fuzz() {
                 deterministic_order: det,
                 require_non_negative_weights: merge,
             };
-            let a = regular_triangulation_3d_with_order(&c, opts, InsertionOrder::Morton).unwrap();
+            let a = regular_triangulation_3d_with_order(&c, opts, InsertionOrder::Spatial).unwrap();
             let b = regular_triangulation_3d_with_order(&c, opts, InsertionOrder::Brio).unwrap();
             assert_eq!(
                 cells(&a.tets),
@@ -167,7 +167,7 @@ fn insertion_order_full_fuzz() {
                     deterministic_order: det,
                 };
                 let a =
-                    regular_triangulation_2d_with_order(&c, opts, InsertionOrder::Morton).unwrap();
+                    regular_triangulation_2d_with_order(&c, opts, InsertionOrder::Spatial).unwrap();
                 let b =
                     regular_triangulation_2d_with_order(&c, opts, InsertionOrder::Brio).unwrap();
                 assert_eq!(

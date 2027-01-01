@@ -69,7 +69,7 @@ assert_eq!(p.slice(&line), vec![[1.0, 2f64.sqrt()]]);
 
 The npm and Python packages call this module: a line given there by its angle or its direction is built by `Line::from_angle` or `Line::new`, and a RIVET file is read by `parse_rivet_input`, so the three give the same bits.
 
-Each persistence function of the npm package has one function here with the same options: `rips::rips_from_points`, `persistence::complex_persistence`, `cubical::cubical_persistence` (any number of axes), `geometry::cech::cech_persistence`, `alpha::alpha_persistence`, `kfold::order_k_delaunay_mosaic_persistence`, `ellipsoid::rips_persistence`, `ellipsoid::cech::persistence`, `wing::persistence` and `boxes::box_filtration_persistence`. The npm and Python packages call the same steps (a builder, then `Complex::persistence`), so the three give the same bits.
+Each persistence function of the npm package has one function here with the same options: `rips::rips_from_points`, `persistence::complex_persistence`, `cubical::cubical_persistence` (any number of axes), `geometry::cech::cech_persistence`, `alpha::alpha_persistence`, `kfold::order_k_delaunay_mosaic_persistence`, `ellipsoid::rips_persistence`, `ellipsoid::cech::persistence`, `wing::persistence` and `boxes::box_filtration_persistence`. The npm and Python packages call the same function or the same steps (a builder, then `Complex::persistence`), so the three give the same bits.
 
 ```rust
 use topolab_tda::cubical::{cubical_persistence, Construction};

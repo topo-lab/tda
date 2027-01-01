@@ -228,7 +228,7 @@ impl ElderRule {
         sa: u32,
         sb: u32,
         cx: &C,
-        pairs: &mut Vec<DiagramPair>,
+        pairs: &mut Vec<[u32; 2]>,
     ) -> bool {
         let mut ra = self.find(sa);
         let mut rb = self.find(sb);
@@ -241,13 +241,7 @@ impl ElderRule {
         }
         let born = self.oldest[rb as usize];
         if cx.value(k) - cx.value(born) > 0.0 {
-            pairs.push(DiagramPair {
-                dimension: 0,
-                birth: cx.value(born),
-                death: cx.value(k),
-                birth_cell: born,
-                death_cell: Some(k),
-            });
+            pairs.push([born, k]);
         }
         // Union by size; the root that stays takes the elder's oldest vertex.
         if self.size[ra as usize] < self.size[rb as usize] {
@@ -262,18 +256,12 @@ impl ElderRule {
 
     /// One essential class per component left, created at its oldest vertex,
     /// in the order of those vertices.
-    fn essential<C: FilteredCells + ?Sized>(&mut self, cx: &C, out: &mut Vec<DiagramPair>) {
+    fn essential(&mut self, out: &mut Vec<u32>) {
         for i in 0..self.vertices.len() {
             let k = self.vertices[i];
             let root = self.find(self.slot_of[k as usize]);
             if self.oldest[root as usize] == k {
-                out.push(DiagramPair {
-                    dimension: 0,
-                    birth: cx.value(k),
-                    death: f64::INFINITY,
-                    birth_cell: k,
-                    death_cell: None,
-                });
+                out.push(k);
             }
         }
     }
@@ -668,28 +656,37 @@ fn toggle_rows(words: &mut [u64], rows: &[u32]) {
     }
 }
 
-/// The diagram in the documented order from the per-dimension lists.
-fn assemble(finite: Vec<Vec<DiagramPair>>, essential: Vec<Vec<DiagramPair>>) -> Diagram {
-    let total = finite.iter().chain(&essential).map(Vec::len).sum();
+/// The diagram in the documented order from the cells of its classes, per
+/// dimension: the two of each pair, and the one that creates an essential class.
+/// The lists of a large diagram grow while the reduction needs its own memory,
+/// so they have only the cells, a quarter of a pair.
+fn assemble<C: FilteredCells + ?Sized>(
+    cx: &C,
+    finite: &[Vec<[u32; 2]>],
+    essential: &[Vec<u32>],
+) -> Diagram {
+    let total =
+        finite.iter().map(Vec::len).sum::<usize>() + essential.iter().map(Vec::len).sum::<usize>();
     let mut pairs = memory_phase::capacity_vec!(total, (total) as u64);
     let mut starts = memory_phase::capacity_vec!(finite.len() + 1, (finite.len()) as u64 + 1u64);
-    for (f, e) in finite.iter().zip(&essential) {
+    for (d, (finite, essential)) in finite.iter().zip(essential).enumerate() {
         starts.push(pairs.len());
-        pairs.extend_from_slice(f);
-        pairs.extend_from_slice(e);
+        let pair = |birth_cell: u32, death_cell: Option<u32>| DiagramPair {
+            dimension: d as u32,
+            birth: cx.value(birth_cell),
+            death: death_cell.map_or(f64::INFINITY, |k| cx.value(k)),
+            birth_cell,
+            death_cell,
+        };
+        pairs.extend(
+            finite
+                .iter()
+                .map(|&[birth, death]| pair(birth, Some(death))),
+        );
+        pairs.extend(essential.iter().map(|&birth| pair(birth, None)));
     }
     starts.push(pairs.len());
     Diagram::from_parts(pairs, starts)
-}
-
-fn essential_pair<C: FilteredCells + ?Sized>(cx: &C, d: usize, k: u32) -> DiagramPair {
-    DiagramPair {
-        dimension: d as u32,
-        birth: cx.value(k),
-        death: f64::INFINITY,
-        birth_cell: k,
-        death_cell: None,
-    }
 }
 
 // ---- homology with the twist --------------------------------------------------
@@ -740,12 +737,13 @@ fn homology<const COMPRESS: bool, const LIMIT: usize, C: FilteredCells + ?Sized,
     let top = top_dimension(cx);
     let extra_checks = !cx.is_trusted();
     let mut reader = Reader::new(cx);
-    let mut finite: Vec<Vec<DiagramPair>> =
+    let mut finite: Vec<Vec<[u32; 2]>> =
+        memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
+    let mut essential: Vec<Vec<u32>> =
         memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     let mut positive = alloc(n as usize, false)?;
 
     // ---- dimension 0 (and the sign of every edge): the elder rule ----------
-    let mut essential0 = Vec::new();
     {
         let mut h0 = ElderRule::new(n)?;
         for k in 0..n {
@@ -764,7 +762,7 @@ fn homology<const COMPRESS: bool, const LIMIT: usize, C: FilteredCells + ?Sized,
                 _ => {}
             }
         }
-        h0.essential(cx, &mut essential0);
+        h0.essential(&mut essential[0]);
     }
 
     // ---- dimensions >= 1: twist reduction, top dimension first ------------
@@ -909,28 +907,19 @@ fn homology<const COMPRESS: bool, const LIMIT: usize, C: FilteredCells + ?Sized,
                 reserve,
             )?;
             if cx.value(k) - cx.value(low) > 0.0 {
-                finite[d - 1].push(DiagramPair {
-                    dimension: (d - 1) as u32,
-                    birth: cx.value(low),
-                    death: cx.value(k),
-                    birth_cell: low,
-                    death_cell: Some(k),
-                });
+                finite[d - 1].push([low, k]);
             }
         }
     }
 
     // ---- assemble in the documented order ------------------------------------
-    let mut essential: Vec<Vec<DiagramPair>> =
-        memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     for k in 0..n {
         let d = cx.dimension(k) as usize;
         if d >= 1 && positive[k as usize] && pivot_of.get(k as usize) == NO_COLUMN {
-            essential[d].push(essential_pair(cx, d, k));
+            essential[d].push(k);
         }
     }
-    essential[0] = essential0;
-    Ok(assemble(finite, essential))
+    Ok(assemble(cx, &finite, &essential))
 }
 
 // ---- cohomology with clearing ---------------------------------------------------
@@ -1039,13 +1028,14 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
         }
     }
 
-    let mut finite: Vec<Vec<DiagramPair>> =
+    let mut finite: Vec<Vec<[u32; 2]>> =
+        memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
+    let mut essential: Vec<Vec<u32>> =
         memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     // Killed a class one dimension down.
     let mut death = alloc(n as usize, false)?;
 
     // ---- dimension 0: the elder rule -------------------------------------------
-    let mut essential0 = Vec::new();
     {
         let mut h0 = ElderRule::new(n)?;
         for k in 0..n {
@@ -1061,7 +1051,7 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
                 _ => {}
             }
         }
-        h0.essential(cx, &mut essential0);
+        h0.essential(&mut essential[0]);
     }
     match (wrong_dimension, repeated) {
         (Some((a, e)), Some((b, _))) if a <= b => return Err(e),
@@ -1072,8 +1062,6 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
     // ---- dimensions 1 .. top - 1: coboundary columns, youngest first ---------
     let f = make();
     let one = f.one();
-    let mut essential_cells: Vec<Vec<u32>> =
-        memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     // Row -> the stored column holding it as pivot.
     let mut pivot_of = alloc(n as usize, NO_COLUMN)?;
     let (mut col, mut scratch): (Work<F::E>, Work<F::E>) = (Work::new(), Work::new());
@@ -1127,20 +1115,14 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
                 }
             }
             let Some(&tau) = col.rows().first() else {
-                essential_cells[d].push(k);
+                essential[d].push(k);
                 continue;
             };
             death[tau as usize] = true;
             let coefs: &[F::E] = if F::IS_Z2 { &[] } else { col.coefs() };
             pivot_of[tau as usize] = store.add(col.rows(), coefs);
             if cx.value(tau) - cx.value(k) > 0.0 {
-                finite[d].push(DiagramPair {
-                    dimension: d as u32,
-                    birth: cx.value(k),
-                    death: cx.value(tau),
-                    birth_cell: k,
-                    death_cell: Some(tau),
-                });
+                finite[d].push([k, tau]);
             }
         }
     }
@@ -1149,23 +1131,18 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
     if top >= 1 {
         for k in 0..n {
             if cx.dimension(k) as usize == top && !death[k as usize] {
-                essential_cells[top].push(k);
+                essential[top].push(k);
             }
         }
     }
 
     // ---- assemble in the documented order -------------------------------------
-    let mut essential: Vec<Vec<DiagramPair>> =
-        memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
-    for (d, cells) in essential_cells.iter_mut().enumerate().skip(1) {
-        // Death cells are distinct: the unstable sorts order as std::sort does.
-        finite[d].sort_unstable_by_key(|p| p.death_cell);
-        cells.sort_unstable();
-        essential[d] =
-            memory_phase::capacity_collect!(cells.iter().map(|&k| essential_pair(cx, d, k)));
+    for (finite, essential) in finite.iter_mut().zip(&mut essential).skip(1) {
+        // The cells are distinct, so the order is unique.
+        finite.sort_unstable_by_key(|&[_, death]| death);
+        essential.sort_unstable();
     }
-    essential[0] = essential0;
-    Ok(assemble(finite, essential))
+    Ok(assemble(cx, &finite, &essential))
 }
 
 // ---- the pick -------------------------------------------------------------------

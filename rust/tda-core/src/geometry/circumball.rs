@@ -65,8 +65,8 @@
 //!    k u / (1 - k u)` of its absolute-value program ([25](https://topolab.ai/tda/docs/references/#higham-2002),
 //!    §3.1 and Lemma 3.3), plus an absolute term for underflow; a sum of
 //!    squares of quantities each known within `e` is within `sum e (2 |y| +
-//!    e)` plus its own roundings. If `r^2` is certified within 1.5 2^-44,
-//!    the radius `sqrt(r^2)` is within 2^-44.
+//!    e)` plus its own roundings and underflows. If `r^2` is certified within
+//!    1.5 2^-44, the radius `sqrt(r^2)` is within 2^-44.
 //! 2. The same formulas in double-double on the exact differences (unit
 //!    2^-100 per operation; [27](https://topolab.ai/tda/docs/references/#joldes-muller-and-popescu-2017)), the same kind of bound.
 //! 3. Exact integers ([`super::exact_int`]): every coordinate is an integer
@@ -135,7 +135,9 @@ const INFLATE: f64 = 1.0 + 1.0 / 1_099_511_627_776.0; // 1 + 2^-40
 /// The absolute term for underflow in scaled units (every scaled difference
 /// below 2): a product that underflows is off by at most 2^-1074, its
 /// cofactors in these formulas are below 2^20, over fewer than 2^10
-/// operations.
+/// operations. The products of the last step, the squares in `N` and `den`,
+/// have no cofactor: the bounds of the two sums count 2^-1000 for them. (For a
+/// thin simplex they underflow long before the area or the volume does.)
 const ABS_UNIT: f64 = 9.332636185032189e-302; // 2^-1000
 
 /// 2^-1021 and 2^1023: a radius in this range is returned within the
@@ -329,24 +331,32 @@ pub fn edge_ball<const D: usize>(points: &[f64], a: u32, b: u32) -> Ball<D> {
     let mut support = [0u32; SUPPORT_CAP];
     support[0] = a;
     support[1] = b;
-    // d2: each square sees the difference's rounding and its own, the sum
-    // D - 1 more (gamma_(D+1)); squares that underflow are off by at most
-    // 2^-1074 each. r2 = d2 / 4 is exact (d2 >= 2^-1000).
+    // d2: each square sees the difference's rounding twice and its own once,
+    // the sum D - 1 more (gamma_(D+2)); squares that underflow are off by at
+    // most 2^-1074 each. r2 = d2 / 4 is exact (d2 >= 2^-1000).
     let r2 = d2 / 4.0;
-    let radius = 0.5 * d2.sqrt();
+    let (radius, radius_error_bound) = edge_radius::<D>(d2);
     Ball {
         radius,
-        // d2 within gamma_(D+1) (plus D 2^-1074, below 2^-74 of it); its
-        // square root within half that, plus one rounding.
-        radius_error_bound: (0.5 * gamma((D + 1) as f64) + U) * radius * INFLATE + TINY,
+        radius_error_bound,
         center,
         r2,
         center_error_bound: cm * U * INFLATE + 2.0 * TINY,
-        squared_radius_error_bound: (gamma((D + 1) as f64) * r2 + D as f64 * TINY) * INFLATE,
+        squared_radius_error_bound: (gamma((D + 2) as f64) * r2 + D as f64 * TINY) * INFLATE,
         support,
         len: 2,
     }
     .checked()
+}
+
+/// The radius of the ball of an edge with the square `d2` of its length, and
+/// its bound: d2 is within gamma_(D+2) (plus D 2^-1074, below 2^-74 of it), its
+/// square root within half that, plus one rounding.
+#[inline(always)]
+fn edge_radius<const D: usize>(d2: f64) -> (f64, f64) {
+    let radius = 0.5 * d2.sqrt();
+    let error = (0.5 * gamma((D + 2) as f64) + U) * radius * INFLATE + TINY;
+    (radius, error)
 }
 
 /// Whether `q` lies in the closed ball, decided exactly.
@@ -404,9 +414,51 @@ pub fn simplex_ball<const D: usize>(
             (top, top_err) = (f.radius, f.radius_error_bound);
         }
     }
-    let mut b = circumball(points, s);
-    snap_to_facet(&mut b, top, top_err);
-    b
+    circumscribed(points, s, top, top_err)
+}
+
+/// [`simplex_ball`] of the triangle `s`, whose facets are edges, from the
+/// squares of their lengths, where these decide. The ball of an edge contains
+/// the third vertex iff its square is at least the sum of the other two, which
+/// can hold for the longest edge only. Each square is within gamma_(D+2) of its
+/// value; the sum and the difference take three roundings more.
+pub fn triangle_ball<const D: usize>(points: &[f64], s: [u32; 3]) -> Option<Ball<D>> {
+    let p = s.map(|v| pt::<D>(points, v));
+    let square = |i: usize, j: usize| {
+        let mut d2 = 0.0f64;
+        for c in 0..D {
+            let d = p[i][c] - p[j][c];
+            d2 += d * d;
+        }
+        d2
+    };
+    let (a, b, c) = (square(0, 1), square(0, 2), square(1, 2));
+    let longest = fmax(a, fmax(b, c));
+    let sum = a + b + c;
+    let excess = 2.0 * longest - sum;
+    let certain = excess.abs() > gamma((3 * D + 12) as f64) * sum;
+    if !certain || longest > EDGE_HI || [a, b, c].iter().any(|&d2| d2 < EDGE_LO) {
+        return None;
+    }
+    if excess < 0.0 {
+        let (top, top_err) = edge_radius::<D>(longest);
+        return Some(circumscribed(points, &s, top, top_err));
+    }
+    let [i, j] = if a == longest {
+        [0, 1]
+    } else {
+        [usize::from(b != longest), 2]
+    };
+    Some(edge_ball(points, s[i], s[j]))
+}
+
+/// Rule 2: the circumscribed ball of `s`, with the value `top` of its largest
+/// facet where [`snap_to_facet`] says so.
+#[inline(never)]
+pub fn circumscribed<const D: usize>(points: &[f64], s: &[u32], top: f64, top_err: f64) -> Ball<D> {
+    let mut ball = circumball(points, s);
+    snap_to_facet(&mut ball, top, top_err);
+    ball
 }
 
 /// Rule 2's value when the gap to the largest facet value `top` (known
@@ -946,14 +998,14 @@ fn tier1<const D: usize, const K: usize>(
         n += t.y[s] * t.y[s];
         en += e * (2.0 * t.y[s].abs() + e);
     }
-    en += gamma(ns as f64) * n;
+    en += gamma(ns as f64) * n + ABS_UNIT;
     let (mut den, mut eden) = (0.0f64, 0.0f64);
     for s in 0..nt {
         let e = gw * ta.dt[s].0 + ABS_UNIT;
         den += t.dt[s] * t.dt[s];
         eden += e * (2.0 * t.dt[s].abs() + e);
     }
-    eden += gamma(nt as f64) * den;
+    eden += gamma(nt as f64) * den + ABS_UNIT;
     en *= INFLATE;
     eden *= INFLATE;
     if !(en < 0.5 * n) || !(eden < 0.5 * den) {
@@ -1098,14 +1150,14 @@ fn tier2(
         n = n.add(t.y[s].mul(t.y[s]));
         en += e * (2.0 * t.y[s].0.abs() * (1.0 + 4.0 * U) + e);
     }
-    en += gamma_dd(ns as f64) * n.0.abs() * (1.0 + 4.0 * U);
+    en += gamma_dd(ns as f64) * n.0.abs() * (1.0 + 4.0 * U) + ABS_UNIT;
     let (mut den, mut eden) = (Dd(0.0, 0.0), 0.0f64);
     for s in 0..nt {
         let e = gw * ta.dt[s].0 + ABS_UNIT;
         den = den.add(t.dt[s].mul(t.dt[s]));
         eden += e * (2.0 * t.dt[s].0.abs() * (1.0 + 4.0 * U) + e);
     }
-    eden += gamma_dd(nt as f64) * den.0.abs() * (1.0 + 4.0 * U);
+    eden += gamma_dd(nt as f64) * den.0.abs() * (1.0 + 4.0 * U) + ABS_UNIT;
     en *= INFLATE;
     eden *= INFLATE;
     if !(en < 0.5 * n.0) || !(eden < 0.5 * den.0) {
@@ -1180,7 +1232,9 @@ fn finish<const D: usize>(sc: &Scaled, s: i32, p0: &[f64; D], support: &[u32]) -
             center,
             r2,
             center_error_bound: center_error_bound * INFLATE + 4.0 * TINY,
-            squared_radius_error_bound: sc.delta / (1.0 - sc.delta) * r2 * INFLATE,
+            // `delta` was computed next to 1, where up to 4 u of it are lost.
+            squared_radius_error_bound: (sc.delta / (1.0 - sc.delta) + 4.0 * U) * r2 * INFLATE
+                + TINY,
             support: sup,
             len: support.len(),
         }
